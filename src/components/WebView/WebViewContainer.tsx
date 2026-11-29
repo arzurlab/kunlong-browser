@@ -824,10 +824,12 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         pointerEvents: isActive ? 'auto' : 'none',
         zIndex: isActive ? 10 : 0,
         position: 'absolute',
-        inset: paneStyle ? undefined : 0,
-        ...paneStyle,
+        // Sides one by one, never the "inset" / "border" shorthands: when full screen ends, React
+        // removes the full-screen sides, and that would also wipe a shorthand it does not set again
+        // (the page then shrank to 300x150)
+        ...(paneStyle ?? { top: 0, right: 0, bottom: 0, left: 0 }),
         // Full-screen video: over the other split pane too
-        ...(isFullscreen ? { left: 0, right: 0, top: 0, bottom: 0, width: '100%', zIndex: 50, border: 'none' } : {})
+        ...(isFullscreen ? { left: 0, right: 0, top: 0, bottom: 0, width: '100%', zIndex: 50, borderRight: 'none' } : {})
       }}
       onMouseDown={() => {
         if (onFocusPane) onFocusPane()
