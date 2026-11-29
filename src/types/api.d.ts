@@ -846,6 +846,8 @@ export interface ElectronAPI {
   site: {
     getInfo: (url: string, spaceId?: string) => Promise<SiteInfoResult>;
     clearData: (origin: string) => Promise<ClearSiteDataResult>;
+    /** Continue past a certificate warning in this tab (false when not allowed) */
+    allowCertificate: (webContentsId: number, url: string) => Promise<boolean>;
   };
   system?: {
     getProcessMetrics: () => Promise<SystemMetricsResult>;

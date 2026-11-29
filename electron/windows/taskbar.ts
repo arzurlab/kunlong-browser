@@ -1,4 +1,5 @@
 import { app, shell } from 'electron'
+import { execFile } from 'child_process'
 import path from 'path'
 import fs from 'fs'
 import { getAppIconPath } from '../resources'
@@ -17,6 +18,10 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
 
   // Microsoft Store package: Windows creates the Start menu entry and taskbar identity itself
   if (process.platform !== 'win32' || process.windowsStore) return
+
+  // Windows remembers an app's name from its first run. Versions before 0.1.6 were still called
+  // "Electron" by "GitHub, Inc.", and the firewall and "Open with" kept showing that after updates.
+  if (app.isPackaged) forgetOldWindowsName()
 
   // 1. Explicitly associate the current process with the application's unique AppUserModelID
   app.setAppUserModelId(appId)
@@ -87,5 +92,18 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
     ])
   } catch (err) {
     console.warn('[Windows Taskbar] Failed to configure JumpList tasks:', err)
+  }
+}
+
+const MUI_CACHE = 'HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache'
+
+/** Removes this program's own cached name, only when it is the old "Electron" one */
+function forgetOldWindowsName(): void {
+  for (const field of ['FriendlyAppName', 'ApplicationCompany']) {
+    const value = `${process.execPath}.${field}`
+    execFile('reg', ['query', MUI_CACHE, '/v', value], { windowsHide: true }, (err, out) => {
+      if (err || !/REG_SZ\s+(Electron|GitHub, Inc\.)\s*$/m.test(String(out))) return
+      execFile('reg', ['delete', MUI_CACHE, '/v', value, '/f'], { windowsHide: true }, () => {})
+    })
   }
 }

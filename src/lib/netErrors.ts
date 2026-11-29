@@ -4,6 +4,8 @@ export interface LoadError {
   title: string
   text: string
   code: string
+  /** The site's certificate is not trusted: the page may offer "Continue (unsafe)" */
+  certificate?: boolean
 }
 
 const CERT = 'The site could not prove that it is really the address you typed. Someone may be trying to read what you send, or the site has a setup problem. TCT Orbit stopped the connection.'
@@ -17,7 +19,7 @@ export function describeLoadError(errorCode: number, description: string, url: s
   const code = description || `Error ${errorCode}`
   const e = (title: string, text: string): LoadError => ({ title, text, code })
 
-  if (errorCode <= -200 && errorCode > -300) return e('Your connection is not private', CERT)
+  if (errorCode <= -200 && errorCode > -300) return { ...e('Your connection is not private', CERT), certificate: true }
   switch (errorCode) {
     case -20:
       return e('This page is blocked', 'It is on your Focus Sprint list, or TCT Orbit stopped it.')

@@ -93,10 +93,16 @@ export const SiteInfoPopover: React.FC<SiteInfoPopoverProps> = ({ url }) => {
     }
   }
 
-  const isSecure = siteInfo ? siteInfo.isSecure : (url ? url.startsWith('https://') : false)
+  // The user skipped this site's certificate warning
+  let host = ''
+  try {
+    host = url ? new URL(url).host : ''
+  } catch {}
+  const overridden = useBrowserStore((s) => !!host && s.insecureHosts.includes(host))
+  const isSecure = !overridden && (siteInfo ? siteInfo.isSecure : url ? url.startsWith('https://') : false)
 
   return (
-    <div className="relative flex items-center">
+    <div className="relative flex items-center shrink-0">
       <button
         ref={buttonRef}
         type="button"
@@ -104,7 +110,12 @@ export const SiteInfoPopover: React.FC<SiteInfoPopoverProps> = ({ url }) => {
         className="shrink-0 flex items-center justify-center p-1 rounded-md hover:bg-muted/60 transition-colors cursor-pointer mr-1.5"
         title={isSecure ? 'Connection is secure — view site info' : 'Site information & cookies'}
       >
-        {isSecure ? (
+        {overridden ? (
+          <span className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-destructive">
+            <AlertTriangle className="w-3.5 h-3.5" />
+            Not secure
+          </span>
+        ) : isSecure ? (
           <Lock className="w-3.5 h-3.5 text-emerald-500" />
         ) : (
           <Globe className="w-3.5 h-3.5 text-muted-foreground" />
@@ -163,6 +174,8 @@ export const SiteInfoPopover: React.FC<SiteInfoPopoverProps> = ({ url }) => {
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               {isSecure
                 ? 'Your information (passwords, cookies, messages) is private when sent to this site.'
+                : overridden
+                ? 'You chose to continue although this site’s certificate is not trusted. Do not enter passwords you use elsewhere.'
                 : 'Sensitive information you enter on this site might be visible to network observers.'}
             </p>
             {isSecure && (

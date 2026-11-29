@@ -779,6 +779,33 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     loadUrlWithRetry(webviewRef.current, url)
   }
 
+  // Certificate warning: "Advanced" shows the way through, like Chrome and Edge
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  useEffect(() => setShowAdvanced(false), [loadError])
+  const failedHost = (() => {
+    try {
+      return new URL(failedUrlRef.current || '').host
+    } catch {
+      return ''
+    }
+  })()
+  const handleContinueUnsafe = async () => {
+    const el = webviewRef.current
+    const url = failedUrlRef.current
+    if (!el || !url) return
+    let ok = false
+    try {
+      ok = await api.site.allowCertificate(el.getWebContentsId(), url)
+    } catch {}
+    if (!ok) {
+      toast.error(t('This site can’t be opened'), { description: t('Its certificate problem is too serious to continue.') })
+      return
+    }
+    useBrowserStore.getState().addInsecureHost(failedHost)
+    setLoadError(null)
+    loadUrlWithRetry(el, url)
+  }
+
   const handleRetry = () => {
     const failed = failedUrlRef.current
     setCrashed(null)
@@ -1046,7 +1073,27 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
             >
               <span>{t('Go to Home')}</span>
             </button>
+            {loadError?.certificate && failedHost && (
+              <button
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="px-4 py-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted text-xs font-medium transition-colors"
+              >
+                {t('Advanced')}
+              </button>
+            )}
           </div>
+          {showAdvanced && loadError?.certificate && failedHost && (
+            <div className="mt-5 max-w-sm text-left text-[11.5px] text-muted-foreground space-y-2.5 border-t border-border pt-4">
+              <p>
+                {t('This server could not prove that it is')} <span className="font-semibold text-foreground">{failedHost}</span>
+                {t('; your computer does not trust its security certificate. This is common for routers, firewalls, printers and company servers, but it can also mean someone is intercepting your connection.')}
+              </p>
+              <p>{t('Only continue if you know this device or site. Never enter bank or account passwords here.')}</p>
+              <button onClick={() => void handleContinueUnsafe()} className="text-destructive font-medium underline underline-offset-2 hover:opacity-80">
+                {t('Continue to')} {failedHost} ({t('unsafe')})
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -21,6 +21,9 @@ interface BrowserState {
   loadingTabs: Record<string, boolean>
   /** Tab showing a video (or anything else) in full screen */
   htmlFullscreenTabId: string | null
+  /** Sites whose certificate warning the user skipped (until restart): shown as "Not secure" */
+  insecureHosts: string[]
+  addInsecureHost: (host: string) => void
   devtoolsOpen: boolean
   devtoolsDetached: boolean
   devtoolsWidth: number
@@ -162,6 +165,8 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
   canGoForward: false,
   loadingTabs: {},
   htmlFullscreenTabId: null,
+  insecureHosts: [],
+  addInsecureHost: (host) => set((s) => (s.insecureHosts.includes(host) ? s : { insecureHosts: [...s.insecureHosts, host] })),
   devtoolsOpen: false,
   devtoolsDetached: false,
   devtoolsWidth: 440,

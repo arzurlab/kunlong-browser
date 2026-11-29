@@ -32,6 +32,7 @@ import { screenShareService } from './essentials/screenShare'
 import { httpAuthService } from './essentials/httpAuth'
 import { attachLeaveWarning, confirmCloseWindow } from './essentials/unload'
 import { reloadPage } from './essentials/reload'
+import { initCertificateErrors } from './essentials/certErrors'
 import { safeBrowsing } from './essentials/safeBrowsing'
 import { addressService } from './essentials/addresses'
 import { pageTools } from './essentials/pageTools'
@@ -97,6 +98,8 @@ function setupCustomUserAgent(): string {
 }
 
 const customUserAgent = setupCustomUserAgent()
+// Untrusted certificates: blocked, unless the user continues from the error page
+initCertificateErrors()
 
 // Cross-platform engine & hardware acceleration switches
 app.commandLine.appendSwitch('enable-smooth-scrolling')

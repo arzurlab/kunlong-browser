@@ -307,6 +307,7 @@ export const Schemas = {
   // Site Info & Permissions
   siteGetInfo: z.union([z.string().min(1), z.tuple([z.string().min(1), z.string().max(200).optional()])]),
   siteClearData: z.string().min(1),
+  certAllow: z.object({ webContentsId: z.number().int().positive(), url: z.string().min(1).max(4096) }),
 
   // Theme
   themeSet: z.object({

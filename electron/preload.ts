@@ -350,7 +350,8 @@ const hardenedApi: ElectronAPI = {
   site: {
     getInfo: (url: string, spaceId?: string) =>
       spaceId ? ipcRenderer.invoke('site:get-info', url, spaceId) : ipcRenderer.invoke('site:get-info', url),
-    clearData: (origin: string) => ipcRenderer.invoke('site:clear-data', origin)
+    clearData: (origin: string) => ipcRenderer.invoke('site:clear-data', origin),
+    allowCertificate: (webContentsId: number, url: string) => ipcRenderer.invoke('cert:allow', { webContentsId, url })
   },
 
   system: {
