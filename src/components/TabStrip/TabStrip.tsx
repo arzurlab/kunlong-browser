@@ -250,6 +250,9 @@ export const TabStrip: React.FC = () => {
             }}
             {...tabDragProps(tab, tearOff(tab))}
             {...dropProps}
+            onMouseDown={(e) => {
+              if (e.button === 1) e.preventDefault()
+            }}
             onAuxClick={(e) => {
               if (e.button === 1) {
                 e.preventDefault()

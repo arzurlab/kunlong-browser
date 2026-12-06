@@ -21,10 +21,10 @@ interface Pending {
 
 class PagePrompts {
   private pending = new Map<string, Pending>()
-  /** Pages the user told to stop asking (until they navigate) */
-  private muted = new WeakSet<WebContents>()
+  /** Tabs the user told to stop asking, keyed by WebContents id (cleared on cross-origin navigation or close) */
+  private muted = new Map<number, { origin: string; cleanup: () => void }>()
   /** One alert / confirm at a time per tab */
-  private dialogOpen = new WeakSet<WebContents>()
+  private dialogOpen = new Set<number>()
 
   public init(): void {
     // The answer is only yes / no, for the page that asks
@@ -35,34 +35,63 @@ class PagePrompts {
     ipcMain.on('page:dialog', (event, kind: unknown, message: unknown) => void this.showDialog(event, kind, message))
   }
 
+  private isMuted(contents: WebContents): boolean {
+    return this.muted.has(contents.id)
+  }
+
+  private mute(contents: WebContents, fallbackUrl = ''): void {
+    if (contents.isDestroyed()) return
+    const id = contents.id
+    this.unmute(id)
+    const origin = originOf(contents.getURL()) || originOf(fallbackUrl)
+    const onNavigate = (_event: Electron.Event, url: string) => {
+      const next = originOf(url)
+      // Keep muted across same-origin reloads/redirects (e.g. session timeout loops); unmute when leaving the origin.
+      if (!origin || !next || next !== origin) this.unmute(id)
+    }
+    const onDestroyed = () => this.unmute(id)
+    contents.on('did-navigate', onNavigate)
+    contents.once('destroyed', onDestroyed)
+    this.muted.set(id, {
+      origin,
+      cleanup: () => {
+        if (!contents.isDestroyed()) {
+          contents.off('did-navigate', onNavigate)
+          contents.off('destroyed', onDestroyed)
+        }
+      }
+    })
+  }
+
+  private unmute(id: number): void {
+    const entry = this.muted.get(id)
+    if (!entry) return
+    this.muted.delete(id)
+    entry.cleanup()
+  }
+
   /** alert() and confirm(), titled with the site that asks. The page waits until it is answered. */
   private async showDialog(event: IpcMainEvent, kind: unknown, message: unknown): Promise<void> {
     const contents = event.sender
     const frame = event.senderFrame
     const win = promptWindowFor(contents)
+    const id = contents.id
     if (
       !win ||
       !frame ||
       !/^https?:/i.test(frame.url) ||
       (kind !== 'alert' && kind !== 'confirm') ||
       typeof message !== 'string' ||
-      this.muted.has(contents) ||
-      this.dialogOpen.has(contents)
+      this.isMuted(contents) ||
+      this.dialogOpen.has(id)
     ) {
       event.returnValue = false
       return
     }
-    const hostOf = (url: string): string => {
-      try {
-        return new URL(url).host
-      } catch {
-        return ''
-      }
-    }
     const host = hostOf(frame.url)
     const embedded = frame.parent !== null && host !== hostOf(contents.getURL())
     const title = embedded ? `An embedded page at ${host} says` : `${host} says`
-    this.dialogOpen.add(contents)
+    this.dialogOpen.add(id)
     try {
       const { response, checkboxChecked } = await dialog.showMessageBox(win, {
         type: 'none',
@@ -76,13 +105,12 @@ class PagePrompts {
         checkboxLabel: "Don't allow this page to show more dialogs",
         checkboxChecked: false
       })
-      if (checkboxChecked) {
-        this.muted.add(contents)
-        contents.once('did-navigate', () => this.muted.delete(contents))
+      if (checkboxChecked && !contents.isDestroyed()) {
+        this.mute(contents, frame.url)
       }
       if (!contents.isDestroyed()) event.returnValue = kind === 'confirm' ? response === 0 : true
     } finally {
-      this.dialogOpen.delete(contents)
+      this.dialogOpen.delete(id)
     }
   }
 
@@ -90,7 +118,7 @@ class PagePrompts {
     const contents = event.sender
     const win = promptWindowFor(contents)
     const busy = [...this.pending.values()].some((p) => p.contents === contents)
-    if (!isTabMainFrame(event) || !win || busy || this.muted.has(contents) || typeof message !== 'string' || typeof value !== 'string') {
+    if (!isTabMainFrame(event) || !win || busy || this.isMuted(contents) || typeof message !== 'string' || typeof value !== 'string') {
       event.returnValue = null
       return
     }
@@ -107,10 +135,7 @@ class PagePrompts {
     contents.once('destroyed', cancel)
     win.once('closed', cancel)
     this.pending.set(id, { win, contents, done })
-    let host = ''
-    try {
-      host = new URL(event.senderFrame?.url ?? '').host
-    } catch {}
+    const host = hostOf(event.senderFrame?.url ?? '')
     const req: PagePromptRequest = { id, host, message: message.slice(0, 2000), value: value.slice(0, 2000) }
     win.webContents.send('page-prompt:request', req)
   }
@@ -118,12 +143,26 @@ class PagePrompts {
   public respond(sender: BrowserWindow | null, id: string, value: string | null, mute: boolean): boolean {
     const p = this.pending.get(id)
     if (!p || p.win !== sender) return false
-    if (mute) {
-      this.muted.add(p.contents)
-      p.contents.once('did-navigate', () => this.muted.delete(p.contents))
-    }
+    if (mute) this.mute(p.contents)
     p.done(value)
     return true
+  }
+}
+
+function originOf(url: string): string {
+  try {
+    const { origin } = new URL(url)
+    return origin === 'null' ? '' : origin
+  } catch {
+    return ''
+  }
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return ''
   }
 }
 

@@ -1120,7 +1120,7 @@ export const QrCodeModal: React.FC = () => {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = 'tct-orbit-qr.png'
+      a.download = 'kunlong-qr.png'
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)

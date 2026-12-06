@@ -77,7 +77,7 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
         program: process.execPath,
         arguments: app.isPackaged ? '--new-window' : `"${process.cwd()}" --new-window`,
         title: 'New Window',
-        description: 'Open a new TCT Orbit window',
+        description: 'Open a new Kunlong window',
         iconPath: iconPath,
         iconIndex: 0
       },

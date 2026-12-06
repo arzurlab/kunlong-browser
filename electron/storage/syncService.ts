@@ -76,9 +76,9 @@ export function decryptText(raw: string, passphrase: string): string {
   try {
     env = JSON.parse(raw)
   } catch {
-    throw new Error('Not an encrypted TCT Orbit file')
+    throw new Error('Not an encrypted Kunlong file')
   }
-  if (env?.format !== ENCRYPTED_FORMAT || env.kdf !== 'scrypt') throw new Error('Not an encrypted TCT Orbit file')
+  if (env?.format !== ENCRYPTED_FORMAT || env.kdf !== 'scrypt') throw new Error('Not an encrypted Kunlong file')
   // Refuse absurd KDF parameters from a tampered file (memory exhaustion)
   if (!(env.N >= 1024 && env.N <= 1 << 20 && env.r >= 1 && env.r <= 16 && env.p >= 1 && env.p <= 4)) {
     throw new Error('Unsupported encryption parameters')
@@ -167,8 +167,8 @@ class SyncService {
   public async chooseSyncFile(win?: BrowserWindow | null): Promise<string | null> {
     const res = await dialog.showSaveDialog(win || (undefined as any), {
       title: 'Choose where to keep your encrypted sync file',
-      defaultPath: this.config.filePath || path.join(app.getPath('documents'), 'tct-orbit.orbitsync'),
-      filters: [{ name: 'TCT Orbit encrypted sync (*.orbitsync)', extensions: ['orbitsync'] }]
+      defaultPath: this.config.filePath || path.join(app.getPath('documents'), 'kunlong.orbitsync'),
+      filters: [{ name: 'Kunlong encrypted sync (*.orbitsync)', extensions: ['orbitsync'] }]
     })
     if (res.canceled || !res.filePath) return null
     this.chosenPath = res.filePath
@@ -205,9 +205,9 @@ class SyncService {
     try {
       const content = this.buildEncrypted(passphrase)
       const res = await dialog.showSaveDialog(win || (undefined as any), {
-        title: 'Export encrypted TCT Orbit backup',
-        defaultPath: path.join(app.getPath('downloads'), `tct-orbit-${new Date().toISOString().slice(0, 10)}.orbitsync`),
-        filters: [{ name: 'TCT Orbit encrypted backup (*.orbitsync)', extensions: ['orbitsync'] }]
+        title: 'Export encrypted Kunlong backup',
+        defaultPath: path.join(app.getPath('downloads'), `kunlong-${new Date().toISOString().slice(0, 10)}.orbitsync`),
+        filters: [{ name: 'Kunlong encrypted backup (*.orbitsync)', extensions: ['orbitsync'] }]
       })
       if (res.canceled || !res.filePath) return { success: false, canceled: true }
       fs.writeFileSync(res.filePath, content, 'utf8')

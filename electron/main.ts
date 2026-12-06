@@ -200,7 +200,7 @@ app.commandLine.appendSwitch('enable-features', enabledFeatures.join(','))
 // The Store package declares its links in its manifest (build/store/appxmanifest.xml).
 if (app.isPackaged && !process.windowsStore) {
   const args = process.platform === 'win32' ? ['--'] : []
-  for (const scheme of new Set([appPaths.channelMeta.userDataDirName, 'tct-orbit'])) {
+  for (const scheme of new Set([appPaths.channelMeta.userDataDirName, 'kunlong'])) {
     if (!app.isDefaultProtocolClient(scheme, process.execPath, args)) {
       app.setAsDefaultProtocolClient(scheme, process.execPath, args)
     }
@@ -349,7 +349,7 @@ function openExtraWindow(spaceId: string = newExtraSpaceId(), url?: string): Bro
     return existing
   }
   if (localStorageService.listTabs(spaceId).length === 0) {
-    localStorageService.createTab({ spaceId, url: url ?? 'orbit://start', title: url ? 'Loading...' : 'Start' })
+    localStorageService.createTab({ spaceId, url: url ?? 'kunlong://start', title: url ? 'Loading...' : 'Start' })
   }
   const win = createMainWindow({ extraSpaceId: spaceId, baseSpaceId: localStorageService.listSpaces().find((s) => s.isActive)?.id })
   extraWindows.set(spaceId, win)
@@ -572,7 +572,7 @@ if (!gotSingleInstanceLock) {
         openExtraWindow()
       }
 
-      // Forward any URL passed via CLI argument (e.g. tct-orbit https://example.com)
+      // Forward any URL passed via CLI argument (e.g. kunlong https://example.com)
       const urlArg = commandLine.find(isOpenableUrl)
       if (urlArg) {
         mainWindow.webContents.send('tab:create-from-external', urlArg)
@@ -596,7 +596,7 @@ if (!gotSingleInstanceLock) {
   })
 
   app.whenReady().then(async () => {
-    // Cold start with a link (Orbit is the default browser, or `tct-orbit https://...`)
+    // Cold start with a link (Kunlong is the default browser, or `kunlong https://...`)
     for (const arg of process.argv.slice(1)) queueLaunchUrl(arg)
 
     // Initialize Windows Taskbar identity, Start Menu shortcut, and JumpList

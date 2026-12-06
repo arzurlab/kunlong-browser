@@ -623,7 +623,7 @@ export function lockDownSessionPermissions(ses: Session): void {
       return
     }
 
-    // Screen sharing: Orbit's own picker asks every time (electron/essentials/screenShare.ts)
+    // Screen sharing: Kunlong's own picker asks every time (electron/essentials/screenShare.ts)
     if (permission === 'display-capture') {
       return callback(ses !== session.defaultSession && webContents?.getType() === 'webview')
     }
@@ -683,7 +683,7 @@ export const DANGEROUS_PROTOCOLS = new Set([
 /** Schemes the browser opens itself, never handed to another app */
 const BROWSER_PROTOCOLS = new Set([
   'http:', 'https:', 'about:', 'blob:', 'data:', 'chrome:', 'chrome-extension:', 'devtools:', 'view-source:',
-  'filesystem:', 'ws:', 'wss:', 'ftp:', 'orbit:'
+  'filesystem:', 'ws:', 'wss:', 'ftp:', 'kunlong:', 'orbit:'
 ])
 
 /**

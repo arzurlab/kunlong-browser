@@ -67,12 +67,12 @@ export function parseStoreInput(input: string): StoreTarget | { error: string } 
     if (!slug || !/^[a-z0-9-]{1,120}$/i.test(slug)) return { error: 'Open an extension\'s own page on Opera add-ons first' }
     return { store: 'opera', id: slug, downloadUrl: `https://addons.opera.com/extensions/download/${slug}/` }
   }
-  if (host === 'addons.mozilla.org') return { error: 'Firefox add-ons use a different format and can\'t run in TCT Orbit' }
-  if (host.endsWith('apps.apple.com')) return { error: 'Safari extensions can\'t run in TCT Orbit' }
+  if (host === 'addons.mozilla.org') return { error: 'Firefox add-ons use a different format and can\'t run in Kunlong' }
+  if (host.endsWith('apps.apple.com')) return { error: 'Safari extensions can\'t run in Kunlong' }
   return { error: 'Supported: Chrome Web Store, Microsoft Edge Add-ons and Opera add-ons' }
 }
 
-/** True for an extension detail page the "Add to TCT Orbit" button can install */
+/** True for an extension detail page the "Add to Kunlong" button can install */
 export function isStoreDetailUrl(url: string): boolean {
   const t = parseStoreInput(url)
   return !('error' in t) && /^https:/.test(url)

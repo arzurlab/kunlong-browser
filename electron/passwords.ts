@@ -138,7 +138,7 @@ function pageScript(nonce: string, accounts: string[]): string {
       'button:hover{background:' + (dark ? '#27272a' : '#f4f4f5') + '}' +
       '.k{width:18px;height:18px;border-radius:6px;background:#6366f1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none}' +
       '.u{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-      '</style><div class="box"><div class="h">TCT Orbit · saved passwords</div></div>';
+      '</style><div class="box"><div class="h">Kunlong · saved passwords</div></div>';
     const box = root.querySelector('.box');
     for (const name of accounts) {
       const btn = document.createElement('button');

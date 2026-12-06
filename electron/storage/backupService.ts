@@ -49,9 +49,9 @@ export interface BackupV1File {
   }
 }
 
-/** Addresses a backup may put in tabs: web pages and Orbit's own start page, never file: or scripts */
+/** Addresses a backup may put in tabs: web pages and Kunlong's own start page, never file: or scripts */
 function isImportableUrl(url: unknown): url is string {
-  return typeof url === 'string' && url.length <= 8192 && /^(https?:\/\/|orbit:\/\/|about:blank$)/i.test(url)
+  return typeof url === 'string' && url.length <= 8192 && /^(https?:\/\/|kunlong:\/\/|orbit:\/\/|about:blank$)/i.test(url)
 }
 
 const text = (v: unknown, max: number): string | undefined => (typeof v === 'string' && v ? v.slice(0, max) : undefined)
@@ -154,10 +154,10 @@ export class BackupService {
 
       // Format current date for file name: YYYY-MM-DD
       const dateStr = new Date().toISOString().slice(0, 10)
-      const defaultFilename = `tct-orbit-backup-${dateStr}.json`
+      const defaultFilename = `kunlong-backup-${dateStr}.json`
 
       const saveResult = await dialog.showSaveDialog(win || undefined as any, {
-        title: 'Export TCT Orbit User Data',
+        title: 'Export Kunlong User Data',
         defaultPath: path.join(app.getPath('downloads'), defaultFilename),
         filters: [{ name: 'JSON Backup (*.json)', extensions: ['json'] }]
       })
@@ -382,7 +382,7 @@ export class BackupService {
       const version = typeof parsed.version === 'number' ? parsed.version : 1
       if (version > 1) {
         return this.createInvalidResult(
-          `Unsupported backup version (v${version}). Please update TCT Orbit to import this file.`
+          `Unsupported backup version (v${version}). Please update Kunlong to import this file.`
         )
       }
 
@@ -413,7 +413,7 @@ export class BackupService {
         valid: true,
         version,
         exportedAt: parsed.exportedAt || new Date().toISOString(),
-        appName: parsed.app?.name || 'TCT Orbit',
+        appName: parsed.app?.name || 'Kunlong',
         appVersion: parsed.app?.version || '0.1.2',
         spacesCount: spaces.length,
         tabsCount: tabs.length,
@@ -436,10 +436,10 @@ export class BackupService {
    */
   public async selectAndInspectFile(win?: BrowserWindow | null): Promise<BackupInspectionResult | null> {
     const res = await dialog.showOpenDialog(win || undefined as any, {
-      title: 'Select TCT Orbit Backup File',
+      title: 'Select Kunlong Backup File',
       defaultPath: app.getPath('downloads'),
       filters: [
-        { name: 'TCT Orbit backup (*.json, *.orbitsync)', extensions: ['json', 'orbitsync'] },
+        { name: 'Kunlong backup (*.json, *.orbitsync)', extensions: ['json', 'orbitsync'] },
         { name: 'All files', extensions: ['*'] }
       ],
       properties: ['openFile']

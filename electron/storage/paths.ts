@@ -23,23 +23,25 @@ function localAppDataDir(): string {
 
 /**
  * Default data folder, laid out like Chrome / Edge / Vivaldi:
- *   Windows  %LOCALAPPDATA%\TCTOrbit\User Data            (Vivaldi: Vivaldi\User Data)
- *   macOS    ~/Library/Application Support/TCTOrbit      (Vivaldi: Vivaldi)
- *   Linux    ~/.config/tct-orbit                         (Chrome: google-chrome)
+ *   Windows  %LOCALAPPDATA%\Kunlong\User Data            (Vivaldi: Vivaldi\User Data)
+ *   macOS    ~/Library/Application Support/Kunlong      (Vivaldi: Vivaldi)
+ *   Linux    ~/.config/kunlong                         (Chrome: google-chrome)
  * Windows uses Local, not Roaming: browser data is large and machine-bound, and Roaming is copied
  * to the server at every logon/logoff on managed PCs.
  *
- * Older versions stored data in %APPDATA%\tct-orbit (Roaming), %LOCALAPPDATA%\tct-orbit,
- * %LOCALAPPDATA%\TCT\Orbit\User Data, %LOCALAPPDATA%\TCT Orbit\User Data and the matching macOS
- * folders; the first one found is moved here once.
+ * Older versions stored data in TCTOrbit / tct-orbit / TCT\Orbit / TCT Orbit folders;
+ * the first one found is moved here once.
  */
 function resolveDefaultUserDataDir(channel: ChannelMeta): string {
   const folder = channel.dataFolder
   const legacyName = channel.userDataDirName
   const appData = app.getPath('appData')
-  // Short-lived earlier layouts: "TCT Orbit Nova" and "TCT/Orbit Nova"
-  const spaced = channel.displayName
-  const split = ['TCT', spaced.replace(/^TCT\s+/, '')] as const
+  // Legacy TCT Orbit folder names for seamless migration on upgrade
+  const suffix = channel.channel === 'stable' ? '' : channel.channel[0].toUpperCase() + channel.channel.slice(1)
+  const legacyOrbitFolder = `TCTOrbit${suffix}`
+  const legacyOrbitSpaced = suffix ? `TCT Orbit ${suffix}` : 'TCT Orbit'
+  const legacyOrbitSlug = suffix ? `tct-orbit-${channel.channel}` : 'tct-orbit'
+  const legacyOrbitSplit = ['TCT', suffix ? `Orbit ${suffix}` : 'Orbit'] as const
 
   let target: string
   let legacy: string[]
@@ -50,16 +52,26 @@ function resolveDefaultUserDataDir(channel: ChannelMeta): string {
     if (process.windowsStore) return path.join(local, `${folder}Store`, 'User Data')
     target = path.join(local, folder, 'User Data')
     legacy = [
-      path.join(local, spaced, 'User Data'),
-      path.join(local, ...split, 'User Data'),
+      path.join(local, legacyOrbitFolder, 'User Data'),
+      path.join(local, legacyOrbitSpaced, 'User Data'),
+      path.join(local, ...legacyOrbitSplit, 'User Data'),
+      path.join(local, legacyOrbitSlug),
+      path.join(appData, legacyOrbitSlug),
       path.join(local, legacyName),
       path.join(appData, legacyName)
     ]
   } else if (process.platform === 'darwin') {
     target = path.join(appData, folder)
-    legacy = [path.join(appData, spaced), path.join(appData, ...split), path.join(appData, legacyName)]
+    legacy = [
+      path.join(appData, legacyOrbitFolder),
+      path.join(appData, legacyOrbitSpaced),
+      path.join(appData, ...legacyOrbitSplit),
+      path.join(appData, legacyOrbitSlug),
+      path.join(appData, legacyName)
+    ]
   } else {
-    return path.join(appData, legacyName)
+    target = path.join(appData, legacyName)
+    legacy = [path.join(appData, legacyOrbitSlug)]
   }
 
   if (fs.existsSync(target)) return target
@@ -173,9 +185,9 @@ export function initAppPaths(): AppPaths {
   app.setName(channelMeta.displayName)
 
   // 2. Explicit userData overrides win
-  // Priority: CLI switch --user-data-dir > environment variable TCT_ORBIT_DATA_DIR
+  // Priority: CLI switch --user-data-dir > environment variable KUNLONG_DATA_DIR (or legacy TCT_ORBIT_DATA_DIR)
   const cliUserDataDir = app.commandLine.getSwitchValue('user-data-dir')
-  const envUserDataDir = process.env.TCT_ORBIT_DATA_DIR
+  const envUserDataDir = process.env.KUNLONG_DATA_DIR || process.env.TCT_ORBIT_DATA_DIR
   const customUserDataDir = cliUserDataDir || envUserDataDir
 
   if (customUserDataDir) {

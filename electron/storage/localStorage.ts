@@ -48,8 +48,8 @@ export interface ImportedSpace {
   groups: Array<{ path: string[]; name: string }>
 }
 
-/** Orbit's built-in start page (rendered by the UI, see src/lib/startPage.ts) */
-const START_PAGE_URL = 'orbit://start'
+/** Kunlong's built-in start page (rendered by the UI, see src/lib/startPage.ts) */
+const START_PAGE_URL = 'kunlong://start'
 
 /** Page a fresh tab opens on: the start page unless the user chose the command bar */
 function homeTabFor(settings: Settings | undefined): { url: string; title: string; favicon: string | null } {

@@ -74,7 +74,7 @@ export const TRANSLATIONS: Record<string, Row> = {
   'Report a problem': ['Informar de un problema', 'Signaler un problème', 'Problem melden'],
   'Privacy policy': ['Política de privacidad', 'Politique de confidentialité', 'Datenschutzerklärung'],
   'Terms of use': ['Condiciones de uso', "Conditions d'utilisation", 'Nutzungsbedingungen'],
-  'About TCT Orbit': ['Acerca de TCT Orbit', 'À propos de TCT Orbit', 'Über TCT Orbit'],
+  'About Kunlong': ['Acerca de Kunlong', 'À propos de Kunlong', 'Über Kunlong'],
   Settings: ['Configuración', 'Paramètres', 'Einstellungen'],
 
   // Page context menu

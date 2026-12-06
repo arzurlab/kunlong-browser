@@ -99,7 +99,7 @@ const WEB_COLOR_SCHEME_OPTIONS: {
   {
     id: 'match-browser',
     name: 'Match Browser Theme',
-    desc: 'Websites follow TCT Orbit’s active theme (Light or Dark).',
+    desc: 'Websites follow Kunlong’s active theme (Light or Dark).',
     badge: 'Default'
   },
   {
@@ -408,7 +408,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
             <div className="flex items-center gap-2.5">
               <img
                 src={browserLogo}
-                alt="TCT Orbit"
+                alt="Kunlong"
                 className="w-8 h-8 rounded-xl object-contain shadow-xs shrink-0"
               />
               <div>
@@ -767,7 +767,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     Start, home, and new tab page
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Customize what pages appear when you open TCT Orbit or start a new browsing session.
+                    Customize what pages appear when you open Kunlong or start a new browsing session.
                   </p>
                 </div>
 
@@ -786,7 +786,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       },
                       {
                         id: 'start-page',
-                        label: 'Orbit start page',
+                        label: 'Kunlong start page',
                         hint: 'Clock, search, most visited sites, saved split layouts, space notes and recent downloads. All local.'
                       }
                     ] as const).map((opt) => {
@@ -1337,7 +1337,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   <div className="text-xs text-foreground space-y-0.5">
                     <span className="font-semibold">Automatic Collision Protection</span>
                     <p className="text-muted-foreground text-[11px] leading-relaxed">
-                      Files with identical names are never overwritten silently. TCT Orbit automatically appends numbered suffixes (e.g. <code className="px-1 py-0.5 bg-background rounded border border-border font-mono text-[10px]">document (1).pdf</code>) to protect your local data integrity.
+                      Files with identical names are never overwritten silently. Kunlong automatically appends numbered suffixes (e.g. <code className="px-1 py-0.5 bg-background rounded border border-border font-mono text-[10px]">document (1).pdf</code>) to protect your local data integrity.
                     </p>
                   </div>
                 </div>
@@ -1367,7 +1367,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     )}
                     <div>
                       <p className="text-xs font-bold text-foreground">
-                        TCT Orbit Shield Protection
+                        Kunlong Shield Protection
                       </p>
                       <p className="text-[11px] text-muted-foreground">
                         {privacyMasterStatus === 'ACTIVE'
@@ -1776,12 +1776,12 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     <div className="flex items-center gap-3">
                       <img
                         src={browserLogo}
-                        alt="TCT Orbit Logo"
+                        alt="Kunlong Logo"
                         className="w-10 h-10 rounded-xl object-contain shadow-xs shrink-0"
                       />
                       <div>
                         <h3 className="text-sm font-bold text-foreground">
-                          {appInfo?.name || 'TCT Orbit'}
+                          {appInfo?.name || 'Kunlong'}
                         </h3>
                         <p className="text-xs text-muted-foreground">
                           Version {appInfo?.version || '0.1.2'} ({getPlatformDescription()})

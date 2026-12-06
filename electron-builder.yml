@@ -1,5 +1,5 @@
-appId: com.tctorbit.browser
-productName: TCT Orbit
+appId: com.kunlong.browser
+productName: Kunlong
 
 directories:
   output: dist
@@ -46,9 +46,9 @@ protocols:
   - name: Hypertext Transfer Protocol Secure
     schemes:
       - https
-  - name: TCT Orbit Protocol
+  - name: Kunlong Protocol
     schemes:
-      - tct-orbit
+      - kunlong
 
 # System-wide File Associations (Default Browser integration)
 fileAssociations:
@@ -72,9 +72,9 @@ fileAssociations:
 # Windows Configuration (Windows 10, Windows 11)
 # ==============================================================================
 win:
-  executableName: tct-orbit
+  executableName: kunlong
   icon: build/icon.ico
-  legalTrademarks: TCT
+  legalTrademarks: Kunlong
   target:
     - target: nsis
       arch:
@@ -88,7 +88,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   deleteAppDataOnUninstall: false
   differentialPackage: false
-  artifactName: tct-orbit-${version}-${arch}-setup.${ext}
+  artifactName: kunlong-${version}-${arch}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
@@ -98,7 +98,7 @@ nsis:
   displayLanguageSelector: false
 
 portable:
-  artifactName: tct-orbit-${version}-${arch}-portable.${ext}
+  artifactName: kunlong-${version}-${arch}-portable.${ext}
 
 # ==============================================================================
 # macOS Configuration (Apple Silicon M1-M4, Universal & Intel x64)
@@ -128,10 +128,10 @@ mac:
         - x64
         - universal
   extendInfo:
-    NSCameraUsageDescription: TCT Orbit needs access to your camera for video calls and web conferencing.
-    NSMicrophoneUsageDescription: TCT Orbit needs access to your microphone for audio recording and voice calls.
-    NSDocumentsFolderUsageDescription: TCT Orbit needs access to your Documents folder for saving files.
-    NSDownloadsFolderUsageDescription: TCT Orbit needs access to your Downloads folder for saving downloaded web files.
+    NSCameraUsageDescription: Kunlong needs access to your camera for video calls and web conferencing.
+    NSMicrophoneUsageDescription: Kunlong needs access to your microphone for audio recording and voice calls.
+    NSDocumentsFolderUsageDescription: Kunlong needs access to your Documents folder for saving files.
+    NSDownloadsFolderUsageDescription: Kunlong needs access to your Downloads folder for saving downloaded web files.
     CFBundleDocumentTypes:
       - CFBundleTypeName: HTML Document
         CFBundleTypeRole: Viewer
@@ -144,11 +144,11 @@ mac:
         CFBundleURLSchemes:
           - http
           - https
-          - tct-orbit
+          - kunlong
   notarize: false
 
 dmg:
-  artifactName: tct-orbit-${version}-${arch}.${ext}
+  artifactName: kunlong-${version}-${arch}.${ext}
   title: ${productName} ${version}
   format: ULFO
   contents:
@@ -163,10 +163,10 @@ dmg:
 # Linux Configuration (Ubuntu 22.04/24.04, Debian 12, Fedora, Arch, openSUSE)
 # ==============================================================================
 linux:
-  executableName: tct-orbit
+  executableName: kunlong
   # Links running windows to the menu entry (icon in the dock, also on Wayland)
   syncDesktopName: true
-  maintainer: TCT <arzurlab@users.noreply.github.com>
+  maintainer: Kunlong <arzurlab@users.noreply.github.com>
   category: Network;WebBrowser;
   # Every size the Linux icon theme knows: a single 1024px icon is not found by menus
   icon: build/icons
@@ -174,10 +174,10 @@ linux:
     - text/html
     - application/xhtml+xml
   synopsis: Fast, Clean, and Modern Desktop Web Browser
-  description: TCT Orbit is a fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.
+  description: Kunlong is a fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.
   desktop:
     entry:
-      StartupWMClass: tct-orbit
+      StartupWMClass: kunlong
       Terminal: false
       Categories: Network;WebBrowser;
   target:
@@ -207,11 +207,11 @@ toolsets:
   appimage: 1.0.3
 
 appImage:
-  artifactName: tct-orbit-${version}-${arch}.${ext}
+  artifactName: kunlong-${version}-${arch}.${ext}
 
 deb:
-  artifactName: tct-orbit-${version}-${arch}.${ext}
-  packageName: tct-orbit
+  artifactName: kunlong-${version}-${arch}.${ext}
+  packageName: kunlong
   depends:
     - libgtk-3-0
     - libnotify4
@@ -222,11 +222,11 @@ deb:
     - xdg-utils
 
 rpm:
-  artifactName: tct-orbit-${version}-${arch}.${ext}
-  packageName: tct-orbit
+  artifactName: kunlong-${version}-${arch}.${ext}
+  packageName: kunlong
   fpm:
     - --iteration=1
     - --rpm-rpmbuild-define=_build_id_links none
 
 pacman:
-  artifactName: tct-orbit-${version}-${arch}.${ext}
+  artifactName: kunlong-${version}-${arch}.${ext}

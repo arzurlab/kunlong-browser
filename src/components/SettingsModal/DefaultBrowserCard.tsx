@@ -28,11 +28,11 @@ export const DefaultBrowserCard: React.FC = () => {
       if (!res.ok) toast.error('Could not change the default browser', { description: res.error })
       else if (res.openedSystemSettings) {
         toast('Windows Settings opened', {
-          description: 'Choose TCT Orbit for HTTP and HTTPS (or click "Set default") to finish.',
+          description: 'Choose Kunlong for HTTP and HTTPS (or click "Set default") to finish.',
           duration: 10_000
         })
       } else {
-        toast.success('TCT Orbit is now your default browser')
+        toast.success('Kunlong is now your default browser')
       }
       refresh()
     } finally {
@@ -51,9 +51,9 @@ export const DefaultBrowserCard: React.FC = () => {
           {status === null
             ? 'Checking…'
             : status.isDefault
-            ? 'TCT Orbit is your default browser. Links from other apps open here.'
+            ? 'Kunlong is your default browser. Links from other apps open here.'
             : status.canSet
-            ? `Optional: open links from other apps in TCT Orbit.${isWindows ? ' Windows will ask you to confirm.' : ''}`
+            ? `Optional: open links from other apps in Kunlong.${isWindows ? ' Windows will ask you to confirm.' : ''}`
             : status.reason || 'Not available on this system'}
         </div>
       </div>

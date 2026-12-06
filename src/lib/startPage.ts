@@ -6,23 +6,28 @@ import { placeNewTab } from '@/lib/tabPlacement'
 import { isPrivateWindow } from '@/lib/privateWindow'
 
 /**
- * Orbit start page: an internal page rendered by the browser UI itself (never loaded in a
+ * Kunlong start page: an internal page rendered by the browser UI itself (never loaded in a
  * webview, so no web content can reach it). Tabs on this URL show <StartPage /> instead.
  */
-export const START_PAGE_URL = 'orbit://start'
+export const START_PAGE_URL = 'kunlong://start'
 export const START_PAGE_TITLE = 'Start'
 
 /** Start page of private tabs (no history, no shortcuts: nothing from your normal browsing) */
-export const PRIVATE_START_URL = 'orbit://private'
+export const PRIVATE_START_URL = 'kunlong://private'
 export const PRIVATE_START_TITLE = 'Private Tab'
 
-/** Any internal Orbit page (normal or private start page) */
+/** Any internal Kunlong page (normal or private start page, including legacy orbit:// URLs) */
 export function isStartPageUrl(url: string | null | undefined): boolean {
-  return url === START_PAGE_URL || url === PRIVATE_START_URL
+  return (
+    url === START_PAGE_URL ||
+    url === PRIVATE_START_URL ||
+    url === 'orbit://start' ||
+    url === 'orbit://private'
+  )
 }
 
 export function isPrivateStartUrl(url: string | null | undefined): boolean {
-  return url === PRIVATE_START_URL
+  return url === PRIVATE_START_URL || url === 'orbit://private'
 }
 
 /**

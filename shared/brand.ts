@@ -5,9 +5,9 @@ export interface ChannelMeta {
   name: string
   displayName: string
   appId: string
-  /** Legacy folder name / URL scheme (tct-orbit, tct-orbit-nova, …). Also the Linux data folder. */
+  /** Legacy folder name / URL scheme (kunlong, kunlong-nova, …). Also the Linux data folder. */
   userDataDirName: string
-  /** Data folder name on Windows + macOS (e.g. %LOCALAPPDATA%\TCTOrbit\User Data) */
+  /** Data folder name on Windows + macOS (e.g. %LOCALAPPDATA%\Kunlong\User Data) */
   dataFolder: string
   badgeLabel?: string
   badgeColor?: string
@@ -15,56 +15,56 @@ export interface ChannelMeta {
 }
 
 export const BRAND = {
-  name: 'TCT Orbit',
+  name: 'Kunlong',
   version: '0.1.2',
-  description: 'TCT Orbit (v0.1.2) — A fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.',
+  description: 'Kunlong (v0.1.2) — A fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.',
   homepage: 'https://github.com/arzurlab/tct-orbit-browser',
   repository: 'https://github.com/arzurlab/tct-orbit-browser',
-  author: 'TCT <arzurlab@users.noreply.github.com>',
+  author: 'Kunlong <arzurlab@users.noreply.github.com>',
   defaultChannel: 'stable' as ReleaseChannel
 } as const
 
 export const CHANNELS: Record<ReleaseChannel, ChannelMeta> = {
   stable: {
     channel: 'stable',
-    name: 'TCT Orbit',
-    displayName: 'TCT Orbit',
-    appId: 'com.tctorbit.browser',
-    userDataDirName: 'tct-orbit',
-    dataFolder: 'TCTOrbit',
+    name: 'Kunlong',
+    displayName: 'Kunlong',
+    appId: 'com.kunlong.browser',
+    userDataDirName: 'kunlong',
+    dataFolder: 'Kunlong',
     badgeLabel: 'Stable',
     badgeColor: '#10b981',
-    description: 'Official production release of TCT Orbit.'
+    description: 'Official production release of Kunlong.'
   },
   nova: {
     channel: 'nova',
-    name: 'TCT Orbit Nova',
-    displayName: 'TCT Orbit Nova',
-    appId: 'com.tctorbit.browser.nova',
-    userDataDirName: 'tct-orbit-nova',
-    dataFolder: 'TCTOrbitNova',
+    name: 'Kunlong Nova',
+    displayName: 'Kunlong Nova',
+    appId: 'com.kunlong.browser.nova',
+    userDataDirName: 'kunlong-nova',
+    dataFolder: 'KunlongNova',
     badgeLabel: 'Nova (Beta)',
     badgeColor: '#8b5cf6',
     description: 'Public beta channel featuring upcoming innovations and UI enhancements.'
   },
   deep: {
     channel: 'deep',
-    name: 'TCT Orbit Deep',
-    displayName: 'TCT Orbit Deep',
-    appId: 'com.tctorbit.browser.deep',
-    userDataDirName: 'tct-orbit-deep',
-    dataFolder: 'TCTOrbitDeep',
+    name: 'Kunlong Deep',
+    displayName: 'Kunlong Deep',
+    appId: 'com.kunlong.browser.deep',
+    userDataDirName: 'kunlong-deep',
+    dataFolder: 'KunlongDeep',
     badgeLabel: 'Deep (Nightly)',
     badgeColor: '#06b6d4',
     description: 'Nightly builds with bleeding-edge features and experimental performance flags.'
   },
   canary: {
     channel: 'canary',
-    name: 'TCT Orbit Canary',
-    displayName: 'TCT Orbit Canary',
-    appId: 'com.tctorbit.browser.canary',
-    userDataDirName: 'tct-orbit-canary',
-    dataFolder: 'TCTOrbitCanary',
+    name: 'Kunlong Canary',
+    displayName: 'Kunlong Canary',
+    appId: 'com.kunlong.browser.canary',
+    userDataDirName: 'kunlong-canary',
+    dataFolder: 'KunlongCanary',
     badgeLabel: 'Canary',
     badgeColor: '#f59e0b',
     description: 'Developer preview channel with raw, uncurated changes.'

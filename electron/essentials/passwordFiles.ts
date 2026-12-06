@@ -56,7 +56,7 @@ export async function exportPasswordsCsv(win: BrowserWindow | null): Promise<Pas
   }
   const { response } = win ? await dialog.showMessageBox(win, warning) : await dialog.showMessageBox(warning)
   if (response !== 0) return { ok: false, canceled: true, count: 0 }
-  const opts: Electron.SaveDialogOptions = { defaultPath: 'TCT Orbit passwords.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] }
+  const opts: Electron.SaveDialogOptions = { defaultPath: 'Kunlong passwords.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] }
   const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
   if (res.canceled || !res.filePath) return { ok: false, canceled: true, count: 0 }
   try {

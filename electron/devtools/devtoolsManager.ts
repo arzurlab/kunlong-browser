@@ -247,7 +247,7 @@ export class DevToolsManager {
     const browserLogoPath = getBrowserLogoPath()
 
     this.detachedWindow = new BrowserWindow({
-      title: 'Developer Tools - TCT Orbit',
+      title: 'Developer Tools - Kunlong',
       icon: browserLogoPath,
       width: 900,
       height: 700,

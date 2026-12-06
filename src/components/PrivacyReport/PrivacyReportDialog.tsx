@@ -66,7 +66,7 @@ export const PrivacyReportDialog: React.FC = () => {
             <ShieldCheck className="w-4 h-4 text-primary" /> Privacy report
           </DialogTitle>
           <DialogDescription className="text-xs">
-            What TCT Orbit blocked for you. Counted on this device only, never sent anywhere.
+            What Kunlong blocked for you. Counted on this device only, never sent anywhere.
           </DialogDescription>
         </DialogHeader>
 

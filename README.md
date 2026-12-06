@@ -1,4 +1,4 @@
-# TCT Orbit
+# Kunlong
 
 A fast, clean, and modern web browser built for smooth navigation and distraction-free workflows. Powered by `electron-vite`, React 18, TypeScript, Tailwind CSS, Zustand, and 100% private local machine storage.
 
@@ -8,7 +8,7 @@ A fast, clean, and modern web browser built for smooth navigation and distractio
 
 - **Edge-Style Context-Aware Menu**: Theme-aware right-click menu with context detection for Blank Pages, Hyperlinks, Media, Editable Fields, and Selected Text, featuring QR code generation, screenshot capture, and Developer Tools integration.
 - **Docked Right-Side DevTools (`Inspect`)**: Docked DevTools powered by Chromium's `WebContentsView` with real-time DOM element inspection, interactive splitter handle, tab-switch sync, and detach-to-window capability.
-- **Unified Theme Engine**: Zero-flash startup with pre-rendered blocking script, system sync, light/dark modes, 6 accent color presets (`Orbit Blue`, `Nebula Violet`, `Emerald`, `Amber`, `Rose`, `Monochrome`), and native website color scheme pass-through without CSS inversion filters.
+- **Unified Theme Engine**: Zero-flash startup with pre-rendered blocking script, system sync, light/dark modes, 6 accent color presets (`Kunlong Blue`, `Nebula Violet`, `Emerald`, `Amber`, `Rose`, `Monochrome`), and native website color scheme pass-through without CSS inversion filters.
 - **Smart Link Navigation & Automatic Tab Opening**: Intercepts `target="_blank"` and `window.open()` to immediately open and activate new tabs next to the active tab, while middle-click or `Ctrl/Cmd+Click` opens background tabs smoothly without losing focus.
 - **Spotlight Command Bar**: Instant search (`Cmd/Ctrl+K`) with real-time address detection, search engine switching (DuckDuckGo, Google, Bing), and tab switching.
 - **Vertical Spaces & Sidebar**: Collapsible vertical sidebar dock with custom workspaces (Spaces) including Personal, Work, and Research with custom icons and colors.
@@ -34,17 +34,17 @@ Download the file for your computer from the [latest release](https://github.com
 
 | System | File | Notes |
 |---|---|---|
-| **Windows 10 / 11** (x64) | `tct-orbit-<version>-x64-setup.exe` | If SmartScreen appears: **More info → Run anyway** |
-| **macOS 13+, Apple Silicon** (M series) | `tct-orbit-<version>-arm64.dmg` | See [First start on a Mac](#first-start-on-a-mac) |
-| **macOS 13+, Intel** | `tct-orbit-<version>-x64.dmg` | See [First start on a Mac](#first-start-on-a-mac) |
-| **Ubuntu / Debian** (x64) | `tct-orbit-<version>-amd64.deb` | `sudo apt install ./tct-orbit-<version>-amd64.deb` |
-| **Other Linux** (x64) | `tct-orbit-<version>-x86_64.AppImage` | `chmod +x` the file, then run it |
+| **Windows 10 / 11** (x64) | `kunlong-<version>-x64-setup.exe` | If SmartScreen appears: **More info → Run anyway** |
+| **macOS 13+, Apple Silicon** (M series) | `kunlong-<version>-arm64.dmg` | See [First start on a Mac](#first-start-on-a-mac) |
+| **macOS 13+, Intel** | `kunlong-<version>-x64.dmg` | See [First start on a Mac](#first-start-on-a-mac) |
+| **Ubuntu / Debian** (x64) | `kunlong-<version>-amd64.deb` | `sudo apt install ./kunlong-<version>-amd64.deb` |
+| **Other Linux** (x64) | `kunlong-<version>-x86_64.AppImage` | `chmod +x` the file, then run it |
 
 ### First start on a Mac
 
 The Mac app is not notarized by Apple, so macOS asks once for each version:
 
-1. Drag **TCT Orbit** into Applications and open it. macOS shows a warning; close it.
+1. Drag **Kunlong** into Applications and open it. macOS shows a warning; close it.
 2. Open **System Settings → Privacy & Security** and choose **Open Anyway**.
 
 Versions up to 0.1.8 were not signed, so macOS calls them "damaged". Install a newer version.
@@ -83,14 +83,14 @@ Automatic Mac updates and a start without "Open Anyway" need an Apple Developer 
 
 ## Release Channels
 
-TCT Orbit supports four release channels configured via `APP_CHANNEL` or `VITE_APP_CHANNEL` (defaults to `stable`):
+Kunlong supports four release channels configured via `APP_CHANNEL` or `VITE_APP_CHANNEL` (defaults to `stable`):
 
 | Channel | Display Name | Application ID | User Data Directory | Target Audience |
 |---|---|---|---|---|
-| **`stable`** | `TCT Orbit` | `com.tctorbit.browser` | `tct-orbit` | Official production users |
-| **`nova`** | `TCT Orbit Nova` | `com.tctorbit.browser.nova` | `tct-orbit-nova` | Public beta testers |
-| **`deep`** | `TCT Orbit Deep` | `com.tctorbit.browser.deep` | `tct-orbit-deep` | Nightly bleeding-edge testers |
-| **`canary`** | `TCT Orbit Canary` | `com.tctorbit.browser.canary` | `tct-orbit-canary` | Developer preview builds |
+| **`stable`** | `Kunlong` | `com.kunlong.browser` | `kunlong` | Official production users |
+| **`nova`** | `Kunlong Nova` | `com.kunlong.browser.nova` | `kunlong-nova` | Public beta testers |
+| **`deep`** | `Kunlong Deep` | `com.kunlong.browser.deep` | `kunlong-deep` | Nightly bleeding-edge testers |
+| **`canary`** | `Kunlong Canary` | `com.kunlong.browser.canary` | `kunlong-canary` | Developer preview builds |
 
 Channels automatically isolate their respective `userData` directory, state files and browsing data. Pre-release channels render dedicated channel badges in the title bar and settings modal.
 
@@ -100,9 +100,9 @@ Channels automatically isolate their respective `userData` directory, state file
 
 All application data is centralized around `app.getPath('userData')`:
 
-- **Windows**: `%LOCALAPPDATA%\TCTOrbit\User Data\`
-- **macOS**: `~/Library/Application Support/TCTOrbit/`
-- **Linux**: `~/.config/tct-orbit/`
+- **Windows**: `%LOCALAPPDATA%\Kunlong\User Data\`
+- **macOS**: `~/Library/Application Support/Kunlong/`
+- **Linux**: `~/.config/kunlong/`
 
 Other channels use their own folder. Data from older locations is moved once, on the first start.
 
@@ -126,13 +126,13 @@ Other channels use their own folder. Data from older locations is moved once, on
 2. **Safe Startup Migration**: Data from older versions and folders is moved to the current folder once.
 3. **Directory Overrides**: You can override the user data directory before launch using:
    - CLI Switch: `--user-data-dir="C:/path/to/custom/dir"`
-   - Environment Variable: `TCT_ORBIT_DATA_DIR="C:/path/to/custom/dir"`
+   - Environment Variable: `KUNLONG_DATA_DIR="C:/path/to/custom/dir"`
 
 ---
 
 ## Custom User-Agent
 
-To ensure seamless compatibility with Google Authentication, Cloudflare Turnstile, and modern web applications, TCT Orbit configures `app.userAgentFallback` and all `BrowserWindow` / `<webview>` instances to strip out `Electron/<version>` and raw application tokens:
+To ensure seamless compatibility with Google Authentication, Cloudflare Turnstile, and modern web applications, Kunlong configures `app.userAgentFallback` and all `BrowserWindow` / `<webview>` instances to strip out `Electron/<version>` and raw application tokens:
 
 ```
 Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/<bundled Chromium version> Safari/537.36
@@ -213,8 +213,8 @@ The `dist:*` scripts in `package.json` can also build Windows ARM64, a universal
 
 ## License
 
-Copyright (C) 2026 TCT
+Copyright (C) 2026 Kunlong
 
-TCT Orbit is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 only, as published by the Free Software Foundation. It comes without any warranty. See [LICENSE](LICENSE).
+Kunlong is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 only, as published by the Free Software Foundation. It comes without any warranty. See [LICENSE](LICENSE).
 
-Code published before this change was released under the MIT License and stays available under it. Third-party components keep their own licenses. The TCT Orbit name and logo may not be used in a way that suggests a modified version is official.
+Code published before this change was released under the MIT License and stays available under it. Third-party components keep their own licenses. The Kunlong name and logo may not be used in a way that suggests a modified version is official.

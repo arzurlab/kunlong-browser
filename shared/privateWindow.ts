@@ -6,4 +6,4 @@
 export const PRIVATE_WINDOW_SPACE_ID = '__private-window__'
 export const PRIVATE_WINDOW_QUERY = 'private'
 /** Private start page (same as src/lib/startPage PRIVATE_START_URL) */
-export const PRIVATE_START = { url: 'orbit://private', title: 'Private Tab' } as const
+export const PRIVATE_START = { url: 'kunlong://private', title: 'Private Tab' } as const

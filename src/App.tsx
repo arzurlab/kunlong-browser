@@ -86,7 +86,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!isPrivateWindow) return
     document.documentElement.classList.add('private-window')
-    document.title = 'TCT Orbit — Private'
+    document.title = 'Kunlong — Private'
   }, [])
   useEffect(() => {
     const ownSpace = isPrivateWindow ? PRIVATE_WINDOW_SPACE_ID : isExtraWindow ? EXTRA_SPACE_ID : null
@@ -251,7 +251,7 @@ export const App: React.FC = () => {
 
   // Dynamic Windows / macOS / Linux taskbar hover & window title sync
   useEffect(() => {
-    const appName = appInfo?.name || 'TCT Orbit'
+    const appName = appInfo?.name || 'Kunlong'
     let title = appName
 
     if (activeTabTitle) {
@@ -643,7 +643,7 @@ export const App: React.FC = () => {
         {/* Zen Mode Ambient Soundscapes & Exit Controls */}
         <ZenControls />
 
-        {/* Orbit Task Manager & RAM Monitor Dialog (Shift+Esc) */}
+        {/* Kunlong Task Manager & RAM Monitor Dialog (Shift+Esc) */}
         <TaskManagerDialog />
 
         {/* Focus Sprint Pomodoro Dialog */}
@@ -674,7 +674,7 @@ export const App: React.FC = () => {
         <AddressesDialog />
         <PagePromptDialog />
 
-        {/* TCT Orbit spotlight CommandBar overlay */}
+        {/* Kunlong spotlight CommandBar overlay */}
         <CommandBar />
 
         {/* Full Browsing History Timeline Modal (Ctrl+H) */}

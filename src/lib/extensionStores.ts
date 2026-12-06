@@ -1,4 +1,4 @@
-/** Extension stores TCT Orbit can install from (Chromium-format extensions) */
+/** Extension stores Kunlong can install from (Chromium-format extensions) */
 export const EXTENSION_STORES = [
   { id: 'chrome', name: 'Chrome Web Store', url: 'https://chromewebstore.google.com/category/extensions' },
   { id: 'edge', name: 'Edge Add-ons', url: 'https://microsoftedge.microsoft.com/addons/Microsoft-Edge-Extensions-Home' },
@@ -15,7 +15,7 @@ export const STORE_LABEL: Record<string, string> = {
 
 const CHROME_ID = /^[a-p]{32}$/
 
-/** Is this an extension's own page in a supported store? (shows "Add to TCT Orbit") */
+/** Is this an extension's own page in a supported store? (shows "Add to Kunlong") */
 export function isStoreDetailUrl(url: string | null | undefined): boolean {
   if (!url) return false
   let u: URL
@@ -69,7 +69,7 @@ export function describePermission(p: string): string {
     identity: 'Know your signed-in identity',
     alarms: 'Run tasks on a schedule',
     offscreen: 'Run in the background',
-    sidePanel: 'Show a side panel (not supported in TCT Orbit)'
+    sidePanel: 'Show a side panel (not supported in Kunlong)'
   }
   if (known[p]) return known[p]
   if (/^(\*|https?):\/\//.test(p)) {

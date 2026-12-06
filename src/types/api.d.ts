@@ -131,7 +131,7 @@ export interface BrowserExtensionInfo {
   loaded: boolean;
   icon?: string;
   store?: 'chrome' | 'edge' | 'opera' | 'file' | 'builtin';
-  /** Ships with TCT Orbit (can still be turned off or removed, and restored later) */
+  /** Ships with Kunlong (can still be turned off or removed, and restored later) */
   builtin?: boolean;
   /** Has a toolbar button that can be clicked */
   hasAction?: boolean;
@@ -218,7 +218,7 @@ export interface Settings {
   autoArchiveDuration?: AutoArchiveDuration;
   memorySaverEnabled?: boolean;
   sleepTimeoutMinutes?: number;
-  /** What Ctrl+T / New Tab opens: the command bar (default) or the Orbit start page */
+  /** What Ctrl+T / New Tab opens: the command bar (default) or the Kunlong start page */
   newTabPage?: NewTabPage;
   /** Where tabs are shown: vertical sidebar (default) or a horizontal strip under the toolbar */
   tabLayout?: TabLayout;
@@ -652,7 +652,7 @@ export interface ElectronAPI {
     getName: () => string;
     getChannel: () => ReleaseChannel;
     about: () => Promise<AboutInfo>;
-    /** URLs the OS asked Orbit to open before the UI was ready */
+    /** URLs the OS asked Kunlong to open before the UI was ready */
     takePendingUrls: () => Promise<string[]>;
   };
   appInfo: AppInfo;

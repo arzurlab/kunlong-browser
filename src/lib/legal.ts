@@ -3,11 +3,11 @@
  *
  * Keep the Privacy Policy in sync with what the code actually does. If a feature starts sending
  * data anywhere new (an update server, crash reports, remote search suggestions ...), update the
- * "Connections TCT Orbit makes on its own" section and LEGAL_LAST_UPDATED in the same change.
+ * "Connections Kunlong makes on its own" section and LEGAL_LAST_UPDATED in the same change.
  */
 
 export const LEGAL_LAST_UPDATED = 'November 25, 2026'
-export const LEGAL_PUBLISHER = 'TCT'
+export const LEGAL_PUBLISHER = 'Kunlong'
 /** No support address until the project owns a domain. Issues are public: the texts say so. */
 export const LEGAL_CONTACT = 'github.com/arzurlab/tct-orbit-browser/issues'
 
@@ -29,20 +29,20 @@ export const PRIVACY_POLICY: LegalDocument = {
   id: 'privacy',
   title: 'Privacy Policy',
   intro:
-    'TCT Orbit is a desktop web browser that keeps your data on your own computer. We do not run user accounts, we do not collect analytics, telemetry or crash reports, and we cannot see what you browse. This policy explains what the browser stores, what it connects to, and the choices you have.',
+    'Kunlong is a desktop web browser that keeps your data on your own computer. We do not run user accounts, we do not collect analytics, telemetry or crash reports, and we cannot see what you browse. This policy explains what the browser stores, what it connects to, and the choices you have.',
   sections: [
     {
       heading: '1. Who we are',
       blocks: [
         {
-          p: `TCT Orbit is published by ${LEGAL_PUBLISHER} ("we", "us"). You can reach us at ${LEGAL_CONTACT}. Issues there are public, so do not include personal information. Because the browser does not send your browsing data to us, we are not able to access, sell or share it.`
+          p: `Kunlong is published by ${LEGAL_PUBLISHER} ("we", "us"). You can reach us at ${LEGAL_CONTACT}. Issues there are public, so do not include personal information. Because the browser does not send your browsing data to us, we are not able to access, sell or share it.`
         }
       ]
     },
     {
       heading: '2. Data stored on your computer',
       blocks: [
-        { p: 'To work, TCT Orbit saves the following in its data folder on your device:' },
+        { p: 'To work, Kunlong saves the following in its data folder on your device:' },
         {
           list: [
             'Spaces, open and pinned tabs, and browser settings.',
@@ -69,18 +69,18 @@ export const PRIVACY_POLICY: LegalDocument = {
       ]
     },
     {
-      heading: '4. Connections TCT Orbit makes on its own',
+      heading: '4. Connections Kunlong makes on its own',
       blocks: [
         { p: 'Apart from the websites you open, the browser contacts these services:' },
         {
           list: [
-            'Ad and tracker filter lists: downloaded from GitHub (raw.githubusercontent.com) about every three days. GitHub can see your IP address and that a TCT Orbit filter update was requested.',
+            'Ad and tracker filter lists: downloaded from GitHub (raw.githubusercontent.com) about every three days. GitHub can see your IP address and that a Kunlong filter update was requested.',
             'Phishing and malware lists: downloaded from malware-filter.gitlab.io about every twelve hours (on by default). GitLab can see your IP address and that the list was requested. Addresses you visit are compared with the list on your computer and are not sent.',
             'Updates: the installed version asks GitHub Releases for a new version every few hours and downloads it (on by default, Settings → About). GitHub can see your IP address and the version requested. The Microsoft Store version is updated by the Store instead.',
             'Spelling dictionaries: downloaded once per language from Google servers when spell checking is on (the default, except on macOS, which uses its own dictionaries). What you type is checked on your computer.',
             '"Translate page" and "Translate selection": open Google Translate, only when you choose them. Google receives the page address or the selected text.',
             '"Create QR Code": sends the address to api.qrserver.com to draw the code, only when you choose it.',
-            '"Ask this page": sends the page text to an Ollama model running on your own computer (127.0.0.1), only when you ask. It does not leave your computer through TCT Orbit.',
+            '"Ask this page": sends the page text to an Ollama model running on your own computer (127.0.0.1), only when you ask. It does not leave your computer through Kunlong.',
             'Encrypted DNS (DNS over HTTPS): when enabled (on by default), the names of the sites you visit are resolved through the provider you choose (Cloudflare by default, or Mullvad, Quad9 or AdGuard) instead of your internet provider. That provider handles those lookups under its own privacy policy.',
             'Your search engine: searches typed in the address bar or command bar are sent to the search engine you choose (DuckDuckGo by default). When search suggestions are on (Settings → Search Engine), what you type is also sent to that search engine; they are never used in private tabs.',
             'Site icons: to show a site icon in your tabs, bookmarks and settings, the browser may request it from that site.',
@@ -89,7 +89,7 @@ export const PRIVACY_POLICY: LegalDocument = {
           ]
         },
         {
-          p: 'TCT Orbit does not include advertising, analytics or crash-reporting libraries, and Chromium’s own background services (sync, telemetry, crash uploads, component updates) are turned off.'
+          p: 'Kunlong does not include advertising, analytics or crash-reporting libraries, and Chromium’s own background services (sync, telemetry, crash uploads, component updates) are turned off.'
         }
       ]
     },
@@ -105,7 +105,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '6. Importing from other browsers',
       blocks: [
         {
-          p: 'When you choose to import, TCT Orbit reads bookmarks and recent history from the other browser’s profile on your computer, or from a bookmarks file you select. The import happens entirely on your device; the other browser’s data is only read, never changed, and nothing is uploaded.'
+          p: 'When you choose to import, Kunlong reads bookmarks and recent history from the other browser’s profile on your computer, or from a bookmarks file you select. The import happens entirely on your device; the other browser’s data is only read, never changed, and nothing is uploaded.'
         }
       ]
     },
@@ -121,7 +121,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '8. Websites you visit',
       blocks: [
         {
-          p: 'Websites you visit receive information such as your IP address and anything you submit to them, and they handle it under their own privacy policies. TCT Orbit’s protections (ad and tracker blocking, third-party cookie blocking, fingerprinting resistance, HTTPS upgrades, Global Privacy Control) reduce tracking but cannot prevent every form of it.'
+          p: 'Websites you visit receive information such as your IP address and anything you submit to them, and they handle it under their own privacy policies. Kunlong’s protections (ad and tracker blocking, third-party cookie blocking, fingerprinting resistance, HTTPS upgrades, Global Privacy Control) reduce tracking but cannot prevent every form of it.'
         }
       ]
     },
@@ -129,7 +129,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '9. Children',
       blocks: [
         {
-          p: 'TCT Orbit is a general-purpose browser and is not directed at children. We do not knowingly collect personal information from anyone, including children.'
+          p: 'Kunlong is a general-purpose browser and is not directed at children. We do not knowingly collect personal information from anyone, including children.'
         }
       ]
     },
@@ -145,7 +145,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '11. Security',
       blocks: [
         {
-          p: 'Web pages run in a sandbox, separate from the browser interface and from your files. Atomic file writes protect your data from corruption. No software is perfectly secure, so keep your operating system and TCT Orbit up to date.'
+          p: 'Web pages run in a sandbox, separate from the browser interface and from your files. Atomic file writes protect your data from corruption. No software is perfectly secure, so keep your operating system and Kunlong up to date.'
         }
       ]
     },
@@ -153,7 +153,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       heading: '12. Changes to this policy',
       blocks: [
         {
-          p: 'If TCT Orbit starts handling data differently, we will update this policy and the "Last updated" date. Significant changes will be shown in the app before they take effect.'
+          p: 'If Kunlong starts handling data differently, we will update this policy and the "Last updated" date. Significant changes will be shown in the app before they take effect.'
         }
       ]
     },
@@ -167,20 +167,20 @@ export const PRIVACY_POLICY: LegalDocument = {
 export const TERMS_OF_USE: LegalDocument = {
   id: 'terms',
   title: 'Terms of Use',
-  intro: `These terms apply to your use of the TCT Orbit browser published by ${LEGAL_PUBLISHER}. By installing or using TCT Orbit you agree to them. If you do not agree, please do not use the app.`,
+  intro: `These terms apply to your use of the Kunlong browser published by ${LEGAL_PUBLISHER}. By installing or using Kunlong you agree to them. If you do not agree, please do not use the app.`,
   sections: [
     {
       heading: '1. License',
       blocks: [
         {
-          p: 'TCT Orbit’s source code is released under the GNU General Public License, version 3 only (GPL-3.0-only). The source is at github.com/arzurlab/tct-orbit-browser. Code published earlier under the MIT License stays available under it. The license governs your rights to use, copy, modify and distribute the code; nothing in these terms limits it. TCT Orbit includes third-party open-source components (including Chromium, Electron and the Ghostery ad-blocking engine), each under its own license. The TCT Orbit name and logo are not licensed for use in modified versions in a way that suggests they are official.'
+          p: 'Kunlong’s source code is released under the GNU General Public License, version 3 only (GPL-3.0-only). The source is at github.com/arzurlab/tct-orbit-browser. Code published earlier under the MIT License stays available under it. The license governs your rights to use, copy, modify and distribute the code; nothing in these terms limits it. Kunlong includes third-party open-source components (including Chromium, Electron and the Ghostery ad-blocking engine), each under its own license. The Kunlong name and logo are not licensed for use in modified versions in a way that suggests they are official.'
         }
       ]
     },
     {
-      heading: '2. Using TCT Orbit',
+      heading: '2. Using Kunlong',
       blocks: [
-        { p: 'You agree to use TCT Orbit lawfully. In particular, you will not use it to:' },
+        { p: 'You agree to use Kunlong lawfully. In particular, you will not use it to:' },
         {
           list: [
             'break the law, or infringe other people’s rights, including intellectual-property and privacy rights;',
@@ -195,7 +195,7 @@ export const TERMS_OF_USE: LegalDocument = {
       heading: '3. Websites and third-party services',
       blocks: [
         {
-          p: 'TCT Orbit displays content from websites and services that we do not control, including search engines, DNS providers and filter-list publishers. We are not responsible for their content, availability or practices. Blocking ads, trackers, cookies or scripts may cause some websites to work differently or not at all; you can turn protection off for individual sites.'
+          p: 'Kunlong displays content from websites and services that we do not control, including search engines, DNS providers and filter-list publishers. We are not responsible for their content, availability or practices. Blocking ads, trackers, cookies or scripts may cause some websites to work differently or not at all; you can turn protection off for individual sites.'
         }
       ]
     },
@@ -203,7 +203,7 @@ export const TERMS_OF_USE: LegalDocument = {
       heading: '4. Privacy and security features',
       blocks: [
         {
-          p: 'Privacy features such as private tabs, tracker blocking, fingerprinting resistance, encrypted DNS and proxy or Tor routing reduce tracking but do not make you anonymous and are not guaranteed to block every tracker or protect against every threat. Routing traffic through Tor with TCT Orbit does not provide the same protection as Tor Browser. If your safety depends on anonymity, use tools designed for that purpose.'
+          p: 'Privacy features such as private tabs, tracker blocking, fingerprinting resistance, encrypted DNS and proxy or Tor routing reduce tracking but do not make you anonymous and are not guaranteed to block every tracker or protect against every threat. Routing traffic through Tor with Kunlong does not provide the same protection as Tor Browser. If your safety depends on anonymity, use tools designed for that purpose.'
         }
       ]
     },
@@ -227,7 +227,7 @@ export const TERMS_OF_USE: LegalDocument = {
       heading: '7. Changes and availability',
       blocks: [
         {
-          p: 'We may change, suspend or stop developing TCT Orbit or any feature at any time. Because the app runs on your computer, it keeps working offline for local features, but online features depend on third-party services that may change.'
+          p: 'We may change, suspend or stop developing Kunlong or any feature at any time. Because the app runs on your computer, it keeps working offline for local features, but online features depend on third-party services that may change.'
         }
       ]
     },
@@ -235,7 +235,7 @@ export const TERMS_OF_USE: LegalDocument = {
       heading: '8. No warranty',
       blocks: [
         {
-          p: 'TCT Orbit is provided "as is" and "as available", without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose, non-infringement, or that it will be error-free or uninterrupted, to the fullest extent permitted by law.'
+          p: 'Kunlong is provided "as is" and "as available", without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose, non-infringement, or that it will be error-free or uninterrupted, to the fullest extent permitted by law.'
         }
       ]
     },
@@ -243,7 +243,7 @@ export const TERMS_OF_USE: LegalDocument = {
       heading: '9. Limitation of liability',
       blocks: [
         {
-          p: `To the fullest extent permitted by law, ${LEGAL_PUBLISHER} and the contributors to TCT Orbit are not liable for any indirect, incidental, special, consequential or punitive damages, or for loss of data, profits or goodwill, arising from your use of or inability to use TCT Orbit. Some jurisdictions do not allow these limitations, so they may not apply to you; nothing in these terms limits liability that cannot be limited by law, or your statutory rights as a consumer.`
+          p: `To the fullest extent permitted by law, ${LEGAL_PUBLISHER} and the contributors to Kunlong are not liable for any indirect, incidental, special, consequential or punitive damages, or for loss of data, profits or goodwill, arising from your use of or inability to use Kunlong. Some jurisdictions do not allow these limitations, so they may not apply to you; nothing in these terms limits liability that cannot be limited by law, or your statutory rights as a consumer.`
         }
       ]
     },
@@ -251,7 +251,7 @@ export const TERMS_OF_USE: LegalDocument = {
       heading: '10. Ending use',
       blocks: [
         {
-          p: 'You can stop using TCT Orbit at any time by uninstalling it. Sections 3, 4, 5, 8, 9 and 11 continue to apply after you stop.'
+          p: 'You can stop using Kunlong at any time by uninstalling it. Sections 3, 4, 5, 8, 9 and 11 continue to apply after you stop.'
         }
       ]
     },
@@ -267,7 +267,7 @@ export const TERMS_OF_USE: LegalDocument = {
       heading: '12. Changes to these terms',
       blocks: [
         {
-          p: 'We may update these terms. The "Last updated" date shows when they last changed, and significant changes will be shown in the app. Continuing to use TCT Orbit after a change means you accept the updated terms.'
+          p: 'We may update these terms. The "Last updated" date shows when they last changed, and significant changes will be shown in the app. Continuing to use Kunlong after a change means you accept the updated terms.'
         }
       ]
     },

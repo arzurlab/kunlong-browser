@@ -27,13 +27,13 @@ module.exports = {
     legalTrademarks: ''
   },
   appx: {
-    artifactName: 'tct-orbit-${version}-${arch}-store.${ext}',
-    identityName: 'HANGBUNCHHENG.TCTOrbitBrowser',
+    artifactName: 'kunlong-${version}-${arch}-store.${ext}',
+    identityName: 'HANGBUNCHHENG.KunlongBrowser',
     publisher: 'CN=71DD220F-8418-4CA5-B7F3-99ABAE33C044',
     publisherDisplayName: 'HANG BUNCHHENG',
     // Must be the name reserved in Partner Center
-    displayName: 'TCT Orbit Browser',
-    applicationId: 'TCTOrbit',
+    displayName: 'Kunlong',
+    applicationId: 'Kunlong',
     backgroundColor: 'transparent',
     languages: ['en-US'],
     customManifestPath: 'store/appxmanifest.xml'

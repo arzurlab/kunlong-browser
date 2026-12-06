@@ -42,7 +42,7 @@
           <uap3:Protocol Name="https" Parameters="-- &quot;%1&quot;" />
         </uap3:Extension>
         <uap3:Extension Category="windows.protocol">
-          <uap3:Protocol Name="tct-orbit" Parameters="-- &quot;%1&quot;" />
+          <uap3:Protocol Name="kunlong" Parameters="-- &quot;%1&quot;" />
         </uap3:Extension>
       </Extensions>
     </Application>

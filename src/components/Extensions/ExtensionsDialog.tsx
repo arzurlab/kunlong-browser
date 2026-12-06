@@ -43,7 +43,7 @@ async function openInNewTab(url: string) {
 
 /**
  * Tools > Extensions. Install from the Chrome Web Store, Edge Add-ons, Opera add-ons (link or
- * "Add to TCT Orbit" on a store page), from a .crx/.zip file, or an unpacked folder.
+ * "Add to Kunlong" on a store page), from a .crx/.zip file, or an unpacked folder.
  * Events: `tct:open-extensions`, `tct:install-extension` { url }.
  */
 export const ExtensionsDialog: React.FC = () => {
@@ -125,7 +125,7 @@ export const ExtensionsDialog: React.FC = () => {
       if (res.ok) {
         const name = res.extension?.name || preview.name
         if (res.error) toast.warning(`${name} installed with limits`, { description: res.error })
-        else toast.success(res.updated ? `${name} updated` : `${name} added to TCT Orbit`, { description: 'Reload open pages to use it.' })
+        else toast.success(res.updated ? `${name} updated` : `${name} added to Kunlong`, { description: 'Reload open pages to use it.' })
         setPreview(null)
         setLink('')
         refresh()
@@ -206,7 +206,7 @@ export const ExtensionsDialog: React.FC = () => {
             </div>
 
             <p className="text-[11px] text-muted-foreground">
-              TCT Orbit runs Chrome-format extensions with some limits: toolbar popups and a few Chrome APIs are not supported.
+              Kunlong runs Chrome-format extensions with some limits: toolbar popups and a few Chrome APIs are not supported.
             </p>
 
             <div className="flex items-center justify-end gap-2">
@@ -258,7 +258,7 @@ export const ExtensionsDialog: React.FC = () => {
                 ))}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                On an extension's store page, click <span className="font-medium text-foreground">Add to TCT Orbit</span> in the address bar.
+                On an extension's store page, click <span className="font-medium text-foreground">Add to Kunlong</span> in the address bar.
               </p>
             </div>
 

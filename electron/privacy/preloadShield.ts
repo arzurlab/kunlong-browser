@@ -1,5 +1,5 @@
 /**
- * TCT Orbit Privacy Shield — Injected Preload Hardening & Cosmetic Blocker
+ * Kunlong Privacy Shield — Injected Preload Hardening & Cosmetic Blocker
  * Implements Mullvad-standard browser fingerprinting resistance and cosmetic ad suppression.
  */
 
@@ -11,7 +11,7 @@ export function getShieldInjectionScript(
 ): string {
   // Each protection is independent: turning the ad blocker off must not disable fingerprint protection
   if (isWhitelisted || (!enabled && !fingerprintingResistance && !spoofLanguage)) {
-    return '/* TCT Orbit Shield: Inactive for this site */'
+    return '/* Kunlong Shield: Inactive for this site */'
   }
 
   return `
@@ -299,7 +299,7 @@ export function getShieldInjectionScript(
         // (Scrollbar / overscroll CSS is injected once by the main process on dom-ready.)
 
       } catch(err) {
-        console.warn('[TCT Orbit Shield] Preload initialization warning:', err);
+        console.warn('[Kunlong Shield] Preload initialization warning:', err);
       }
     })();
   `

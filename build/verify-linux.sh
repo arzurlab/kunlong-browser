@@ -6,11 +6,11 @@ appimage=$(ls dist/*.AppImage)
 sudo apt-get update -qq
 sudo apt-get install -y -qq xvfb dbus fuse3 desktop-file-utils "./$deb" >/dev/null
 
-desktop=/usr/share/applications/tct-orbit.desktop
+desktop=/usr/share/applications/kunlong.desktop
 desktop-file-validate "$desktop"
 grep -q 'MimeType=.*text/html' "$desktop" || { echo "::error::The menu entry does not handle web pages"; exit 1; }
 # Menus only look in the icon theme's own sizes (512 is the largest everywhere)
-[ -f /usr/share/icons/hicolor/256x256/apps/tct-orbit.png ] || { echo "::error::The menu icon is missing"; exit 1; }
+[ -f /usr/share/icons/hicolor/256x256/apps/kunlong.png ] || { echo "::error::The menu icon is missing"; exit 1; }
 
 # The browser's own interface is loaded
 ui_loaded() {
@@ -44,7 +44,7 @@ starts() {
   return 1
 }
 
-starts ".deb" 9411 tct-orbit
+starts ".deb" 9411 kunlong
 chmod +x "$appimage"
 # The way a user starts it, so this also proves it needs no extra FUSE library
 starts "AppImage" 9412 "$appimage"

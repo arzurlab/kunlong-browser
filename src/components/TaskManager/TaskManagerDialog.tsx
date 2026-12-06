@@ -175,7 +175,7 @@ export const TaskManagerDialog: React.FC = () => {
         subtitle = 'Service worker, extension or a renderer kept ready for the next tab'
         category = 'Worker'
       } else if (p.isAppUi) {
-        friendlyTitle = 'TCT Orbit Interface'
+        friendlyTitle = 'Kunlong Interface'
         subtitle = 'Sidebar, toolbar, menus and start page'
         category = 'Interface'
       } else if (p.isTab) {
@@ -344,7 +344,7 @@ export const TaskManagerDialog: React.FC = () => {
           }
           description={
             <>
-              Memory and CPU used by each tab and part of TCT Orbit.{' '}
+              Memory and CPU used by each tab and part of Kunlong.{' '}
               <kbd className="ml-0.5 px-1.5 py-px rounded bg-muted ring-1 ring-border font-mono text-[10px] text-muted-foreground">Shift+Esc</kbd>
             </>
           }
@@ -380,7 +380,7 @@ export const TaskManagerDialog: React.FC = () => {
         {metrics && (
           <div className="px-5 pb-4 select-none">
             <div className="grid grid-cols-3 gap-px rounded-xl overflow-hidden ring-1 ring-border bg-border">
-              <Stat label="TCT Orbit" value={formatMB(orbitMB)} sub={`${orbitPercent}% of memory · ${metrics.processes.length} processes`} dot="bg-primary" />
+              <Stat label="Kunlong" value={formatMB(orbitMB)} sub={`${orbitPercent}% of memory · ${metrics.processes.length} processes`} dot="bg-primary" />
               <Stat label="Available" value={formatMB(freeMB)} sub={`of ${formatMB(totalSystemMB)} installed`} dot="bg-emerald-500" />
               <Stat
                 label="Open tabs"
@@ -390,12 +390,12 @@ export const TaskManagerDialog: React.FC = () => {
               />
             </div>
             <div className="mt-3 h-1.5 w-full rounded-full bg-muted overflow-hidden flex" aria-hidden>
-              <div className="h-full bg-primary transition-all duration-500" style={{ width: `${Math.max(1.5, orbitPercent)}%` }} title={`TCT Orbit: ${formatMB(orbitMB)}`} />
+              <div className="h-full bg-primary transition-all duration-500" style={{ width: `${Math.max(1.5, orbitPercent)}%` }} title={`Kunlong: ${formatMB(orbitMB)}`} />
               <div className="h-full bg-muted-foreground/30 transition-all duration-500" style={{ width: `${otherPercent}%` }} title={`Other apps: ${formatMB(otherAppsMB)}`} />
               <div className="h-full bg-emerald-500/80 transition-all duration-500" style={{ width: `${freePercent}%` }} title={`Available: ${formatMB(freeMB)}`} />
             </div>
             <div className="mt-1.5 flex items-center gap-4 text-[11px] text-muted-foreground">
-              <Legend dot="bg-primary" label="TCT Orbit" />
+              <Legend dot="bg-primary" label="Kunlong" />
               <Legend dot="bg-muted-foreground/40" label={`Other apps ${formatMB(otherAppsMB)}`} />
               <Legend dot="bg-emerald-500" label="Available" />
             </div>

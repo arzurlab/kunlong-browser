@@ -75,7 +75,7 @@ export const EssentialsRuntime: React.FC = () => {
     return api.essentials.updates.onState((s) => {
       if (s.phase !== 'ready' || !s.version || announced === s.version) return
       announced = s.version
-      toast(`TCT Orbit ${s.version} is ready`, {
+      toast(`Kunlong ${s.version} is ready`, {
         description: 'Restart to update. Your tabs come back.',
         duration: Infinity,
         action: { label: 'Restart', onClick: () => void api.essentials.updates.install() },

@@ -35,7 +35,7 @@ export const AppNotices: React.FC = () => {
         const info = await api.session?.getRestoreInfo()
         if (cancelled || !info) return
         if (info.restorableCount > 0) {
-          toast(info.crashed ? "TCT Orbit didn't shut down correctly" : 'Restore your previous session?', {
+          toast(info.crashed ? "Kunlong didn't shut down correctly" : 'Restore your previous session?', {
             description: `${info.restorableCount} tab${info.restorableCount === 1 ? '' : 's'} from last time can be reopened.`,
             duration: 20000,
             action: {
@@ -51,7 +51,7 @@ export const AppNotices: React.FC = () => {
           })
         } else if (info.crashed) {
           // Default "previous session" startup already reopened everything
-          toast.info("TCT Orbit didn't shut down correctly", { description: 'Your tabs were restored.' })
+          toast.info("Kunlong didn't shut down correctly", { description: 'Your tabs were restored.' })
           void api.session.dismiss()
         }
       } catch {}

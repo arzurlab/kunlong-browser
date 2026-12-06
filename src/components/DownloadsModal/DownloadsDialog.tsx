@@ -454,7 +454,7 @@ export const DownloadsDialog: React.FC<DownloadsDialogProps> = ({
               <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
                 {searchQuery
                   ? `No downloads match "${searchQuery}". Try a different filename.`
-                  : 'Files you download while browsing in TCT Orbit will appear here.'}
+                  : 'Files you download while browsing in Kunlong will appear here.'}
               </p>
             </div>
           ) : (

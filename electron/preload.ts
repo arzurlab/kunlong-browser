@@ -33,7 +33,7 @@ function listen<T>(channel: string, callback: (data: T) => void): () => void {
 
 // Initialize app info synchronously on startup
 let initialAppInfo: AppInfo = {
-  name: 'TCT Orbit',
+  name: 'Kunlong',
   version: '0.1.2',
   channel: 'stable'
 }

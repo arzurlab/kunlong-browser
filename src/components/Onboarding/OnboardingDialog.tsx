@@ -20,7 +20,7 @@ const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 const STEPS: Step[] = [
   {
     icon: Sparkles,
-    title: 'Welcome to TCT Orbit',
+    title: 'Welcome to Kunlong',
     body: 'A fast, private browser built around Spaces. This short tour shows the essentials. It takes about 30 seconds.'
   },
   {
@@ -130,7 +130,7 @@ export const OnboardingDialog: React.FC = () => {
         </div>
         {step === 0 && (
           <p className="px-6 -mt-1 pb-3 text-center text-[11px] text-muted-foreground">
-            By using TCT Orbit you agree to the{' '}
+            By using Kunlong you agree to the{' '}
             <button onClick={() => openLegal('terms')} className="underline underline-offset-2 hover:text-foreground">
               Terms of Use
             </button>{' '}

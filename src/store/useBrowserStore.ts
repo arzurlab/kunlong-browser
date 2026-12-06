@@ -149,7 +149,7 @@ const pairHas = (pair: { left: string; right: string } | null, id: string) => !!
 export const useBrowserStore = create<BrowserState>((set, get) => ({
   appInfo: typeof window !== 'undefined' && window.api?.appInfo
     ? window.api.appInfo
-    : { name: 'TCT Orbit', version: '0.1.2', channel: 'stable' },
+    : { name: 'Kunlong', version: '0.1.2', channel: 'stable' },
   setAppInfo: (appInfo) => set({ appInfo }),
   spaces: [],
   activeSpaceId: null,

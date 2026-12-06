@@ -15,9 +15,9 @@ export const api = {
   },
   get appInfo(): AppInfo {
     try {
-      return getApi().appInfo || { name: 'TCT Orbit', version: '0.1.2', channel: 'stable' }
+      return getApi().appInfo || { name: 'Kunlong', version: '0.1.2', channel: 'stable' }
     } catch {
-      return { name: 'TCT Orbit', version: '0.1.2', channel: 'stable' }
+      return { name: 'Kunlong', version: '0.1.2', channel: 'stable' }
     }
   },
   get tabs() {

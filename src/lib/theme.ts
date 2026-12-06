@@ -12,7 +12,7 @@ export interface AccentPresetOption {
 export const ACCENT_PRESETS: AccentPresetOption[] = [
   {
     id: 'orbit-blue',
-    name: 'Orbit Blue',
+    name: 'Kunlong Blue',
     hex: '#3b82f6',
     lightPrimary: '#2563eb',
     darkPrimary: '#3b82f6',

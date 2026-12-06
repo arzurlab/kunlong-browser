@@ -417,7 +417,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
           </CommandItem>
 
           <CommandItem
-            value="Privacy Policy What TCT Orbit stores and connects to"
+            value="Privacy Policy What Kunlong stores and connects to"
             onSelect={act(() => window.dispatchEvent(new CustomEvent('tct:open-legal', { detail: { doc: 'privacy' } })))}
             className="flex items-center gap-3 py-2 px-3 rounded-xl cursor-pointer"
           >
@@ -426,12 +426,12 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </div>
             <div className="flex-1 min-w-0">
               <span className="font-semibold text-foreground text-xs">Privacy Policy</span>
-              <p className="text-[11px] text-muted-foreground">What TCT Orbit stores and connects to</p>
+              <p className="text-[11px] text-muted-foreground">What Kunlong stores and connects to</p>
             </div>
           </CommandItem>
 
           <CommandItem
-            value="Terms of Use The rules for using TCT Orbit"
+            value="Terms of Use The rules for using Kunlong"
             onSelect={act(() => window.dispatchEvent(new CustomEvent('tct:open-legal', { detail: { doc: 'terms' } })))}
             className="flex items-center gap-3 py-2 px-3 rounded-xl cursor-pointer"
           >
@@ -440,7 +440,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </div>
             <div className="flex-1 min-w-0">
               <span className="font-semibold text-foreground text-xs">Terms of Use</span>
-              <p className="text-[11px] text-muted-foreground">The rules for using TCT Orbit</p>
+              <p className="text-[11px] text-muted-foreground">The rules for using Kunlong</p>
             </div>
           </CommandItem>
 
@@ -467,7 +467,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </div>
             <div className="flex-1 min-w-0">
               <span className="font-semibold text-foreground text-xs">
-                Orbit Task Manager & RAM Monitor
+                Kunlong Task Manager & RAM Monitor
               </span>
               <p className="text-[11px] text-muted-foreground">
                 Inspect process CPU/RAM and end frozen tabs
@@ -542,7 +542,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
           )}
           {showStartPage && (
             <CommandItem
-              value="start-page Orbit start page home"
+              value="start-page Kunlong start page home"
               onSelect={act(() => void openStartPage())}
               className="flex items-center gap-3 py-2 px-3 rounded-xl cursor-pointer"
             >

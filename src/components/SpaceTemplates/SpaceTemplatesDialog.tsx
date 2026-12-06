@@ -139,7 +139,7 @@ export const SpaceTemplatesDialog: React.FC = () => {
                   </div>
                   <label className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span className="flex items-center gap-1.5">
-                      <Rocket className="w-3 h-3" /> Open automatically when TCT Orbit starts
+                      <Rocket className="w-3 h-3" /> Open automatically when Kunlong starts
                     </span>
                     <Switch
                       checked={tpl.openOnStartup}

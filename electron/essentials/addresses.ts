@@ -81,7 +81,7 @@ function pageScript(nonce: string, entries: Array<{ id: string; title: string; s
       'button{all:unset;display:block;width:100%;box-sizing:border-box;padding:8px;border-radius:8px;cursor:pointer}button:hover{background:' + (dark ? '#27272a' : '#f4f4f5') + '}' +
       '.t,.s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.s{font-size:11px;opacity:.65}';
     const box = document.createElement('div'); box.className = 'box';
-    const h = document.createElement('div'); h.className = 'h'; h.textContent = 'TCT Orbit · saved addresses';
+    const h = document.createElement('div'); h.className = 'h'; h.textContent = 'Kunlong · saved addresses';
     box.append(h);
     for (const en of entries) {
       const b = document.createElement('button');

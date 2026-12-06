@@ -170,7 +170,7 @@ const WatchingPanel: React.FC = () => {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-primary/5 border border-primary/20">
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Pick a price, a stock status, exam results or a job post on any page. Orbit checks it in the background and notifies you when it
+          Pick a price, a stock status, exam results or a job post on any page. Kunlong checks it in the background and notifies you when it
           changes.
         </p>
         <button

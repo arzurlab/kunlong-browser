@@ -322,7 +322,7 @@ export const EncryptedSyncPanel: React.FC = () => {
       {config?.hasPassphrase && config.filePath ? (
         <div className="space-y-2">
           <label className="flex items-center justify-between text-xs text-foreground">
-            <span>Update the sync file automatically when TCT Orbit quits</span>
+            <span>Update the sync file automatically when Kunlong quits</span>
             <Switch
               checked={config.enabled}
               onCheckedChange={async (v) => setConfig(await api.sync.configure({ enabled: v }))}

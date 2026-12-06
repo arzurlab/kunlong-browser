@@ -146,6 +146,11 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
     }
   }
 
+  const handleMouseDown = (e: React.MouseEvent) => {
+    // Prevent middle-click autoscroll when the sidebar tab list is scrollable so auxclick closes the tab
+    if (e.button === 1) e.preventDefault()
+  }
+
   const handleAuxClick = (e: React.MouseEvent) => {
     // Middle mouse button click closes tab
     if (e.button === 1) {
@@ -160,6 +165,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
       {...dragProps}
       {...a11yProps}
       onClick={onSelect}
+      onMouseDown={handleMouseDown}
       onAuxClick={handleAuxClick}
       className={`group relative w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors duration-150 select-none ${
         isActive
@@ -215,6 +221,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
       {...dragProps}
       {...a11yProps}
       onClick={onSelect}
+      onMouseDown={handleMouseDown}
       onAuxClick={handleAuxClick}
       className={`group relative flex items-center gap-2 pl-3.5 pr-2 py-1.5 h-9 rounded-xl text-xs font-medium cursor-pointer transition-colors duration-150 select-none w-full max-w-full min-w-0 ${
         isActive

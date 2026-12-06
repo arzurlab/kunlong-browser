@@ -124,8 +124,8 @@ export const SiteShieldPopover: React.FC<SiteShieldPopoverProps> = ({ url }) => 
         }`}
         title={
           isShieldActive
-            ? `TCT Orbit Shield: Active for ${hostname}`
-            : `TCT Orbit Shield: Disabled for ${hostname}`
+            ? `Kunlong Shield: Active for ${hostname}`
+            : `Kunlong Shield: Disabled for ${hostname}`
         }
       >
         {isShieldActive ? (

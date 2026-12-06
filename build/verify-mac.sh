@@ -9,10 +9,10 @@ for dmg in dist/*.dmg; do
   mnt=$(mktemp -d)
   work=$(mktemp -d)
   hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt" >/dev/null
-  ditto "$mnt/TCT Orbit.app" "$work/TCT Orbit.app"
+  ditto "$mnt/Kunlong.app" "$work/Kunlong.app"
   hdiutil detach "$mnt" >/dev/null || true
-  app="$work/TCT Orbit.app"
-  bin="$app/Contents/MacOS/TCT Orbit"
+  app="$work/Kunlong.app"
+  bin="$app/Contents/MacOS/Kunlong"
 
   codesign --verify --deep --strict --verbose=2 "$app"
   codesign -dv "$app" 2>&1 | grep -E "Identifier|Signature|Sealed|flags" || true
@@ -35,7 +35,7 @@ for dmg in dist/*.dmg; do
   for _ in $(seq 1 150); do
     sleep 1
     kill -0 "$pid" 2>/dev/null || break
-    if pgrep -f "$work/TCT Orbit.app.*Helper \(Renderer\)" >/dev/null; then
+    if pgrep -f "$work/Kunlong.app.*Helper \(Renderer\)" >/dev/null; then
       started=1
       break
     fi

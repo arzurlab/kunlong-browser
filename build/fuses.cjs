@@ -32,7 +32,7 @@ module.exports = async function (context) {
   } else if (isWin) {
     executablePath = path.join(
       appOutDir,
-      `${packager.executableName || 'tct-orbit'}.exe`
+      `${packager.executableName || 'kunlong'}.exe`
     )
     if (!fs.existsSync(executablePath)) {
       executablePath = path.join(
@@ -44,7 +44,7 @@ module.exports = async function (context) {
     // Linux
     executablePath = path.join(
       appOutDir,
-      packager.executableName || 'tct-orbit'
+      packager.executableName || 'kunlong'
     )
   }
 

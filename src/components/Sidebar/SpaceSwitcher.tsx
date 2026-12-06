@@ -454,7 +454,7 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
                 <div className="flex items-center gap-2.5">
                   <img
                     src={browserLogo}
-                    alt="TCT Orbit"
+                    alt="Kunlong"
                     className="w-8 h-8 rounded-xl object-contain shadow-xs shrink-0"
                   />
                   <div>

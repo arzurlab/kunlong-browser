@@ -172,7 +172,7 @@ export const PasswordsDialog: React.FC = () => {
           <span className="flex-1 min-w-0">
             <span className="block text-xs font-semibold text-foreground">Offer to save passwords</span>
             <span className="block text-[11px] text-muted-foreground mt-0.5">
-              When you sign in, TCT Orbit asks to save the login and fills it next time. Never in private tabs.
+              When you sign in, Kunlong asks to save the login and fills it next time. Never in private tabs.
             </span>
           </span>
           <Switch checked={settings?.offerToSave ?? true} onCheckedChange={(v) => void api.passwords.setOfferToSave(v).then(setSettings)} />

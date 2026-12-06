@@ -143,7 +143,7 @@ describe('site rules', () => {
 
   it('keys pages without the fragment', () => {
     expect(pageKey('https://a.com/x?y=1#z')).toBe('https://a.com/x?y=1')
-    expect(pageKey('orbit://start')).toBeNull()
+    expect(pageKey('kunlong://start')).toBeNull()
   })
 })
 

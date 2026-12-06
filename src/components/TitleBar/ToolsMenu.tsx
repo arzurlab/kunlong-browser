@@ -520,7 +520,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
             <DropdownMenuSeparator className="my-1 bg-border/40" />
             <SubItem icon={DocIcon} label="Privacy policy" onSelect={() => emit('tct:open-legal', { doc: 'privacy' })} />
             <SubItem icon={DocIcon} label="Terms of use" onSelect={() => emit('tct:open-legal', { doc: 'terms' })} />
-            <SubItem icon={Info} label="About TCT Orbit" onSelect={() => emit('tct:open-about')} />
+            <SubItem icon={Info} label="About Kunlong" onSelect={() => emit('tct:open-about')} />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
 

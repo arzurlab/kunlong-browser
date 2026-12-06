@@ -1,4 +1,4 @@
-; TCT Orbit — custom NSIS hooks (included via electron-builder.yml → nsis.include)
+; Kunlong — custom NSIS hooks (included via electron-builder.yml → nsis.include)
 ;
 ; On a normal uninstall, ask whether to also delete the user's browser data
 ; (history, bookmarks, passwords, extensions, settings). The default answer is No.
@@ -9,13 +9,26 @@
   ${IfNot} ${isUpdated}
   ${AndIfNot} ${Silent}
     MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 \
-      "Do you also want to delete your TCT Orbit data?$\r$\n$\r$\nThis permanently removes your browsing history, bookmarks, saved passwords, extensions and settings from this PC.$\r$\n$\r$\nChoose No to keep them in case you reinstall TCT Orbit." \
-      /SD IDNO IDNO orbit_keep_user_data
+      "Do you also want to delete your Kunlong data?$\r$\n$\r$\nThis permanently removes your browsing history, bookmarks, saved passwords, extensions and settings from this PC.$\r$\n$\r$\nChoose No to keep them in case you reinstall Kunlong." \
+      /SD IDNO IDNO kunlong_keep_user_data
 
     ; Electron always stores data per user, even for an all-users install
     SetShellVarContext current
 
     ; One folder per release channel (shared/brand.ts → dataFolder), see electron/storage/paths.ts
+    RMDir /r "$LOCALAPPDATA\Kunlong"
+    RMDir /r "$LOCALAPPDATA\KunlongNova"
+    RMDir /r "$LOCALAPPDATA\KunlongDeep"
+    RMDir /r "$LOCALAPPDATA\KunlongCanary"
+    RMDir /r "$LOCALAPPDATA\kunlong"
+    RMDir /r "$LOCALAPPDATA\kunlong-nova"
+    RMDir /r "$LOCALAPPDATA\kunlong-deep"
+    RMDir /r "$LOCALAPPDATA\kunlong-canary"
+    RMDir /r "$APPDATA\kunlong"
+    RMDir /r "$APPDATA\kunlong-nova"
+    RMDir /r "$APPDATA\kunlong-deep"
+    RMDir /r "$APPDATA\kunlong-canary"
+    ; Legacy TCT Orbit locations (leftovers if they were never moved)
     RMDir /r "$LOCALAPPDATA\TCTOrbit"
     RMDir /r "$LOCALAPPDATA\TCTOrbitNova"
     RMDir /r "$LOCALAPPDATA\TCTOrbitDeep"
@@ -42,12 +55,13 @@
     ; Folder named after the product (Electron's default before the app sets its own path)
     RMDir /r "$APPDATA\${PRODUCT_NAME}"
     ; Downloaded update packages
+    RMDir /r "$LOCALAPPDATA\kunlong-updater"
     RMDir /r "$LOCALAPPDATA\tct-orbit-updater"
 
     ${If} $installMode == "all"
       SetShellVarContext all
     ${EndIf}
 
-    orbit_keep_user_data:
+    kunlong_keep_user_data:
   ${EndIf}
 !macroend

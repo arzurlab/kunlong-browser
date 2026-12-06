@@ -1,6 +1,6 @@
 /**
  * Runs before `npm run dev` / `npm run preview` (Windows): gives the development electron.exe the
- * TCT Orbit icon and name, so Task Manager, the taskbar and file icons don't show Electron's.
+ * Kunlong icon and name, so Task Manager, the taskbar and file icons don't show Electron's.
  * Only touches node_modules; reinstalling electron restores the original and the next run rebrands
  * it. Packaged builds are branded by electron-builder. Never stops dev from starting.
  */

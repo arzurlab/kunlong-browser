@@ -6,21 +6,21 @@ import type { DefaultBrowserStatus } from '../src/types/api'
 const run = promisify(execFile)
 
 /**
- * "Make TCT Orbit my default browser": opt-in only, never prompted automatically.
+ * "Make Kunlong my default browser": opt-in only, never prompted automatically.
  *
- * - Windows 10/11: apps cannot set themselves as default. We register Orbit as a browser for the
+ * - Windows 10/11: apps cannot set themselves as default. We register Kunlong as a browser for the
  *   current user (HKCU, no admin) so it appears in Settings > Default apps, then open that page.
  * - macOS: setAsDefaultProtocolClient('http'/'https') makes macOS ask the user to confirm.
  * - Linux: xdg-settings with the installed .desktop file.
  */
 
-const WIN_CLIENT_KEY = 'TCTOrbit'
-const WIN_PROGID = 'TCTOrbitHTML'
+const WIN_CLIENT_KEY = 'Kunlong'
+const WIN_PROGID = 'KunlongHTML'
 /** Microsoft Store package: <package family name>!<application id> (see electron-builder.store.cjs) */
-const STORE_AUMID = 'HANGBUNCHHENG.TCTOrbitBrowser_6768pqypwzr7w!TCTOrbit'
+const STORE_AUMID = 'HANGBUNCHHENG.KunlongBrowser_6768pqypwzr7w!Kunlong'
 
 function displayName(): string {
-  return app.getName() || 'TCT Orbit'
+  return app.getName() || 'Kunlong'
 }
 
 async function reg(args: string[]): Promise<string> {
@@ -35,7 +35,7 @@ async function regAdd(key: string, name: string | null, value: string): Promise<
   await reg(args)
 }
 
-/** Register Orbit as a per-user browser so Windows lists it in Default apps */
+/** Register Kunlong as a per-user browser so Windows lists it in Default apps */
 async function registerWindowsBrowser(): Promise<void> {
   const exe = process.execPath
   const name = displayName()
@@ -80,7 +80,7 @@ async function windowsIsDefault(): Promise<boolean> {
   }
 }
 
-const LINUX_DESKTOP = 'tct-orbit.desktop'
+const LINUX_DESKTOP = 'kunlong.desktop'
 
 export async function getDefaultBrowserStatus(): Promise<DefaultBrowserStatus> {
   // A dev build runs as electron.exe and would register the wrong program
@@ -91,7 +91,7 @@ export async function getDefaultBrowserStatus(): Promise<DefaultBrowserStatus> {
       return { isDefault: app.isDefaultProtocolClient('https') && app.isDefaultProtocolClient('http'), canSet: true }
     }
     // An AppImage has no menu entry that other programs could open links with
-    if (process.env.APPIMAGE) return { isDefault: false, canSet: false, reason: 'Install the .deb package to make TCT Orbit your default browser' }
+    if (process.env.APPIMAGE) return { isDefault: false, canSet: false, reason: 'Install the .deb package to make Kunlong your default browser' }
     const { stdout } = await run('xdg-settings', ['get', 'default-web-browser'])
     return { isDefault: stdout.trim() === LINUX_DESKTOP, canSet: true }
   } catch {

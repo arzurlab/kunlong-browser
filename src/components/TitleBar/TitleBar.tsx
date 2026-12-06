@@ -53,7 +53,7 @@ import { Puzzle as PuzzleIcon } from 'lucide-react'
 import { useSearchSuggestions } from '@/hooks/useSearchSuggestions'
 import { isStoreDetailUrl } from '@/lib/extensionStores'
 
-/** The start page is internal: show an empty address bar instead of its orbit:// URL */
+/** The start page is internal: show an empty address bar instead of its kunlong:// URL */
 const addressFor = (url: string | undefined): string => (url && !isStartPageUrl(url) ? url : '')
 
 interface TitleBarProps {
@@ -635,10 +635,10 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
             <button
               onClick={() => window.dispatchEvent(new CustomEvent('tct:install-extension', { detail: { url: activeTab?.url } }))}
               className="h-6 px-2 mr-1 flex items-center gap-1 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold hover:bg-primary/90 shrink-0 shadow-sm"
-              title="Install this extension in TCT Orbit"
+              title="Install this extension in Kunlong"
             >
               <PuzzleIcon className="w-3 h-3" />
-              Add to TCT Orbit
+              Add to Kunlong
             </button>
           )}
           {!isFocused && <SiteShieldPopover url={activeTab?.url} />}

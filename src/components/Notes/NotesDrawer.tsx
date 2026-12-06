@@ -234,7 +234,7 @@ export const NotesDrawer: React.FC = () => {
   return (
     <aside
       className="absolute top-0 right-0 bottom-0 w-84 sm:w-96 bg-background/95 backdrop-blur-md border-l border-border shadow-2xl z-40 flex flex-col overflow-hidden animate-in slide-in-from-right duration-200 select-text"
-      aria-label="Orbit Notes"
+      aria-label="Kunlong Notes"
     >
       {/* Drawer Header */}
       <div className="h-12 px-4 border-b border-border flex items-center justify-between shrink-0 select-none bg-muted/20">

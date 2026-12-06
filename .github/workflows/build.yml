@@ -1,4 +1,4 @@
-name: Build & Release TCT Orbit
+name: Build & Release Kunlong
 
 on:
   push:
@@ -186,7 +186,7 @@ jobs:
         uses: actions/upload-artifact@v6
         continue-on-error: true
         with:
-          name: tct-orbit-${{ matrix.platform }}
+          name: kunlong-${{ matrix.platform }}
           path: |
             dist/*.exe
             dist/*.dmg

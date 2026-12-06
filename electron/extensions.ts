@@ -300,7 +300,7 @@ class ExtensionManager {
     await this.loadEverywhere(ext)
     for (const ses of this.profileSessions()) await this.loadInto(ses, ext)
     if (!this.loaded.has(folder)) {
-      return { ok: true, error: 'Added, but this extension uses features TCT Orbit does not support yet', extension: this.list().find((e) => e.id === folder) }
+      return { ok: true, error: 'Added, but this extension uses features Kunlong does not support yet', extension: this.list().find((e) => e.id === folder) }
     }
     return { ok: true, extension: this.list().find((e) => e.id === folder) }
   }
@@ -412,7 +412,7 @@ class ExtensionManager {
     for (const ses of this.profileSessions()) await this.loadInto(ses, ext)
     const extension = this.list().find((e) => e.id === folder)
     if (!this.loaded.has(folder)) {
-      return { ok: true, updated: !!previous, extension, error: 'Installed, but it uses features TCT Orbit does not support yet' }
+      return { ok: true, updated: !!previous, extension, error: 'Installed, but it uses features Kunlong does not support yet' }
     }
     return { ok: true, updated: !!previous, extension }
   }

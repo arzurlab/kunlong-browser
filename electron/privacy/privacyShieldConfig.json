@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "TCTOrbitPrivacyShieldConfig",
-  "description": "Configuration schema mapping every TCT Orbit Privacy & Shield toggle to Electron session APIs, Chromium switches, preload hardening patches, and storage keys.",
+  "title": "KunlongPrivacyShieldConfig",
+  "description": "Configuration schema mapping every Kunlong Privacy & Shield toggle to Electron session APIs, Chromium switches, preload hardening patches, and storage keys.",
   "type": "object",
   "storageKey": "privacyShieldPrefs",
   "mullvadStandardBaseline": {
