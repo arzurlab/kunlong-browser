@@ -30,7 +30,7 @@ A fast, clean, and modern web browser built for smooth navigation and distractio
 
 ## Install
 
-Download the file for your computer from the [latest release](https://github.com/arzurlab/tct-orbit-browser/releases/latest). In the names below, `<version>` is the release number.
+Download the file for your computer from the [latest release](https://github.com/arzurlab/kunlong-browser/releases/latest). In the names below, `<version>` is the release number.
 
 | System | File | Notes |
 |---|---|---|
@@ -213,7 +213,7 @@ The `dist:*` scripts in `package.json` can also build Windows ARM64, a universal
 
 ## License
 
-Copyright (C) 2026 Kunlong
+Copyright (C) 2026 TCT
 
 Kunlong is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 only, as published by the Free Software Foundation. It comes without any warranty. See [LICENSE](LICENSE).
 

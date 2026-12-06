@@ -4,14 +4,14 @@
   "version": "0.1.16",
   "license": "GPL-3.0-only",
   "description": "Kunlong",
-  "homepage": "https://github.com/arzurlab/tct-orbit-browser",
+  "homepage": "https://github.com/arzurlab/kunlong-browser",
   "repository": {
     "type": "git",
-    "url": "https://github.com/arzurlab/tct-orbit-browser.git"
+    "url": "https://github.com/arzurlab/kunlong-browser.git"
   },
   "main": "./out/main/index.js",
   "desktopName": "kunlong.desktop",
-  "author": "Kunlong <arzurlab@users.noreply.github.com>",
+  "author": "TCT <arzurlab@users.noreply.github.com>",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=9.0.0"
