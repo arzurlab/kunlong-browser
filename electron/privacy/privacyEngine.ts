@@ -23,6 +23,7 @@ import { isAppUiFile } from '../appUi'
 import { downloadsService } from '../storage/downloadsService'
 import { sitePermissions } from '../permissions/sitePermissions'
 import { SHARED_TAB_PARTITION, getProfileSessions, onTabSessionCreated } from '../sessions'
+import { applyClientHintHeaders } from '../userAgent'
 
 // Tracking query parameters stripped from top-level navigations
 const TRACKING_QUERY_PARAMS = new Set([
@@ -144,6 +145,9 @@ function isSameSiteOrRelated(targetHostname: string, topHostname: string): boole
  */
 const SIGN_IN_HOSTS = [
   'accounts.google.com',
+  'accounts.youtube.com',
+  'myaccount.google.com',
+  'gds.google.com',
   'login.microsoftonline.com',
   'login.microsoft.com',
   'login.live.com',
@@ -164,6 +168,10 @@ const SIGN_IN_HOSTS = [
   'my.salesforce.com',
   'jumpcloud.com',
   'cloudflareaccess.com',
+  'challenges.cloudflare.com',
+  'hcaptcha.com',
+  'recaptcha.net',
+  'arkoselabs.com',
   'clerk.accounts.dev',
   'b2clogin.com'
 ]
@@ -171,6 +179,15 @@ const SIGN_IN_HOSTS = [
 export function isSignInHost(hostname: string): boolean {
   const h = hostname.toLowerCase()
   return SIGN_IN_HOSTS.some((d) => h === d || h.endsWith(`.${d}`))
+}
+
+export function isSignInPage(url: string): boolean {
+  if (!url) return false
+  try {
+    return isSignInHost(new URL(url).hostname)
+  } catch {
+    return false
+  }
 }
 
 function isYouTubeHost(hostname: string): boolean {
@@ -651,8 +668,12 @@ export class PrivacyEngine {
         return callback({})
       }
 
+      // Sign-in pages (Google, Microsoft, Apple, SSO): never block pings or subresources,
+      // which breaks BotGuard / anti-abuse checks ("This browser or app may not be secure")
+      const signInContext = isSignInHost(hostname) || isSignInPage(pageUrl)
+
       // Hyperlink auditing (<a ping>) and navigator.sendBeacon(): pure tracking, never needed
-      if (this.prefs.blockPings && details.resourceType === 'ping') {
+      if (!signInContext && this.prefs.blockPings && details.resourceType === 'ping') {
         this.recordBlocked(pageOrigin, 'trackers', isPrivate)
         return callback({ cancel: true })
       }
@@ -690,7 +711,7 @@ export class PrivacyEngine {
 
       const blockingEnabled = this.prefs.adBlockerEnabled || this.prefs.trackerProtection
 
-      if (!isMainFrame && blockingEnabled) {
+      if (!isMainFrame && !signInContext && blockingEnabled) {
         if (this.blocker) {
           // A. EasyList / EasyPrivacy matching. The request type and source page MUST be passed so
           // that $third-party, $script, $image, $xhr ... options are evaluated correctly.
@@ -749,9 +770,15 @@ export class PrivacyEngine {
       delete requestHeaders['x-client-data']
 
       try {
+        const parsed = new URL(details.url)
+
+        // Restore Sec-CH-UA Client Hints matching our desktop Chrome User-Agent
+        // (Electron strips Sec-CH-UA when setUserAgent() is called)
+        applyClientHintHeaders(requestHeaders, parsed)
+
         const pageUrl = getPageUrl(details)
         if (!this.isPageWhitelisted(pageUrl)) {
-          const parsed = new URL(details.url)
+          const signInContext = isSignInHost(parsed.hostname.toLowerCase()) || isSignInPage(pageUrl)
 
           if (this.prefs.globalPrivacyControl) {
             requestHeaders['DNT'] = '1'
@@ -759,12 +786,12 @@ export class PrivacyEngine {
           }
 
           // Generic locale so the language list can't narrow down who you are
-          if (this.prefs.spoofLanguage) {
+          if (this.prefs.spoofLanguage && !signInContext) {
             requestHeaders['Accept-Language'] = SPOOFED_ACCEPT_LANGUAGE
           }
 
           // Referrer trimming: origin-only cross-origin; nothing at all cross-site in strict mode
-          if (details.referrer && details.referrer.startsWith('http')) {
+          if (!signInContext && details.referrer && details.referrer.startsWith('http')) {
             const refOrigin = safeOrigin(details.referrer)
             if (refOrigin && refOrigin !== parsed.origin) {
               const crossSite = !isSameSiteOrRelated(parsed.hostname, new URL(details.referrer).hostname)
@@ -867,6 +894,8 @@ export class PrivacyEngine {
         if (!url || !url.startsWith('http')) return
 
         const parsed = new URL(url)
+        // Never tamper with Canvas/WebGL/Audio/Navigator APIs on sign-in pages (breaks Google BotGuard)
+        if (isSignInHost(parsed.hostname)) return
         const isWhitelisted = this.whitelist.has(parsed.origin)
 
         // 1. EasyList cosmetic filters (element hiding)
@@ -893,7 +922,8 @@ export class PrivacyEngine {
           this.prefs.adBlockerEnabled,
           this.prefs.fingerprintResistance,
           isWhitelisted,
-          this.prefs.spoofLanguage
+          this.prefs.spoofLanguage,
+          this.prefs.globalPrivacyControl
         )
         wc.executeJavaScript(script).catch(() => {})
       } catch {}

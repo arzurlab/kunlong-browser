@@ -60,6 +60,7 @@ import {
   DANGEROUS_PROTOCOLS
 } from './security'
 import { isAppUiUrl } from './appUi'
+import { initChromeUserAgent } from './userAgent'
 
 // Development only. dotenv reads .env from the CURRENT FOLDER: an installed browser started by
 // opening a file in Downloads would otherwise load a .env planted there (proxy, TLS, data folder).
@@ -72,32 +73,8 @@ app.name = appPaths.channelMeta.displayName
 app.setName(appPaths.channelMeta.displayName)
 runStartupMigration()
 
-// Standard Chrome User-Agent configuration
-// Strips Electron/<version> and app tokens so Google Auth, YouTube, and Cloudflare identify pure desktop Chrome
-function setupCustomUserAgent(): string {
-  const fallback = app.userAgentFallback || ''
-
-  let cleaned = fallback
-    .replace(/Electron\/[0-9.]+\s?/gi, '')
-    // The app's own token (its name and version), whatever the app is called
-    .replace(/(like Gecko\)).*?(Chrome\/)/, '$1 $2')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  if (!cleaned || !cleaned.includes('Chrome/')) {
-    const platformStr = process.platform === 'win32'
-      ? 'Windows NT 10.0; Win64; x64'
-      : process.platform === 'darwin'
-      ? 'Macintosh; Intel Mac OS X 10_15_7'
-      : 'X11; Linux x86_64'
-    cleaned = `Mozilla/5.0 (${platformStr}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36`
-  }
-
-  app.userAgentFallback = cleaned
-  return cleaned
-}
-
-const customUserAgent = setupCustomUserAgent()
+// Standard Chrome User-Agent configuration (paired with matching Sec-CH-UA Client Hints in userAgent.ts)
+const customUserAgent = initChromeUserAgent()
 // Untrusted certificates: blocked, unless the user continues from the error page
 initCertificateErrors()
 
@@ -701,6 +678,7 @@ if (!gotSingleInstanceLock) {
 
     // Screen sharing picker and spellcheck for every tab session (shared, private, space profiles)
     const privateSession = session.fromPartition(PRIVATE_PARTITION)
+    privateSession.setUserAgent(customUserAgent)
     for (const ses of [tabSession, privateSession]) {
       attachPagePreload(ses)
       screenShareService.attach(ses)
@@ -889,8 +867,9 @@ if (!gotSingleInstanceLock) {
           contents.executeJavaScript(`
             (function() {
               try {
-                if (window.__tct_context_dismiss_installed) return;
-                window.__tct_context_dismiss_installed = true;
+                const k = Symbol.for('kunlong.contextDismiss');
+                if (window[k]) return;
+                Object.defineProperty(window, k, { value: true, configurable: false, enumerable: false });
                 window.addEventListener('pointerdown', function() {
                   window.dispatchEvent(new CustomEvent('tct:page-clicked'));
                 }, true);
@@ -927,9 +906,11 @@ if (!gotSingleInstanceLock) {
             // that share the tab's session and keep window.opener, so "Sign in with Google / Apple /
             // Microsoft / Facebook ..." can report back to the page. Allowed for known sign-in URLs,
             // or for any popup opened right after the user clicked/typed (blocks popup spam).
-            const isSmallPopup = !!details.features && (details.features.includes('width=') || details.features.includes('height='))
+            const isSmallPopup =
+              !!details.features &&
+              /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
             const wantsPopupWindow = isSmallPopup || details.disposition === 'new-window'
-            const isAuthFlow = /accounts\.google\.com|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(rawUrl)
+            const isAuthFlow = /accounts\.google\.com|accounts\.youtube\.com|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(rawUrl)
             const userInitiated = hasRecentUserInput(contents)
             // window.open('') and about:blank: the page fills the window itself (receipts, print views, sign-in)
             const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)
@@ -957,8 +938,7 @@ if (!gotSingleInstanceLock) {
                     contextIsolation: true,
                     sandbox: true,
                     webSecurity: true,
-                    allowRunningInsecureContent: false,
-                    userAgent: customUserAgent
+                    allowRunningInsecureContent: false
                   }
                 }
               }

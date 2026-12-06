@@ -7,67 +7,75 @@ export function getShieldInjectionScript(
   enabled: boolean,
   fingerprintingResistance: boolean,
   isWhitelisted: boolean,
-  spoofLanguage = false
+  spoofLanguage = false,
+  globalPrivacyControl = true,
+  platform: NodeJS.Platform = process.platform
 ): string {
   // Each protection is independent: turning the ad blocker off must not disable fingerprint protection
-  if (isWhitelisted || (!enabled && !fingerprintingResistance && !spoofLanguage)) {
+  if (isWhitelisted || (!enabled && !fingerprintingResistance && !spoofLanguage && !globalPrivacyControl)) {
     return '/* Kunlong Shield: Inactive for this site */'
   }
+
+  const webglRenderer =
+    platform === 'darwin'
+      ? 'ANGLE (Apple, Apple M1, OpenGL 4.1)'
+      : platform === 'linux'
+        ? 'ANGLE (Mesa, llvmpipe, OpenGL 4.5)'
+        : 'ANGLE (Generic Direct3D11 vs_5_0 ps_5_0)'
+  const webglVendor = platform === 'darwin' ? 'Google Inc. (Apple)' : platform === 'linux' ? 'Google Inc. (Mesa)' : 'Google Inc. (Intel)'
 
   return `
     (function() {
       'use strict';
-      if (window.__tct_shield_hardened) return;
-      window.__tct_shield_hardened = true;
+      const SHIELD_KEY = Symbol.for('kunlong.shield');
+      if (window[SHIELD_KEY]) return;
+      Object.defineProperty(window, SHIELD_KEY, { value: true, configurable: false, enumerable: false });
+
+      // Wrap native methods with Proxy so Function.prototype.toString() stays "[native code]"
+      const wrapMethod = (target, name, handler) => {
+        if (!target || typeof target[name] !== 'function') return;
+        target[name] = new Proxy(target[name], { apply: handler });
+      };
+
+      // Define getters on prototypes (never as own properties on navigator)
+      const defineProtoGetter = (proto, prop, getter) => {
+        if (!proto) return;
+        const desc = Object.getOwnPropertyDescriptor(proto, prop);
+        if (desc && !desc.configurable) return;
+        const wrapped = desc && typeof desc.get === 'function' ? new Proxy(desc.get, { apply: getter }) : getter;
+        Object.defineProperty(proto, prop, { get: wrapped, enumerable: true, configurable: true });
+      };
 
       try {
         ${spoofLanguage ? `
         // --- 0. GENERIC LOCALE (matches the spoofed Accept-Language header) ---
         try {
-          Object.defineProperty(Navigator.prototype, 'language', { get: () => 'en-US', configurable: true });
-          Object.defineProperty(Navigator.prototype, 'languages', { get: () => Object.freeze(['en-US', 'en']), configurable: true });
+          defineProtoGetter(Navigator.prototype, 'language', () => 'en-US');
+          defineProtoGetter(Navigator.prototype, 'languages', () => Object.freeze(['en-US', 'en']));
         } catch(e) {}
         ` : ''}
 
+        ${globalPrivacyControl ? `
         // --- 1. GLOBAL PRIVACY CONTROL & DNT ---
         try {
-          Object.defineProperty(navigator, 'globalPrivacyControl', {
-            get: () => true,
-            configurable: false,
-            enumerable: true
-          });
-          Object.defineProperty(navigator, 'doNotTrack', {
-            get: () => '1',
-            configurable: false,
-            enumerable: true
-          });
+          defineProtoGetter(Navigator.prototype, 'globalPrivacyControl', () => true);
+          defineProtoGetter(Navigator.prototype, 'doNotTrack', () => '1');
         } catch(e) {}
+        ` : ''}
 
         ${fingerprintingResistance ? `
         // --- 2. FINGERPRINTING RESISTANCE (Mullvad Standard) ---
 
         // A. Normalize Hardware Concurrency & Memory to standard safe defaults
         try {
-          Object.defineProperty(navigator, 'hardwareConcurrency', {
-            get: () => 4,
-            configurable: false,
-            enumerable: true
-          });
-          Object.defineProperty(navigator, 'deviceMemory', {
-            get: () => 8,
-            configurable: false,
-            enumerable: true
-          });
+          defineProtoGetter(Navigator.prototype, 'hardwareConcurrency', () => 4);
+          defineProtoGetter(Navigator.prototype, 'deviceMemory', () => 8);
         } catch(e) {}
 
         // B. Restrict Leaky Sensor & Hardware Probing APIs
         try {
-          if (navigator.getBattery) {
-            navigator.getBattery = () => Promise.reject(new Error('Battery API disabled for privacy'));
-          }
-          if (navigator.getGamepads) {
-            navigator.getGamepads = () => [];
-          }
+          wrapMethod(Navigator.prototype, 'getBattery', () => Promise.reject(new Error('Battery API disabled for privacy')));
+          wrapMethod(Navigator.prototype, 'getGamepads', () => []);
         } catch(e) {}
 
         // C. Canvas Fingerprinting Noise Injection
@@ -79,8 +87,8 @@ export function getShieldInjectionScript(
           };
 
           const origGetImageData = CanvasRenderingContext2D.prototype.getImageData;
-          CanvasRenderingContext2D.prototype.getImageData = function(...args) {
-            const imgData = origGetImageData.apply(this, args);
+          wrapMethod(CanvasRenderingContext2D.prototype, 'getImageData', (fn, self, args) => {
+            const imgData = Reflect.apply(fn, self, args);
             try {
               const d = imgData.data;
               // Alter only a tiny fraction of pixels (capped at 16 sample points)
@@ -91,82 +99,78 @@ export function getShieldInjectionScript(
               }
             } catch(e) {}
             return imgData;
-          };
+          });
 
           // Export a noised COPY so the page's own canvas is never modified (repeated calls used to
           // accumulate drift in drawing apps). Only small canvases (typical fingerprint probes) are noised.
           // Remember which canvases are 2D (WebGL buffers may already be cleared, so never copy those)
           const twoDCanvases = new WeakSet();
           const origGetContext = HTMLCanvasElement.prototype.getContext;
-          HTMLCanvasElement.prototype.getContext = function(type, ...rest) {
-            const ctx = origGetContext.call(this, type, ...rest);
-            if (ctx && type === '2d') twoDCanvases.add(this);
+          wrapMethod(HTMLCanvasElement.prototype, 'getContext', (fn, self, args) => {
+            const ctx = Reflect.apply(fn, self, args);
+            if (ctx && args[0] === '2d') twoDCanvases.add(self);
             return ctx;
-          };
+          });
 
-          const origToDataURL = HTMLCanvasElement.prototype.toDataURL;
-          HTMLCanvasElement.prototype.toDataURL = function(...args) {
+          wrapMethod(HTMLCanvasElement.prototype, 'toDataURL', (fn, self, args) => {
             try {
-              const w = this.width, h = this.height;
-              if (twoDCanvases.has(this) && w > 0 && h > 0 && w * h <= 1024 * 256) {
+              const w = self.width, h = self.height;
+              if (twoDCanvases.has(self) && w > 0 && h > 0 && w * h <= 1024 * 256) {
                 const copy = document.createElement('canvas');
                 copy.width = w;
                 copy.height = h;
                 const cctx = origGetContext.call(copy, '2d');
                 if (cctx) {
-                  cctx.drawImage(this, 0, 0);
+                  cctx.drawImage(self, 0, 0);
                   const img = origGetImageData.call(cctx, 0, 0, Math.min(w, 16), 1);
                   img.data[0] = shiftNoise(img.data[0]);
                   cctx.putImageData(img, 0, 0);
-                  return origToDataURL.apply(copy, args);
+                  return Reflect.apply(fn, copy, args);
                 }
               }
             } catch(e) {}
-            return origToDataURL.apply(this, args);
-          };
+            return Reflect.apply(fn, self, args);
+          });
         } catch(e) {}
 
-        // D. WebGL Vendor & Renderer Masking + ReadPixels Noise
+        // D. WebGL Vendor & Renderer Masking (OS-consistent)
         try {
-          const origWebGLGetParam = WebGLRenderingContext.prototype.getParameter;
-          WebGLRenderingContext.prototype.getParameter = function(param) {
+          const webglParamHandler = (fn, self, args) => {
+            const param = args[0];
             // UNMASKED_VENDOR_WEBGL
-            if (param === 0x9245) return 'Google Inc.';
+            if (param === 0x9245) return ${JSON.stringify(webglVendor)};
             // UNMASKED_RENDERER_WEBGL
-            if (param === 0x9246) return 'ANGLE (Generic Direct3D11 vs_5_0 ps_5_0)';
-            return origWebGLGetParam.apply(this, arguments);
+            if (param === 0x9246) return ${JSON.stringify(webglRenderer)};
+            return Reflect.apply(fn, self, args);
           };
+          wrapMethod(WebGLRenderingContext.prototype, 'getParameter', webglParamHandler);
 
           if (typeof WebGL2RenderingContext !== 'undefined') {
-            const origWebGL2GetParam = WebGL2RenderingContext.prototype.getParameter;
-            WebGL2RenderingContext.prototype.getParameter = function(param) {
-              if (param === 0x9245) return 'Google Inc.';
-              if (param === 0x9246) return 'ANGLE (Generic Direct3D11 vs_5_0 ps_5_0)';
-              return origWebGL2GetParam.apply(this, arguments);
-            };
+            wrapMethod(WebGL2RenderingContext.prototype, 'getParameter', webglParamHandler);
           }
         } catch(e) {}
 
         // E. AudioContext Fingerprint Protection
         try {
           if (typeof AudioBuffer !== 'undefined') {
-            const origGetChannelData = AudioBuffer.prototype.getChannelData;
-            AudioBuffer.prototype.getChannelData = function(...args) {
-              const data = origGetChannelData.apply(this, args);
+            wrapMethod(AudioBuffer.prototype, 'getChannelData', (fn, self, args) => {
+              const data = Reflect.apply(fn, self, args);
               for (let i = 0; i < data.length; i += 128) {
                 data[i] += (Math.random() - 0.5) * 1e-7;
               }
               return data;
-            };
+            });
           }
           if (typeof AnalyserNode !== 'undefined') {
-            const origGetFloatFreq = AnalyserNode.prototype.getFloatFrequencyData;
-            AnalyserNode.prototype.getFloatFrequencyData = function(arr) {
-              origGetFloatFreq.apply(this, arguments);
-              for (let i = 0; i < arr.length; i += 32) {
-                arr[i] += (Math.random() - 0.5) * 0.05;
+            wrapMethod(AnalyserNode.prototype, 'getFloatFrequencyData', (fn, self, args) => {
+              Reflect.apply(fn, self, args);
+              const arr = args[0];
+              if (arr) {
+                for (let i = 0; i < arr.length; i += 32) {
+                  arr[i] += (Math.random() - 0.5) * 0.05;
+                }
               }
-            };
+            });
           }
         } catch(e) {}
         ` : ''}

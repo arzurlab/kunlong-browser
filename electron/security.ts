@@ -823,31 +823,30 @@ export function setupWebContentsSecurity(contents: WebContents, mainWindow?: Bro
   contents.setWindowOpenHandler((details) => {
     try {
       const rawUrl = details.url || ''
-      const parsed = new URL(rawUrl)
-      const protocol = parsed.protocol
+      // Small explicit OAuth / login popups (including about:blank and modern "popup" feature)
+      const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)
+      const parsed = isBlank ? null : new URL(rawUrl)
+      const protocol = parsed ? parsed.protocol : ''
 
       // Links to other apps
-      if (isExternalAppProtocol(protocol)) {
+      if (protocol && isExternalAppProtocol(protocol)) {
         openExternalFromPage(contents, rawUrl)
         return { action: 'deny' }
       }
 
       // Block dangerous protocols
-      if (DANGEROUS_PROTOCOLS.has(protocol)) {
+      if (protocol && DANGEROUS_PROTOCOLS.has(protocol)) {
         console.warn(`[Security] Blocked window.open with dangerous protocol: ${protocol}`)
         return { action: 'deny' }
       }
 
-      // Small explicit OAuth / login popups
-      const isSmallPopup = details.features && (details.features.includes('width=') || details.features.includes('height='))
-      const isAuthFlow =
-        rawUrl.includes('accounts.google.com') ||
-        rawUrl.includes('/oauth') ||
-        rawUrl.includes('/auth') ||
-        rawUrl.includes('login') ||
-        rawUrl.includes('signin')
+      const isSmallPopup =
+        !!details.features &&
+        /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
+      const wantsPopupWindow = isSmallPopup || details.disposition === 'new-window' || isBlank
+      const isAuthFlow = /accounts\.google\.com|accounts\.youtube\.com|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(rawUrl)
 
-      if (isSmallPopup && isAuthFlow && ['http:', 'https:', 'about:'].includes(protocol)) {
+      if (wantsPopupWindow && (isAuthFlow || isBlank || hasRecentUserInput(contents)) && ['http:', 'https:', 'about:', ''].includes(protocol)) {
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {

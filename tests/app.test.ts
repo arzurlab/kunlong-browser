@@ -138,3 +138,64 @@ describe('load errors', async () => {
 
   it('survives odd addresses', () => expect(describeLoadError(-105, '', 'not a url').text).toContain('The site'))
 })
+
+describe('chrome user-agent and client hints', async () => {
+  const { buildChromeIdentity, applyClientHintHeaders } = await import('../electron/userAgent')
+
+  it('builds reduced Chrome UA and matching Sec-CH-UA brands per platform', () => {
+    const win = buildChromeIdentity('win32', '156.0.8078.100')
+    expect(win.userAgent).toBe('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36')
+    expect(win.secChUa).toContain('"Google Chrome";v="156"')
+    expect(win.secChUa).toContain('"Chromium";v="156"')
+    expect(win.secChUaPlatform).toBe('"Windows"')
+    expect(win.secChUaMobile).toBe('?0')
+
+    const mac = buildChromeIdentity('darwin', '156.0.8078.100')
+    expect(mac.userAgent).toContain('Macintosh; Intel Mac OS X 10_15_7')
+    expect(mac.secChUaPlatform).toBe('"macOS"')
+
+    const linux = buildChromeIdentity('linux', undefined, 'Mozilla/5.0 Chrome/142.0.1.2 Electron/40.0.0 Safari/537.36')
+    expect(linux.chromeMajor).toBe('142')
+    expect(linux.secChUaPlatform).toBe('"Linux"')
+  })
+
+  it('injects Sec-CH-UA headers on HTTPS and localhost, skips plain HTTP', () => {
+    const id = buildChromeIdentity('win32', '156.0.8078.100')
+
+    const httpsHeaders: Record<string, string> = { 'Sec-CH-UA': '"Chromium";v="156"' }
+    applyClientHintHeaders(httpsHeaders, new URL('https://accounts.google.com/v3/signin'), id)
+    expect(httpsHeaders['Sec-CH-UA']).toBeUndefined()
+    expect(httpsHeaders['sec-ch-ua']).toBe(id.secChUa)
+    expect(httpsHeaders['sec-ch-ua-mobile']).toBe('?0')
+    expect(httpsHeaders['sec-ch-ua-platform']).toBe('"Windows"')
+    expect(httpsHeaders['sec-ch-ua-full-version-list']).toBeUndefined()
+
+    const withFull: Record<string, string> = { 'sec-ch-ua-full-version-list': '"Chromium";v="156.0.8078.100"' }
+    applyClientHintHeaders(withFull, new URL('https://accounts.google.com/'), id)
+    expect(withFull['sec-ch-ua-full-version-list']).toBe(id.secChUaFullVersionList)
+
+    const httpHeaders: Record<string, string> = {}
+    applyClientHintHeaders(httpHeaders, new URL('http://example.com/'), id)
+    expect(httpHeaders['sec-ch-ua']).toBeUndefined()
+  })
+})
+
+describe('privacy shield injection', async () => {
+  const { getShieldInjectionScript } = await import('../electron/privacy/preloadShield')
+
+  it('uses prototype getters, Proxy wrappers, OS-matched WebGL, and respects GPC toggle', () => {
+    const macScript = getShieldInjectionScript(false, true, false, false, false, 'darwin')
+    expect(macScript).toContain('Apple M1')
+    expect(macScript).not.toContain('Direct3D11')
+    expect(macScript).not.toContain('globalPrivacyControl')
+    expect(macScript).not.toContain('__tct_shield_hardened')
+    expect(macScript).toContain('new Proxy(')
+
+    const winScript = getShieldInjectionScript(false, true, false, false, true, 'win32')
+    expect(winScript).toContain('Direct3D11')
+    expect(winScript).toContain('globalPrivacyControl')
+    expect(winScript).not.toContain('Object.defineProperty(navigator,')
+
+    expect(getShieldInjectionScript(false, false, false, false, false, 'win32')).toContain('Inactive')
+  })
+})

@@ -74,7 +74,7 @@ export const TabLayoutSettings: React.FC = () => {
                 Add new tabs to the {layout === 'topbar' ? 'start' : 'top'}
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5">
-                New tabs open first (after pinned tabs) instead of next to the current tab. Links from a page still open next to it.
+                New tabs open first (after pinned tabs) instead of at the end of the tab list. Links from a page still open next to it.
               </div>
             </div>
           </div>

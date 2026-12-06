@@ -49,12 +49,79 @@ function quietSilentPasskeys(): void {
   wrap(container, 'create', (fn, self, args) => (isSilent(args[0]) ? Promise.reject(notAllowed()) : Reflect.apply(fn, self, args)))
 }
 
+/**
+ * Align navigator.userAgentData with the desktop Chrome User-Agent and Sec-CH-UA headers.
+ * Electron omits the "Google Chrome" brand from navigator.userAgentData, which Google Sign-In
+ * cross-checks against User-Agent / Sec-CH-UA.
+ */
+function alignUserAgentData(major: string, full: string): void {
+  const uad = (navigator as any).userAgentData
+  if (!uad || !Array.isArray(uad.brands)) return
+  if (uad.brands.some((b: any) => b && b.brand === 'Google Chrome')) return
+
+  const proto = Object.getPrototypeOf(uad)
+  if (!proto) return
+
+  const brands = [
+    { brand: 'Chromium', version: major },
+    { brand: 'Google Chrome', version: major },
+    { brand: 'Not_A Brand', version: '24' }
+  ]
+  const fullVersionList = [
+    { brand: 'Chromium', version: full },
+    { brand: 'Google Chrome', version: full },
+    { brand: 'Not_A Brand', version: '24.0.0.0' }
+  ]
+  const clone = (list: Array<{ brand: string; version: string }>) => list.map((b) => ({ brand: b.brand, version: b.version }))
+
+  const brandsDesc = Object.getOwnPropertyDescriptor(proto, 'brands')
+  if (brandsDesc && brandsDesc.configurable && typeof brandsDesc.get === 'function') {
+    const proxiedGet = new Proxy(brandsDesc.get, {
+      apply: () => clone(brands)
+    })
+    Object.defineProperty(proto, 'brands', {
+      get: proxiedGet,
+      enumerable: brandsDesc.enumerable,
+      configurable: true
+    })
+  }
+
+  if (typeof proto.getHighEntropyValues === 'function') {
+    proto.getHighEntropyValues = new Proxy(proto.getHighEntropyValues, {
+      apply: (fn, self, args) =>
+        Promise.resolve(Reflect.apply(fn, self, args)).then((res: any) => {
+          if (!res || typeof res !== 'object') return res
+          const out = { ...res }
+          if ('brands' in out) out.brands = clone(brands)
+          if ('fullVersionList' in out) out.fullVersionList = clone(fullVersionList)
+          if ('uaFullVersion' in out) out.uaFullVersion = full
+          return out
+        })
+    })
+  }
+
+  if (typeof proto.toJSON === 'function') {
+    proto.toJSON = new Proxy(proto.toJSON, {
+      apply: (fn, self, args) => {
+        const res = Reflect.apply(fn, self, args)
+        return res && typeof res === 'object' ? { ...res, brands: clone(brands) } : res
+      }
+    })
+  }
+}
+
 /** Electron has no window.prompt(): ask in Orbit's own dialog (the page waits, as in any browser) */
 function addPrompt(ask: (message: string, value: string) => string | null): void {
-  const prompt = function prompt(message?: unknown, value?: unknown): string | null {
-    return ask(message === undefined ? '' : String(message), value === undefined ? '' : String(value))
-  }
-  Object.defineProperty(window, 'prompt', { value: prompt, writable: true, enumerable: true, configurable: true })
+  const original = window.prompt
+  const handler = (message?: unknown, value?: unknown): string | null =>
+    ask(message === undefined ? '' : String(message), value === undefined ? '' : String(value))
+  const wrapped =
+    typeof original === 'function'
+      ? new Proxy(original, { apply: (_fn, _self, args) => handler(args[0], args[1]) })
+      : function prompt(message?: unknown, value?: unknown): string | null {
+          return handler(message, value)
+        }
+  Object.defineProperty(window, 'prompt', { value: wrapped, writable: true, enumerable: true, configurable: true })
 }
 
 /**
@@ -127,20 +194,26 @@ function reportKeys(): void {
 /** alert() and confirm() name the site that asks, like Chrome ("example.com says"). Top frame only: page scripts don't run in embedded frames. */
 function addDialogs(ask: (kind: string, message: string) => boolean): void {
   const text = (message: unknown): string => (message === undefined ? '' : String(message))
-  const alert = function alert(message?: unknown): void {
+  const wrapNative = (name: 'alert' | 'confirm', impl: (message?: unknown) => any): void => {
+    const original = (window as any)[name]
+    const wrapped =
+      typeof original === 'function'
+        ? new Proxy(original, { apply: (_fn, _self, args) => impl(args[0]) })
+        : impl
+    Object.defineProperty(window, name, { value: wrapped, writable: true, enumerable: true, configurable: true })
+  }
+  wrapNative('alert', (message?: unknown): void => {
     ask('alert', text(message))
-  }
-  const confirm = function confirm(message?: unknown): boolean {
-    return ask('confirm', text(message))
-  }
-  for (const [name, value] of [['alert', alert], ['confirm', confirm]] as const) {
-    Object.defineProperty(window, name, { value, writable: true, enumerable: true, configurable: true })
-  }
+  })
+  wrapNative('confirm', (message?: unknown): boolean => ask('confirm', text(message)))
 }
 
 try {
   reportKeys()
   if (/^https?:$/.test(location.protocol)) {
+    const chromeFull = (process?.versions?.chrome || '130.0.0.0').trim()
+    const chromeMajor = chromeFull.split('.')[0] || '130'
+    contextBridge.executeInMainWorld({ func: alignUserAgentData, args: [chromeMajor, chromeFull] })
     contextBridge.executeInMainWorld({
       func: addDialogs,
       args: [(kind: string, message: string): boolean => ipcRenderer.sendSync('page:dialog', String(kind), String(message).slice(0, 5000)) === true]
