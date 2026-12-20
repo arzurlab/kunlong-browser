@@ -16,8 +16,8 @@ export interface ChannelMeta {
 
 export const BRAND = {
   name: 'Kunlong',
-  version: '0.1.17',
-  description: 'Kunlong (v0.1.17) — A fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.',
+  version: '0.1.18',
+  description: 'Kunlong (v0.1.18) — A fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.',
   homepage: 'https://github.com/arzurlab/kunlong-browser',
   repository: 'https://github.com/arzurlab/kunlong-browser.git',
   author: 'KrongDevs <arzurlab@users.noreply.github.com>',
