@@ -41,6 +41,16 @@
       "matches": [
         "<all_urls>"
       ],
+      "exclude_matches": [
+        "*://accounts.google.com/*",
+        "*://accounts.youtube.com/*",
+        "*://myaccount.google.com/*",
+        "*://login.microsoftonline.com/*",
+        "*://login.microsoft.com/*",
+        "*://login.live.com/*",
+        "*://appleid.apple.com/*",
+        "*://idmsa.apple.com/*"
+      ],
       "run_at": "document_idle"
     }
   ],

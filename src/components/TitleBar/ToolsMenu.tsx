@@ -312,7 +312,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
           }}
         />
         <MenuRow icon={Star} iconCls="text-amber-500" pinId="bookmarks" label="Bookmarks" kbd={`${modKey}+D`} onSelect={() => setBookmarksDialogOpen(true)} />
-        <MenuRow icon={History} pinId="history" label="History" kbd={`${modKey}+H`} onSelect={() => setHistoryDialogOpen(true)} />
+        {!isPrivateWindow && <MenuRow icon={History} pinId="history" label="History" kbd={`${modKey}+H`} onSelect={() => setHistoryDialogOpen(true)} />}
         <MenuRow
           icon={Download}
           pinId="downloads"

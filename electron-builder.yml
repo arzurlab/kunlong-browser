@@ -76,12 +76,30 @@ win:
   icon: build/icon.ico
   legalTrademarks: KrongDevs
   target:
-    - target: nsis
+    - target: nsis-web
       arch:
         - x64
 
 nsis:
   # Asks on uninstall whether to also delete the user's browser data (see build/installer.nsh)
+  include: build/installer.nsh
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  differentialPackage: false
+  artifactName: kunlong-${version}-${arch}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  displayLanguageSelector: false
+
+nsisWeb:
+  # Lightweight stub installer (like ChromeSetup.exe): downloads the .nsis.7z payload
+  # from the matching GitHub Release (publish: above) when the user runs setup.
   include: build/installer.nsh
   oneClick: false
   perMachine: false

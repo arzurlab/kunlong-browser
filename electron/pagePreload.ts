@@ -62,22 +62,30 @@ function alignUserAgentData(major: string, full: string): void {
   const proto = Object.getPrototypeOf(uad)
   if (!proto) return
 
-  const brands = [
-    { brand: 'Chromium', version: major },
-    { brand: 'Google Chrome', version: major },
-    { brand: 'Not_A Brand', version: '24' }
-  ]
+  const existingGrease = uad.brands.find((b: any) => b && typeof b.brand === 'string' && !/^(Chromium|Google Chrome|Microsoft Edge)$/i.test(b.brand))
+  const greaseBrand = existingGrease?.brand || 'Not_A Brand'
+  const greaseMajor = typeof existingGrease?.version === 'string' && existingGrease.version ? existingGrease.version : '24'
+  const greaseFull = `${greaseMajor}.0.0.0`
+
+  const brands = Object.freeze([
+    Object.freeze({ brand: 'Chromium', version: major }),
+    Object.freeze({ brand: 'Google Chrome', version: major }),
+    Object.freeze({ brand: greaseBrand, version: greaseMajor })
+  ])
   const fullVersionList = [
     { brand: 'Chromium', version: full },
     { brand: 'Google Chrome', version: full },
-    { brand: 'Not_A Brand', version: '24.0.0.0' }
+    { brand: greaseBrand, version: greaseFull }
   ]
-  const clone = (list: Array<{ brand: string; version: string }>) => list.map((b) => ({ brand: b.brand, version: b.version }))
+  const clone = (list: ReadonlyArray<{ brand: string; version: string }>) => list.map((b) => ({ brand: b.brand, version: b.version }))
 
   const brandsDesc = Object.getOwnPropertyDescriptor(proto, 'brands')
   if (brandsDesc && brandsDesc.configurable && typeof brandsDesc.get === 'function') {
     const proxiedGet = new Proxy(brandsDesc.get, {
-      apply: () => clone(brands)
+      apply: (fn, self, args) => {
+        Reflect.apply(fn, self, args)
+        return brands
+      }
     })
     Object.defineProperty(proto, 'brands', {
       get: proxiedGet,
@@ -117,7 +125,14 @@ function addPrompt(ask: (message: string, value: string) => string | null): void
     ask(message === undefined ? '' : String(message), value === undefined ? '' : String(value))
   const wrapped =
     typeof original === 'function'
-      ? new Proxy(original, { apply: (_fn, _self, args) => handler(args[0], args[1]) })
+      ? new Proxy(original, {
+          apply: (_fn, self, args) => {
+            if (self !== undefined && self !== null && self !== window) {
+              throw new TypeError('Illegal invocation')
+            }
+            return handler(args[0], args[1])
+          }
+        })
       : function prompt(message?: unknown, value?: unknown): string | null {
           return handler(message, value)
         }
@@ -198,7 +213,14 @@ function addDialogs(ask: (kind: string, message: string) => boolean): void {
     const original = (window as any)[name]
     const wrapped =
       typeof original === 'function'
-        ? new Proxy(original, { apply: (_fn, _self, args) => impl(args[0]) })
+        ? new Proxy(original, {
+            apply: (_fn, self, args) => {
+              if (self !== undefined && self !== null && self !== window) {
+                throw new TypeError('Illegal invocation')
+              }
+              return impl(args[0])
+            }
+          })
         : impl
     Object.defineProperty(window, name, { value: wrapped, writable: true, enumerable: true, configurable: true })
   }

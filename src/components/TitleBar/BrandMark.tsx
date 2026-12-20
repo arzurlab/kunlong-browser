@@ -16,7 +16,7 @@ export const BrandMark: React.FC<{ className?: string; nameClassName?: string }>
   const channel = useBrowserStore((s) => s.appInfo?.channel)
   return (
     <div className={`flex items-center gap-1.5 font-semibold text-foreground shrink-0 ${className}`}>
-      <img src={browserLogo} alt="Kunlong" className="w-4 h-4 rounded-md object-contain shadow-xs" draggable={false} />
+      <img src={browserLogo} alt="Kunlong" className="w-4 h-4 object-contain" draggable={false} />
       <span className={`tracking-wide text-[13px] font-semibold ${nameClassName}`}>Kunlong</span>
       {channel && channel !== 'stable' && (
         <span

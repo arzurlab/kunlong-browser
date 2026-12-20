@@ -1,5 +1,6 @@
 import React, { useContext, useState } from 'react'
-import { X, Globe, Pin, PinOff, Copy, Plus, RotateCw, Code2, Volume2, VolumeX, Moon, ShieldCheck, EyeOff, Columns2, FolderPlus, Folder, FolderMinus, Home, AppWindow, Loader2 } from 'lucide-react'
+import { X, Globe, Pin, PinOff, Copy, Plus, RotateCw, Code2, Volume2, VolumeX, Moon, ShieldCheck, EyeOff, Columns2, FolderPlus, Folder, FolderMinus, AppWindow, Loader2 } from 'lucide-react'
+import browserLogo from '@/assets/logo-sm.png'
 import { getUnreadCount, stripUnreadPrefix } from '@/lib/liveTabs'
 import { isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
 import { groupById, groupPathLabel, resolveGroupColor } from '@/lib/tabGroups'
@@ -201,7 +202,11 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
             onError={() => setFaviconError(true)}
           />
         ) : isStart ? (
-          isPrivateStartUrl(tab.url) ? <EyeOff className="w-3.5 h-3.5 text-violet-500" /> : <Home className="w-3.5 h-3.5 text-primary" />
+          isPrivateStartUrl(tab.url) ? (
+            <EyeOff className="w-3.5 h-3.5 text-violet-500" />
+          ) : (
+            <img src={browserLogo} alt="" className="w-3.5 h-3.5 object-contain" draggable={false} />
+          )
         ) : (
           <Globe className="w-3.5 h-3.5 opacity-60 text-muted-foreground" />
         )}
@@ -257,7 +262,11 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
             onError={() => setFaviconError(true)}
           />
         ) : isStart ? (
-          isPrivateStartUrl(tab.url) ? <EyeOff className="w-3.5 h-3.5 text-violet-500" /> : <Home className="w-3.5 h-3.5 text-primary" />
+          isPrivateStartUrl(tab.url) ? (
+            <EyeOff className="w-3.5 h-3.5 text-violet-500" />
+          ) : (
+            <img src={browserLogo} alt="" className="w-3.5 h-3.5 object-contain" draggable={false} />
+          )
         ) : (
           <Globe className="w-3.5 h-3.5 opacity-60 text-muted-foreground" />
         )}

@@ -160,7 +160,8 @@ const hardenedApi: ElectronAPI = {
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close'),
     isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
-    setTitle: (title: string) => ipcRenderer.invoke('window:setTitle', title),
+    setTitle: (title: string) =>
+      ipcRenderer.invoke('window:setTitle', typeof title === 'string' && title.length > 300 ? title.slice(0, 300) : title),
     toggleFullScreen: () => ipcRenderer.invoke('window:toggleFullScreen'),
     isFullScreen: () => ipcRenderer.invoke('window:isFullScreen'),
     setFullScreen: (flag: boolean) => ipcRenderer.invoke('window:setFullScreen', flag),
@@ -539,6 +540,12 @@ const hardenedApi: ElectronAPI = {
     bookmarksHtml: () => ipcRenderer.invoke('import:bookmarks-html'),
     arcDetect: () => ipcRenderer.invoke('import:arc-detect'),
     arcImport: () => ipcRenderer.invoke('import:arc-run')
+  },
+
+  auth: {
+    googleStatus: () => ipcRenderer.invoke('auth:googleStatus'),
+    googleSignIn: () => ipcRenderer.invoke('auth:googleSignIn'),
+    googleSignOut: () => ipcRenderer.invoke('auth:googleSignOut')
   },
 
   onOpenUrl: (callback: (payload: { url: string; active: boolean; sourceWebContentsId?: number; isPrivate?: boolean }) => void) => {

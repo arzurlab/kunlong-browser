@@ -10,6 +10,7 @@ import { ZenControls } from '@/components/ZenMode/ZenControls'
 import { SmoothScroll } from '@/components/SmoothScroll'
 import { PermissionPrompt } from '@/components/Permissions/PermissionPrompt'
 import { AppNotices } from '@/components/AppNotices/AppNotices'
+import { GoogleSignInBanner } from '@/components/AppNotices/GoogleSignInBanner'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
 import { useSpaces } from '@/hooks/useSpaces'
@@ -252,12 +253,23 @@ export const App: React.FC = () => {
     if (activeTabTitle) {
       const activeTitle = activeTabTitle.trim()
       const otherTabsCount = Math.max(0, tabCount - 1)
+      const suffix = otherTabsCount > 0
+        ? ` and ${otherTabsCount} other tab${otherTabsCount === 1 ? '' : 's'} - ${appName}`
+        : ` - ${appName}`
+      const maxActiveLen = 300 - suffix.length
 
-      if (otherTabsCount > 0) {
-        title = `${activeTitle} and ${otherTabsCount} other tab${otherTabsCount === 1 ? '' : 's'} - ${appName}`
+      if (maxActiveLen > 0) {
+        const clampedActive = activeTitle.length > maxActiveLen
+          ? (maxActiveLen > 1 ? `${activeTitle.slice(0, maxActiveLen - 1)}…` : activeTitle.slice(0, maxActiveLen))
+          : activeTitle
+        title = `${clampedActive}${suffix}`
       } else {
-        title = `${activeTitle} - ${appName}`
+        title = appName
       }
+    }
+
+    if (title.length > 300) {
+      title = title.slice(0, 300)
     }
 
     document.title = title
@@ -433,7 +445,7 @@ export const App: React.FC = () => {
           window.dispatchEvent(new CustomEvent('open-settings'))
           break
         case 'open-history':
-          window.dispatchEvent(new CustomEvent('open-history'))
+          if (!isPrivateWindow) window.dispatchEvent(new CustomEvent('open-history'))
           break
         case 'open-downloads':
           window.dispatchEvent(new CustomEvent('open-downloads'))
@@ -629,7 +641,10 @@ export const App: React.FC = () => {
             <Sidebar hideTabs={settings?.tabLayout === 'topbar'} />
           </div>
 
-          <WebViewContainer spaceId={activeSpaceId} />
+          <div className="flex flex-col flex-1 min-w-0 min-h-0 relative">
+            {!pageFullscreen && <GoogleSignInBanner url={activeTabUrl} />}
+            <WebViewContainer spaceId={activeSpaceId} />
+          </div>
           <DockedDevToolsPane />
           <NotesDrawer />
           <Suspense fallback={null}>

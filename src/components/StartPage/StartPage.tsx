@@ -534,6 +534,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const [searchFocused, setSearchFocused] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [selected, setSelected] = useState(-1)
+  const [previewFromKeyboard, setPreviewFromKeyboard] = useState(false)
   const [recentSearches, setRecentSearches] = useState<RecentSearchItem[]>(loadRecentSearches)
   const [quickAnswerCopied, setQuickAnswerCopied] = useState(false)
 
@@ -656,6 +657,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
         setDropdownOpen(false)
         setSearchFocused(false)
         setSelected(-1)
+        setPreviewFromKeyboard(false)
       }
     }
     document.addEventListener('mousedown', onDocMouseDown)
@@ -914,6 +916,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
       recordRecentSearch(trimmed, override || effectiveEngine)
       setDropdownOpen(false)
       setSelected(-1)
+      setPreviewFromKeyboard(false)
       if (opts?.inNewTab) {
         void openStartSearchInNewTab(trimmed, override, false)
       } else {
@@ -1221,7 +1224,25 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
 
   useEffect(() => {
     setSelected(-1)
+    setPreviewFromKeyboard(false)
   }, [query, effectiveEngine])
+
+  const selectedRow =
+    selected >= 0 && selected < selectableRows.length ? selectableRows[selected] : null
+
+  const displayQuery = useMemo(() => {
+    if (!dropdownOpen || !previewFromKeyboard || !selectedRow) return query
+    if (selectedRow.type === 'suggestion') {
+      return detectedBang ? `${detectedBang.bang} ${selectedRow.text}` : selectedRow.text
+    }
+    if (selectedRow.type === 'recent-search') {
+      return selectedRow.item.query
+    }
+    if (selectedRow.type === 'local-match') {
+      return selectedRow.match.url
+    }
+    return query
+  }, [dropdownOpen, previewFromKeyboard, selectedRow, query, detectedBang])
 
   const activateRow = (row: SelectableRow, inNewTab: boolean) => {
     if (row.type === 'quick-answer') {
@@ -1233,6 +1254,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     if (row.type === 'local-match') {
       setDropdownOpen(false)
       setSelected(-1)
+      setPreviewFromKeyboard(false)
       if (row.match.kind === 'tab' && row.match.tabId && !inNewTab) {
         useBrowserStore.getState().setActiveTabId(row.match.tabId)
         return
@@ -1416,9 +1438,11 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
       {/* Main Search Input */}
       <input
         ref={inputRef}
-        value={query}
+        value={displayQuery}
         onChange={(e) => {
           setQuery(e.target.value)
+          setSelected(-1)
+          setPreviewFromKeyboard(false)
           setDropdownOpen(true)
         }}
         onFocus={() => {
@@ -1445,6 +1469,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
             if (selectableRows.length === 0) return
             e.preventDefault()
             const max = selectableRows.length - 1
+            setPreviewFromKeyboard(true)
             setSelected((i) =>
               e.key === 'ArrowDown'
                 ? i >= max
@@ -1469,6 +1494,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
             if (dropdownOpen) {
               e.preventDefault()
               setSelected(-1)
+              setPreviewFromKeyboard(false)
               setDropdownOpen(false)
             } else if (query) {
               e.preventDefault()
@@ -1481,13 +1507,14 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
       />
 
       {/* Right Controls: Clear button, idle shortcut hints, or Submit CTA */}
-      {query ? (
+      {displayQuery ? (
         <div className="mr-2 flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => {
               setQuery('')
               setSelected(-1)
+              setPreviewFromKeyboard(false)
               inputRef.current?.focus()
             }}
             className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer"
@@ -1576,7 +1603,10 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
             answer={quickAnswer}
             isSelected={selected === quickAnswerIdx}
             externalCopied={quickAnswerCopied}
-            onMouseEnter={() => setSelected(quickAnswerIdx)}
+            onMouseEnter={() => {
+              setPreviewFromKeyboard(false)
+              setSelected(quickAnswerIdx)
+            }}
             accentColor={accent}
           />
         )}
@@ -1594,7 +1624,10 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
                 <button
                   key={m.id}
                   type="button"
-                  onMouseEnter={() => setSelected(rowIdx)}
+                  onMouseEnter={() => {
+                    setPreviewFromKeyboard(false)
+                    setSelected(rowIdx)
+                  }}
                   onMouseDown={(e) => {
                     e.preventDefault()
                     activateRow(
@@ -1657,7 +1690,10 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
                 <button
                   key={text}
                   type="button"
-                  onMouseEnter={() => setSelected(rowIdx)}
+                  onMouseEnter={() => {
+                    setPreviewFromKeyboard(false)
+                    setSelected(rowIdx)
+                  }}
                   onMouseDown={(e) => {
                     e.preventDefault()
                     executeSearch(text, {
@@ -1720,7 +1756,10 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
               return (
                 <div
                   key={`${item.query}-${idx}`}
-                  onMouseEnter={() => setSelected(idx)}
+                  onMouseEnter={() => {
+                    setPreviewFromKeyboard(false)
+                    setSelected(idx)
+                  }}
                   className={`group/rec flex items-center gap-2 px-4 py-1.5 transition-colors ${
                     isRowSelected ? 'bg-accent' : 'hover:bg-accent/70'
                   }`}

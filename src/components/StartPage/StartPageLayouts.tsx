@@ -16,6 +16,7 @@ import {
   Video,
   X
 } from 'lucide-react'
+import browserLogo from '@/assets/logo-sm.png'
 
 export type StartPageLayout = 'lumora' | 'zen' | 'cutout' | 'classic'
 export type StartPageWallpaper = 'aurora' | 'midnight' | 'ocean' | 'sunset' | 'ember' | 'minimal'
@@ -505,12 +506,13 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
             }`}
           >
             <div className="flex items-center gap-2 shrink-0 whitespace-nowrap min-w-0">
-              <span
-                className="w-5 h-5 rounded-md flex items-center justify-center shrink-0"
-                style={{ backgroundColor: `${accent}24`, color: accent }}
-              >
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: accent }} />
-              </span>
+              <img
+                src={browserLogo}
+                alt="Kunlong"
+                className="w-5 h-5 object-contain shrink-0"
+                draggable={false}
+              />
+              <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: accent }} />
               <span className="text-xs sm:text-[13px] font-extrabold uppercase tracking-[0.14em] text-foreground whitespace-nowrap truncate max-w-[140px]">
                 {spaceName || 'Kunlong'}
               </span>
@@ -1009,7 +1011,13 @@ export const ZenStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
           {/* Top Bar with Refined Frosted Top-Right Notch */}
           <div className="relative z-30 flex items-center justify-between gap-3 px-5 sm:px-7 pt-4">
             <div className="flex items-center gap-4 min-w-0">
-              <div className="inline-flex items-center gap-2.5 shrink-0 whitespace-nowrap">
+              <div className="inline-flex items-center gap-2 shrink-0 whitespace-nowrap">
+                <img
+                  src={browserLogo}
+                  alt="Kunlong"
+                  className="w-5 h-5 object-contain shrink-0"
+                  draggable={false}
+                />
                 <SpaceDot accent={accent} />
                 <span className="text-xs font-extrabold uppercase tracking-[0.16em] text-foreground">
                   {spaceName || 'Kunlong'}
@@ -1241,7 +1249,13 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
       <div className="relative w-full flex-1 flex flex-col px-3 sm:px-5 lg:px-6 py-3.5 gap-4 select-none">
         {/* Top Header */}
         <header className="relative z-30 flex items-center justify-between gap-3 px-2">
-          <div className="inline-flex items-center gap-2.5 shrink-0 whitespace-nowrap">
+          <div className="inline-flex items-center gap-2 shrink-0 whitespace-nowrap">
+            <img
+              src={browserLogo}
+              alt="Kunlong"
+              className="w-5 h-5 object-contain shrink-0"
+              draggable={false}
+            />
             <SpaceDot accent={accent} />
             <span className="text-xs sm:text-[13px] font-extrabold uppercase tracking-[0.14em] text-foreground">
               {spaceName || 'Kunlong'}
@@ -1610,7 +1624,13 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
           {/* Top-center inverted Space notch */}
           <div className="absolute -top-px left-1/2 -translate-x-1/2 z-30">
-            <div className="h-7 px-4 rounded-b-[16px] bg-background border-x border-b border-border/75 dark:border-white/[0.09] flex items-center gap-2 shadow-2xs whitespace-nowrap">
+            <div className="h-7 px-3.5 rounded-b-[16px] bg-background border-x border-b border-border/75 dark:border-white/[0.09] flex items-center gap-2 shadow-2xs whitespace-nowrap">
+              <img
+                src={browserLogo}
+                alt="Kunlong"
+                className="w-4 h-4 object-contain shrink-0"
+                draggable={false}
+              />
               <SpaceDot accent={accent} />
               <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-foreground">
                 {spaceName || 'Kunlong'}

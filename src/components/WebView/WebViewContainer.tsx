@@ -21,6 +21,7 @@ import { useThumbnailStore } from '@/store/useThumbnailStore'
 import { modKey } from '@/lib/platform'
 import { getThemeSyncScript, resolveIsDark } from '@/lib/theme'
 import { api } from '@/lib/ipc'
+import { isPrivateWindow } from '@/lib/privateWindow'
 import { isStartPageUrl, isPrivateStartUrl, openNewTab } from '@/lib/startPage'
 import { placeNewTab } from '@/lib/tabPlacement'
 import { StartPage } from '@/components/StartPage/StartPage'
@@ -462,9 +463,9 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
             favicon
           })
 
-          // Record to persistent browsing history
+          // Record to persistent browsing history (never in private tabs/windows)
           applyDomainZoom(currentUrl)
-          if (!tab.isPrivate && api.history?.recordVisit) {
+          if (!isPrivateWindow && !tab.isPrivate && api.history?.recordVisit) {
             api.history.recordVisit({
               url: currentUrl,
               title: currentTitle,
@@ -473,7 +474,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
             }).catch(() => {})
           }
 
-          if (!tab.isPrivate) {
+          if (!isPrivateWindow && !tab.isPrivate) {
             // Search pages you've read, Meeting mode link catcher, "Continue reading"
             indexPageText(el, currentUrl, currentTitle, favicon, spaceId)
             useMeetingStore.getState().captureLink(currentUrl, currentTitle, tab.id)
@@ -565,7 +566,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         }
         // Full navigations are recorded in did-finish-load (with the real page title);
         // only record SPA in-page navigations here to avoid double IPC + double visit counts.
-        if (e?.type === 'did-navigate-in-page' && !tab.isPrivate && api.history?.recordVisit) {
+        if (e?.type === 'did-navigate-in-page' && !isPrivateWindow && !tab.isPrivate && api.history?.recordVisit) {
           api.history.recordVisit({
             url: navUrl,
             title: navTitle || tab.title,

@@ -1,14 +1,16 @@
 import React from 'react'
 import { HEADER_FEATURES, useHeaderPins } from '@/lib/headerPins'
+import { isPrivateWindow } from '@/lib/privateWindow'
 
 /** Tools-menu features the user pinned to the title bar */
 export const PinnedHeaderTools: React.FC = () => {
   const pinned = useHeaderPins((s) => s.pinned)
   const toggle = useHeaderPins((s) => s.toggle)
-  if (pinned.length === 0) return null
+  const visible = isPrivateWindow ? pinned.filter((id) => id !== 'history') : pinned
+  if (visible.length === 0) return null
   return (
     <>
-      {pinned.map((id) => {
+      {visible.map((id) => {
         const f = HEADER_FEATURES[id]
         const Icon = f.icon
         return (

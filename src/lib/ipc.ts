@@ -118,7 +118,18 @@ export const api = {
     return getApi().backup
   },
   get history() {
-    return getApi().history
+    const history = getApi().history
+    if (!isPrivateWindow) return history
+    // Private window: never read, search, record, or mutate normal browsing history
+    return {
+      ...history,
+      recordVisit: async () => null,
+      getHistory: async () => ({ entries: [], total: 0 }),
+      searchHistory: async () => [],
+      deleteItem: async () => false,
+      deleteByUrl: async () => false,
+      clearHistory: async () => false
+    }
   },
   get notes() {
     const notes = getApi().notes
@@ -169,6 +180,9 @@ export const api = {
   },
   get browserImport() {
     return getApi().browserImport
+  },
+  get auth() {
+    return getApi().auth
   },
   onOpenUrl(callback: (payload: { url: string; active: boolean; sourceWebContentsId?: number; isPrivate?: boolean }) => void) {
     if (typeof window !== 'undefined' && window.api?.onOpenUrl) {

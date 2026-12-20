@@ -580,7 +580,10 @@ export function lockDownSessionPermissions(ses: Session): void {
     'keyboardLock',
     'mediaKeySystem',
     'clipboard-sanitized-write',
-    'fileSystem'
+    'fileSystem',
+    'storage-access',
+    'top-level-storage-access',
+    'identity-credentials-get'
   ])
 
   ses.setPermissionRequestHandler((webContents, permission, callback, details) => {

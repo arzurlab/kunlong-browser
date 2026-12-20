@@ -1,6 +1,7 @@
 import { shortcutLabel } from '@/lib/shortcuts'
 import React, { useState, useEffect } from 'react'
-import { Globe, Search, Layers, ExternalLink, ArrowRight, Plus, History, Printer, FileDown, Download, Star, Sparkles, Activity, Maximize2, ZoomIn, AppWindow, EyeOff, LayoutTemplate, ShieldCheck, Keyboard, RotateCcw, FileText, Columns2, Video, Home, FileSearch, Eye, AlarmClock, Wrench } from 'lucide-react'
+import { Globe, Search, Layers, ExternalLink, ArrowRight, Plus, History, Printer, FileDown, Download, Star, Sparkles, Activity, Maximize2, ZoomIn, AppWindow, EyeOff, LayoutTemplate, ShieldCheck, Keyboard, RotateCcw, FileText, Columns2, Video, FileSearch, Eye, AlarmClock, Wrench } from 'lucide-react'
+import browserLogo from '@/assets/logo-sm.png'
 import { placeNewTab } from '@/lib/tabPlacement'
 import {
   CommandGroup,
@@ -14,7 +15,7 @@ import { useBrowserStore } from '@/store/useBrowserStore'
 import { useMeetingStore } from '@/store/useMeetingStore'
 import { useSavedSplits } from '@/hooks/useSavedSplits'
 import { openSavedSplit } from '@/lib/savedSplits'
-import { START_PAGE_TITLE, START_PAGE_URL } from '@/lib/startPage'
+import { START_PAGE_TITLE, START_PAGE_URL, isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
 import type { Tab, Space, HistoryEntry } from '@/types/api'
 import type { PageSearchHit } from '@/types/smart'
 import { useSmartStore } from '@/store/useSmartStore'
@@ -36,8 +37,9 @@ interface SearchResultsProps {
 
 const TabFavicon: React.FC<{ tab: Tab }> = ({ tab }) => {
   const [error, setError] = useState(false)
+  const isStart = isStartPageUrl(tab.url)
   let src = tab.favicon
-  if (!src && tab.url) {
+  if (!src && tab.url && !isStart) {
     try {
       src = `${new URL(tab.url).origin}/favicon.ico`
     } catch {
@@ -54,6 +56,18 @@ const TabFavicon: React.FC<{ tab: Tab }> = ({ tab }) => {
           className="w-3.5 h-3.5 object-contain rounded-xs"
           onError={() => setError(true)}
         />
+      </div>
+    )
+  }
+
+  if (isStart) {
+    return (
+      <div className="w-5 h-5 shrink-0 flex items-center justify-center rounded-md p-0.5 dark:bg-white/[0.08] bg-transparent">
+        {isPrivateStartUrl(tab.url) ? (
+          <EyeOff className="w-3.5 h-3.5 text-violet-500" />
+        ) : (
+          <img src={browserLogo} alt="" className="w-3.5 h-3.5 object-contain" draggable={false} />
+        )}
       </div>
     )
   }
@@ -102,7 +116,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
 
   useEffect(() => {
     let active = true
-    if (trimmed && api.history?.searchHistory) {
+    if (!isPrivateWindow && trimmed && api.history?.searchHistory) {
       api.history.searchHistory(trimmed, 4).then((res) => {
         if (active && Array.isArray(res)) {
           setHistoryResults(res)
@@ -182,25 +196,27 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
             </kbd>
           </CommandItem>
 
-          <CommandItem
-            onSelect={act(() => window.dispatchEvent(new CustomEvent('open-history')))}
-            className="flex items-center gap-3 py-2 px-3 rounded-xl cursor-pointer"
-          >
-            <div className="w-8 h-8 rounded-xl bg-muted/60 text-muted-foreground border border-border flex items-center justify-center shrink-0">
-              <History className="w-4 h-4" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className="font-semibold text-foreground text-xs">
-                Open Browsing History
-              </span>
-              <p className="text-[11px] text-muted-foreground">
-                View timeline of visited pages
-              </p>
-            </div>
-            <kbd className="text-[10px] font-mono text-muted-foreground px-1.5 py-0.5 rounded bg-muted border border-border">
-              {modKey}+H
-            </kbd>
-          </CommandItem>
+          {!isPrivateWindow && (
+            <CommandItem
+              onSelect={act(() => window.dispatchEvent(new CustomEvent('open-history')))}
+              className="flex items-center gap-3 py-2 px-3 rounded-xl cursor-pointer"
+            >
+              <div className="w-8 h-8 rounded-xl bg-muted/60 text-muted-foreground border border-border flex items-center justify-center shrink-0">
+                <History className="w-4 h-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="font-semibold text-foreground text-xs">
+                  Open Browsing History
+                </span>
+                <p className="text-[11px] text-muted-foreground">
+                  View timeline of visited pages
+                </p>
+              </div>
+              <kbd className="text-[10px] font-mono text-muted-foreground px-1.5 py-0.5 rounded bg-muted border border-border">
+                {modKey}+H
+              </kbd>
+            </CommandItem>
+          )}
 
           <CommandItem
             onSelect={act(() => window.dispatchEvent(new CustomEvent('open-downloads')))}
@@ -547,7 +563,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               className="flex items-center gap-3 py-2 px-3 rounded-xl cursor-pointer"
             >
               <div className="w-8 h-8 rounded-xl bg-muted/60 text-primary border border-border flex items-center justify-center shrink-0">
-                <Home className="w-4 h-4" />
+                <img src={browserLogo} alt="" className="w-4 h-4 object-contain" draggable={false} />
               </div>
               <div className="flex-1 min-w-0">
                 <span className="font-semibold text-foreground text-xs">Start Page</span>

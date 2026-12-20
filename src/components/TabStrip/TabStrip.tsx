@@ -19,7 +19,6 @@ import {
   SlidersHorizontal,
   AppWindow,
   Loader2,
-  Home,
   Moon,
   Columns2,
   ShieldCheck
@@ -34,6 +33,7 @@ import { cleanUrl } from '@/lib/urlCleaner'
 import { modKey, isMac } from '@/lib/platform'
 import { WindowControls } from '@/components/TitleBar/WindowControls'
 import { BrandMark } from '@/components/TitleBar/BrandMark'
+import browserLogo from '@/assets/logo-sm.png'
 import { useDraggingTabId, useTabDrop, tabDragProps, droppedOutside, type DropPosition } from '@/components/Sidebar/TabReorder'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useSmartStore } from '@/store/useSmartStore'
@@ -130,7 +130,12 @@ const TabFavicon: React.FC<{ tab: Tab; className?: string; plate?: boolean }> = 
     isPrivateStartUrl(tab.url) ? (
       <EyeOff className={`${className} shrink-0 text-violet-500`} />
     ) : (
-      <Home className={`${className} shrink-0 text-primary/90`} />
+      <img
+        src={browserLogo}
+        alt=""
+        className={`${className} shrink-0 object-contain`}
+        draggable={false}
+      />
     )
   ) : tab.isPrivate ? (
     <EyeOff className={`${className} shrink-0 text-violet-500`} />

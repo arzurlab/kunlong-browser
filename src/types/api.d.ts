@@ -903,6 +903,11 @@ export interface ElectronAPI {
     arcDetect: () => Promise<ArcImportInfo>;
     arcImport: () => Promise<ArcImportResult>;
   };
+  auth: {
+    googleStatus: () => Promise<GoogleAuthStatus>;
+    googleSignIn: () => Promise<GoogleAuthStatus>;
+    googleSignOut: () => Promise<{ ok: true }>;
+  };
   onOpenUrl: (callback: (payload: { url: string; active: boolean; sourceWebContentsId?: number; isPrivate?: boolean }) => void) => () => void;
   onExternalUrl?: (callback: (url: string) => void) => () => void;
 }
@@ -984,4 +989,16 @@ export interface BrowserImportResult {
   bookmarks: number;
   history: number;
   error?: string;
+}
+
+export interface GoogleAccountUser {
+  id: string;
+  email: string;
+  name: string;
+  picture?: string;
+}
+
+export interface GoogleAuthStatus {
+  configured: boolean;
+  user: GoogleAccountUser | null;
 }

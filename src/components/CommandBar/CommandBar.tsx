@@ -33,7 +33,7 @@ import { placeNewTab } from '@/lib/tabPlacement'
 import { ChevronDown, Globe, Search, X, Check, Sparkles } from 'lucide-react'
 import { filterCommandActions, isActionQuery, type CommandAction } from '@/lib/commandActions'
 import { useThemeStore } from '@/store/useThemeStore'
-import { openPrivateWindow } from '@/lib/privateWindow'
+import { isPrivateWindow, openPrivateWindow } from '@/lib/privateWindow'
 
 export const CommandBar: React.FC = () => {
   const open = useBrowserStore((s) => s.commandBarOpen)
@@ -53,7 +53,9 @@ export const CommandBar: React.FC = () => {
   const trimmed = query.trim()
   const parsedBang = parseSearchBang(trimmed)
   const isActionMode = isActionQuery(trimmed)
-  const matchedActions = isActionMode ? filterCommandActions(trimmed) : []
+  const matchedActions = isActionMode
+    ? filterCommandActions(trimmed).filter((a) => !isPrivateWindow || a.id !== 'history')
+    : []
   const isInputUrl = !parsedBang && !isActionMode && isUrl(trimmed)
   const effectiveEngine: SearchEngineId = parsedBang ? parsedBang.engineId : currentEngine
   const effectiveEngineMeta = SEARCH_ENGINES[effectiveEngine] || SEARCH_ENGINES[DEFAULT_ENGINE]
@@ -181,7 +183,7 @@ export const CommandBar: React.FC = () => {
         window.dispatchEvent(new CustomEvent('open-bookmarks'))
         break
       case 'history':
-        window.dispatchEvent(new CustomEvent('open-history'))
+        if (!isPrivateWindow) window.dispatchEvent(new CustomEvent('open-history'))
         break
       case 'downloads':
         window.dispatchEvent(new CustomEvent('open-downloads'))

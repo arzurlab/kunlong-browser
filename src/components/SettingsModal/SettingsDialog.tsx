@@ -63,6 +63,7 @@ import { CookieAccessPanel } from './CookieAccessPanel'
 import { DefaultBrowserCard } from './DefaultBrowserCard'
 import { SearchSuggestionsToggle } from './SearchSuggestionsToggle'
 import { BrowserImportPanel, EncryptedSyncPanel } from './DataSyncPanels'
+import { GoogleAccountPanel } from './GoogleAccountPanel'
 import { LanguageSettings, LinkRoutingSettings, SafeBrowsingCard, ShortcutSettings, UpdateCard } from './EssentialsSettings'
 import { useT } from '@/lib/i18n'
 import { isMainWindow } from '@/lib/extraWindow'
@@ -415,7 +416,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
               <img
                 src={browserLogo}
                 alt="Kunlong"
-                className="w-8 h-8 rounded-xl object-contain shadow-xs shrink-0"
+                className="w-8 h-8 object-contain shrink-0"
+                draggable={false}
               />
               <div>
                 <DialogTitle className="text-base font-bold text-foreground leading-tight">
@@ -1800,6 +1802,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
             {/* 8. BACKUP & RESTORE TAB */}
             {activeTab === 'backup' && (
               <div className="space-y-4">
+                <GoogleAccountPanel open={open} />
                 <BrowserImportPanel />
                 <EncryptedSyncPanel />
                 <BackupSettings />
@@ -1816,7 +1819,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       <img
                         src={browserLogo}
                         alt="Kunlong Logo"
-                        className="w-10 h-10 rounded-xl object-contain shadow-xs shrink-0"
+                        className="w-10 h-10 object-contain shrink-0"
+                        draggable={false}
                       />
                       <div>
                         <h3 className="text-sm font-bold text-foreground">

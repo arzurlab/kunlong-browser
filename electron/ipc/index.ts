@@ -25,6 +25,7 @@ import { register as registerFeatures } from './features'
 import { register as registerBrowserFeatures } from './browserFeatures'
 import { register as registerSmart } from './smart'
 import { register as registerEssentials } from './essentials'
+import { register as registerAuth } from './auth'
 import { copyPng } from '../essentials/capture'
 import { getAppPaths } from '../storage/paths'
 import { themeManager } from '../theme/themeManager'
@@ -34,7 +35,8 @@ import { getPersistentTabSessions } from '../sessions'
 
 export function registerAllIpc(
   ipcMain: IpcMain,
-  getMainWindow: () => BrowserWindow | null
+  getMainWindow: () => BrowserWindow | null,
+  isPrivateSender: (sender: Electron.WebContents) => boolean = () => false
 ): void {
   // Register domain handlers (100% local machine storage)
   registerTabs(ipcMain)
@@ -43,7 +45,7 @@ export function registerAllIpc(
   registerPrivacy(ipcMain)
   registerDownloads(ipcMain, getMainWindow)
   registerBackup(ipcMain, getMainWindow)
-  registerHistory(ipcMain)
+  registerHistory(ipcMain, isPrivateSender)
   registerNotes(ipcMain)
   registerBookmarks(ipcMain)
   registerSite(ipcMain)
@@ -51,6 +53,7 @@ export function registerAllIpc(
   registerBrowserFeatures(ipcMain, getMainWindow)
   registerSmart(ipcMain)
   registerEssentials(ipcMain)
+  registerAuth(ipcMain)
   themeManager.init(ipcMain, getMainWindow)
 
   // App channel metadata & versioning

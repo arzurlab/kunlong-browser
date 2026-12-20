@@ -16,7 +16,7 @@ import { applyNativeTheme } from './ipc/settings'
 import { themeManager } from './theme/themeManager'
 import { initAppPaths, runStartupMigration } from './storage/paths'
 import { devtoolsManager } from './devtools/devtoolsManager'
-import { privacyEngine } from './privacy/privacyEngine'
+import { privacyEngine, isSignInPage } from './privacy/privacyEngine'
 import { sitePermissions } from './permissions/sitePermissions'
 import { cookieAccess } from './permissions/cookieAccess'
 import { syncService } from './storage/syncService'
@@ -630,15 +630,19 @@ if (!gotSingleInstanceLock) {
     const startupState = themeManager.getState()
     themeManager.applyNativeThemeSource(startupState.mode, startupState.webColorScheme)
 
+    const isPrivateSender = (sender: Electron.WebContents): boolean => {
+      const win = BrowserWindow.fromWebContents(sender)
+      return !!win && privateWindows.has(win)
+    }
+
     // Register all IPC handlers
-    registerAllIpc(ipcMain, () => mainWindow)
+    registerAllIpc(ipcMain, () => mainWindow, isPrivateSender)
     secureHandle(ipcMain, 'window:open-private', null, async (_event, url?: unknown) => {
       openPrivateWindow(typeof url === 'string' && url.length < 4096 ? url : undefined)
       return true
     })
     secureHandle(ipcMain, 'window:is-private', null, async (event) => {
-      const win = BrowserWindow.fromWebContents(event.sender)
-      return !!win && privateWindows.has(win)
+      return isPrivateSender(event.sender)
     })
 
     // --- Extra windows ---
@@ -873,6 +877,7 @@ if (!gotSingleInstanceLock) {
           }
         `
         contents.on('dom-ready', () => {
+          if (isSignInPage(contents.getURL())) return
           contents.insertCSS(customScrollbarCss).catch(() => {})
           const isDark = nativeTheme.shouldUseDarkColors
           contents.executeJavaScript(getWebviewThemeScript(isDark)).catch(() => {})
@@ -891,6 +896,7 @@ if (!gotSingleInstanceLock) {
         })
 
         contents.on('did-finish-load', () => {
+          if (isSignInPage(contents.getURL())) return
           const isDark = nativeTheme.shouldUseDarkColors
           contents.executeJavaScript(getWebviewThemeScript(isDark)).catch(() => {})
         })
@@ -927,7 +933,7 @@ if (!gotSingleInstanceLock) {
             // window.open('') and about:blank: the page fills the window itself (receipts, print views, sign-in)
             const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)
             // Without a click or key press it is a popup the user did not ask for
-            if (!userInitiated && !isAuthFlow) {
+            if (!userInitiated && !isAuthFlow && !(wantsPopupWindow && isBlank)) {
               const ownerWin = windowFor(contents)
               if (ownerWin && parsed && ['http:', 'https:'].includes(protocol)) {
                 ownerWin.webContents.send('popup:blocked', { url: rawUrl, host: parsed.host })

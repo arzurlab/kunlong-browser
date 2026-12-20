@@ -43,9 +43,10 @@ function main() {
   if (!info || !lang) throw new Error('no version info in electron.exe')
   const strings = { ProductName: productName, FileDescription: `${productName} (development)`, CompanyName: company, InternalName: productName }
   const current = info.getStringValues(lang)
-  if (Object.keys(strings).every((k) => current[k] === strings[k])) {
+  const iconUpdated = fs.existsSync(ico) && fs.statSync(ico).mtimeMs > fs.statSync(exe).mtimeMs
+  if (!iconUpdated && Object.keys(strings).every((k) => current[k] === strings[k])) {
     forgetCachedName()
-    return // already branded
+    return // already branded with current icon
   }
 
   const icons = ResEdit.Data.IconFile.from(fs.readFileSync(ico)).icons.map((i) => i.data)

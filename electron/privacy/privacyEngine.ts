@@ -118,17 +118,35 @@ function getRootDomain(hostname: string): string {
 
 // First-party infrastructure domain clusters that share state legitimately (CDNs, auth, media, APIs)
 const FIRST_PARTY_ECOSYSTEMS: Array<Set<string>> = [
-  new Set(['youtube.com', 'youtu.be', 'ytimg.com', 'googlevideo.com', 'googleapis.com', 'google.com', 'gstatic.com', 'googleusercontent.com']),
+  new Set([
+    'youtube.com',
+    'youtu.be',
+    'ytimg.com',
+    'googlevideo.com',
+    'googleapis.com',
+    'google.com',
+    'gstatic.com',
+    'googleusercontent.com',
+    'ggpht.com',
+    'withgoogle.com',
+    'recaptcha.net'
+  ]),
   new Set(['github.com', 'githubassets.com', 'githubusercontent.com']),
   new Set(['microsoft.com', 'live.com', 'office.com', 'microsoftonline.com', 'msftauth.net']),
   new Set(['twitter.com', 'x.com', 'twimg.com']),
   new Set(['amazon.com', 'media-amazon.com', 'ssl-images-amazon.com', 'a2z.com'])
 ]
 
+const GOOGLE_CCTLD_ROOT_RE = /^google\.(?:[a-z]{2}|(?:com|co)\.[a-z]{2})$/
+
+function normalizeEcosystemRoot(root: string): string {
+  return GOOGLE_CCTLD_ROOT_RE.test(root) ? 'google.com' : root
+}
+
 function isSameSiteOrRelated(targetHostname: string, topHostname: string): boolean {
   if (!targetHostname || !topHostname) return true
-  const rootTarget = getRootDomain(targetHostname)
-  const rootTop = getRootDomain(topHostname)
+  const rootTarget = normalizeEcosystemRoot(getRootDomain(targetHostname))
+  const rootTop = normalizeEcosystemRoot(getRootDomain(topHostname))
   if (rootTarget === rootTop) return true
 
   for (const cluster of FIRST_PARTY_ECOSYSTEMS) {
@@ -149,6 +167,16 @@ const SIGN_IN_HOSTS = [
   'accounts.youtube.com',
   'myaccount.google.com',
   'gds.google.com',
+  'accounts.googleapis.com',
+  'oauth2.googleapis.com',
+  'apis.google.com',
+  'identitytoolkit.googleapis.com',
+  'securetoken.googleapis.com',
+  'jnn-pa.googleapis.com',
+  'waa-pa.googleapis.com',
+  'people-pa.googleapis.com',
+  'consent.google.com',
+  'consent.youtube.com',
   'login.microsoftonline.com',
   'login.microsoft.com',
   'login.live.com',
@@ -177,9 +205,11 @@ const SIGN_IN_HOSTS = [
   'b2clogin.com'
 ]
 
+const GOOGLE_ACCOUNTS_CCTLD_RE = /(?:^|\.)accounts\.google\.(?:[a-z]{2}|(?:com|co)\.[a-z]{2})$/
+
 export function isSignInHost(hostname: string): boolean {
   const h = hostname.toLowerCase()
-  return SIGN_IN_HOSTS.some((d) => h === d || h.endsWith(`.${d}`))
+  return GOOGLE_ACCOUNTS_CCTLD_RE.test(h) || SIGN_IN_HOSTS.some((d) => h === d || h.endsWith(`.${d}`))
 }
 
 export function isSignInPage(url: string): boolean {
@@ -746,7 +776,7 @@ export class PrivacyEngine {
 
       // D. Query parameter stripping — ONLY on top-level navigations.
       // Never redirect fetch/XHR subresources: that breaks CORS & POST payloads.
-      if (isMainFrame && this.prefs.stripTrackingParams && parsed.search) {
+      if (isMainFrame && !signInContext && this.prefs.stripTrackingParams && parsed.search) {
         let stripped = false
         for (const param of Array.from(parsed.searchParams.keys())) {
           if (TRACKING_QUERY_PARAMS.has(param.toLowerCase())) {
@@ -782,7 +812,7 @@ export class PrivacyEngine {
         if (!this.isPageWhitelisted(pageUrl)) {
           const signInContext = isSignInHost(parsed.hostname.toLowerCase()) || isSignInPage(pageUrl)
 
-          if (this.prefs.globalPrivacyControl) {
+          if (this.prefs.globalPrivacyControl && !signInContext) {
             requestHeaders['DNT'] = '1'
             requestHeaders['Sec-GPC'] = '1'
           }
@@ -801,14 +831,15 @@ export class PrivacyEngine {
                 delete requestHeaders['Referer']
                 delete requestHeaders['referer']
               } else {
+                delete requestHeaders['referer']
                 requestHeaders['Referer'] = refOrigin + '/'
               }
             }
           }
 
-          // Third-party cookie blocking on subresources only (never on frame navigations)
+          // Third-party cookie blocking on subresources only (never on frame navigations or sign-in pages)
           const isFrameNav = details.resourceType === 'mainFrame' || details.resourceType === 'subFrame'
-          if (this.prefs.blockThirdPartyCookies && !isFrameNav && pageUrl.startsWith('http')) {
+          if (this.prefs.blockThirdPartyCookies && !isFrameNav && !signInContext && pageUrl.startsWith('http')) {
             const hostname = parsed.hostname.toLowerCase()
             if (
               !hostMatchesSuffix(hostname, 'googlevideo.com') &&
@@ -857,7 +888,7 @@ export class PrivacyEngine {
 
       try {
         const pageUrl = getPageUrl(details)
-        if (pageUrl.startsWith('http') && !this.isPageWhitelisted(pageUrl)) {
+        if (pageUrl.startsWith('http') && !this.isPageWhitelisted(pageUrl) && !isSignInPage(pageUrl)) {
           const hostname = new URL(details.url).hostname.toLowerCase()
           if (
             !hostMatchesSuffix(hostname, 'googlevideo.com') &&

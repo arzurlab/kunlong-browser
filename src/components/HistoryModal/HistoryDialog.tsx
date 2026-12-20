@@ -28,6 +28,7 @@ import { useBrowserStore } from '@/store/useBrowserStore'
 import { useSpaces } from '@/hooks/useSpaces'
 import { useTabs } from '@/hooks/useTabs'
 import { modKey } from '@/lib/platform'
+import { isPrivateWindow } from '@/lib/privateWindow'
 import type { HistoryEntry, HistoryClearRange } from '@/types/api'
 
 interface HistoryDialogProps {
@@ -59,9 +60,9 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
   const [clearRange, setClearRange] = useState<HistoryClearRange>('today')
   const [clearing, setClearing] = useState(false)
 
-  // Load history records from IPC
+  // Load history records from IPC (never in private windows)
   const fetchHistory = useCallback(async () => {
-    if (!api.history?.getHistory) return
+    if (isPrivateWindow || !api.history?.getHistory) return
     setLoading(true)
     try {
       const res = await api.history.getHistory({
@@ -84,8 +85,9 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
     }
   }, [isOpen, fetchHistory])
 
-  // Listen for global 'open-history' event
+  // Listen for global 'open-history' event (disabled in private windows)
   useEffect(() => {
+    if (isPrivateWindow) return
     const handleOpenHistory = () => {
       setIsOpen(true)
     }
@@ -238,6 +240,8 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
     if (!spaceId) return null
     return spaces.find((s) => s.id === spaceId)
   }
+
+  if (isPrivateWindow) return null
 
   return (
     <>

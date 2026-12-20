@@ -206,6 +206,9 @@ jobs:
           name: kunlong-${{ matrix.platform }}
           path: |
             dist/*.exe
+            dist/*.nsis.7z
+            dist/nsis-web/*.exe
+            dist/nsis-web/*.nsis.7z
             dist/*.dmg
             dist/*.zip
             dist/*.AppImage
@@ -221,8 +224,12 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             dist/latest*.yml
+            dist/nsis-web/latest*.yml
             dist/*.blockmap
             dist/*.exe
+            dist/*.nsis.7z
+            dist/nsis-web/*.exe
+            dist/nsis-web/*.nsis.7z
             dist/*.dmg
             dist/*.zip
             dist/*.AppImage

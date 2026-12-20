@@ -153,11 +153,13 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
         }
       } catch {}
 
-      // 3. History
-      try {
-        const hist = (await api.history?.searchHistory(q, 8)) || []
-        for (const h of hist) push({ kind: 'history', title: h.title || h.url, url: h.url }, 5, 'history')
-      } catch {}
+      // 3. History (never queried in private windows or private tabs)
+      if (!isPrivateWindow && !activeTab?.isPrivate) {
+        try {
+          const hist = (await api.history?.searchHistory(q, 8)) || []
+          for (const h of hist) push({ kind: 'history', title: h.title || h.url, url: h.url }, 5, 'history')
+        } catch {}
+      }
 
       if (reqId === suggestReqRef.current) setSuggestions(out.slice(0, 8))
     }, 70)

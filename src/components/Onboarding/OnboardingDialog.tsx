@@ -120,9 +120,13 @@ export const OnboardingDialog: React.FC = () => {
         }}
       >
         <div className="px-6 pt-7 pb-5 text-center">
-          <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-            {step === 0 ? <img src={browserLogo} alt="" className="w-10 h-10 object-contain" /> : <Icon className="w-7 h-7" />}
-          </div>
+          {step === 0 ? (
+            <img src={browserLogo} alt="Kunlong" className="mx-auto mb-4 w-14 h-14 object-contain drop-shadow-md" draggable={false} />
+          ) : (
+            <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+              <Icon className="w-7 h-7" />
+            </div>
+          )}
           <DialogTitle className="text-lg font-bold text-foreground">{s.title}</DialogTitle>
           <DialogDescription asChild>
             <div className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{s.body}</div>
