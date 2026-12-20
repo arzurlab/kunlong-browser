@@ -11,7 +11,7 @@
   },
   "main": "./out/main/index.js",
   "desktopName": "kunlong.desktop",
-  "author": "The Capy Team - TCT <arzurlab@users.noreply.github.com>",
+  "author": "KrongDevs <arzurlab@users.noreply.github.com>",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=9.0.0"

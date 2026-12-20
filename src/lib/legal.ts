@@ -7,7 +7,7 @@
  */
 
 export const LEGAL_LAST_UPDATED = 'November 25, 2026'
-export const LEGAL_PUBLISHER = 'The Capy Team - TCT'
+export const LEGAL_PUBLISHER = 'KrongDevs'
 /** No support address until the project owns a domain. Issues are public: the texts say so. */
 export const LEGAL_CONTACT = 'github.com/arzurlab/kunlong-browser/issues'
 

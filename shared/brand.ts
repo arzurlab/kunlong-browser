@@ -20,7 +20,7 @@ export const BRAND = {
   description: 'Kunlong (v0.1.17) — A fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.',
   homepage: 'https://github.com/arzurlab/kunlong-browser',
   repository: 'https://github.com/arzurlab/kunlong-browser.git',
-  author: 'The Capy Team - TCT <arzurlab@users.noreply.github.com>',
+  author: 'KrongDevs <arzurlab@users.noreply.github.com>',
   defaultChannel: 'stable' as ReleaseChannel
 } as const
 

@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react'
+import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react'
 import {
   Globe,
   AlertCircle,
@@ -2009,6 +2009,14 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
         : effectiveActiveId
       : effectiveActiveId
 
+    // Keep webview DOM order independent of tab order: if React calls insertBefore on a
+    // <webview> node when tabs are reordered, Chromium/Electron detaches and reloads it.
+    // All panes are absolutely positioned, so DOM order has no visual effect.
+    const stableTabs = useMemo(
+      () => [...tabs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+      [tabs]
+    )
+
     return (
       <div
         ref={containerRef}
@@ -2034,7 +2042,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
             </button>
           </div>
         ) : (
-          tabs.map((tab) => {
+          stableTabs.map((tab) => {
             const isPrimary = tab.id === effectiveActiveId
             const isSecondary = isSplitActive && tab.id === splitTabId
             const extraIndex = isSplitActive ? validExtras.indexOf(tab.id) : -1

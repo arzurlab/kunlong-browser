@@ -213,7 +213,7 @@ The `dist:*` scripts in `package.json` can also build Windows ARM64, a universal
 
 ## License
 
-Copyright (C) 2026 The Capy Team - TCT
+Copyright (C) 2026 KrongDevs
 
 Kunlong is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 only, as published by the Free Software Foundation. It comes without any warranty. See [LICENSE](LICENSE).
 

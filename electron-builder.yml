@@ -74,7 +74,7 @@ fileAssociations:
 win:
   executableName: kunlong
   icon: build/icon.ico
-  legalTrademarks: The Capy Team - TCT
+  legalTrademarks: KrongDevs
   target:
     - target: nsis
       arch:
@@ -166,7 +166,7 @@ linux:
   executableName: kunlong
   # Links running windows to the menu entry (icon in the dock, also on Wayland)
   syncDesktopName: true
-  maintainer: The Capy Team - TCT <arzurlab@users.noreply.github.com>
+  maintainer: KrongDevs <arzurlab@users.noreply.github.com>
   category: Network;WebBrowser;
   # Every size the Linux icon theme knows: a single 1024px icon is not found by menus
   icon: build/icons
