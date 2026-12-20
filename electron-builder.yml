@@ -109,24 +109,17 @@ mac:
   # What Electron 45 itself needs
   minimumSystemVersion: 13.0.0
   # Ad-hoc signature: free, no Apple account. Without any signature macOS calls the app "damaged";
-  # with this one it asks for "Open Anyway" once. With an Apple Developer ID, remove this line, the
-  # disable-library-validation entitlement and the updater's macOS check, and turn notarize on.
+  # with this one it asks for "Open Anyway" once. With an Apple Developer ID (CSC_LINK / Keychain),
+  # pass -c.mac.identity="" (done automatically in CI when CSC_LINK is set) and Apple notarization
+  # runs automatically when APPLE_ID / APPLE_API_KEY env vars are provided.
   identity: "-"
   hardenedRuntime: true
   gatekeeperAssess: false
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   target:
-    - target: dmg
-      arch:
-        - arm64
-        - x64
-        - universal
-    - target: zip
-      arch:
-        - arm64
-        - x64
-        - universal
+    - dmg
+    - zip
   extendInfo:
     NSCameraUsageDescription: Kunlong needs access to your camera for video calls and web conferencing.
     NSMicrophoneUsageDescription: Kunlong needs access to your microphone for audio recording and voice calls.
@@ -145,7 +138,6 @@ mac:
           - http
           - https
           - kunlong
-  notarize: false
 
 dmg:
   artifactName: kunlong-${version}-${arch}.${ext}

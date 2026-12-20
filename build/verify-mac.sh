@@ -22,6 +22,7 @@ for dmg in dist/*.dmg; do
   case "$dmg" in
     *arm64.dmg) [ "$arch" = "arm64" ] ;;
     *x64.dmg) [ "$arch" = "x86_64" ] ;;
+    *universal.dmg) [[ "$arch" == *arm64* && "$arch" == *x86_64* ]] ;;
   esac
 
   if [ "$arch" = "x86_64" ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
@@ -50,6 +51,7 @@ for dmg in dist/*.dmg; do
   echo "starts: yes"
   kill "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
+  rm -rf "$work" "$mnt"
 done
 if [ "$found" -lt 2 ]; then
   echo "::error::Expected an Apple Silicon and an Intel .dmg, found $found"
