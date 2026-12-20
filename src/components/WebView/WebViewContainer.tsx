@@ -22,15 +22,22 @@ import { modKey } from '@/lib/platform'
 import { getThemeSyncScript, resolveIsDark } from '@/lib/theme'
 import { api } from '@/lib/ipc'
 import { isStartPageUrl, isPrivateStartUrl, openNewTab } from '@/lib/startPage'
-import { groupForNewTab } from '@/lib/tabGroups'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { StartPage } from '@/components/StartPage/StartPage'
 import { PrivateStartPage } from '@/components/StartPage/PrivateStartPage'
 import { ReaderModeOverlay } from '@/components/ReaderMode/ReaderModeOverlay'
+import { MiniPlayerOverlay } from '@/components/MiniPlayer/MiniPlayerOverlay'
 import { FindInPageBar } from '@/components/FindInPage/FindInPageBar'
 import { READABILITY_EXTRACTION_SCRIPT, PICTURE_IN_PICTURE_SCRIPT } from '@/lib/readability'
+import {
+  DETECT_PLAYING_VIDEO_SCRIPT,
+  ENTER_MINI_PLAYER_SCRIPT,
+  EXIT_MINI_PLAYER_SCRIPT
+} from '@/lib/miniPlayerScripts'
+import { useMiniPlayerStore } from '@/store/useMiniPlayerStore'
 import { getDomainZoom, setDomainZoom, getNextZoomIn, getNextZoomOut, extractDomain } from '@/lib/domainZoom'
-import { PROGRESS_SCRIPT, PROGRESS_MSG, PAGE_TEXT_SCRIPT, PAGE_BASE_SCRIPT, scrollToRatioScript } from '@/lib/pageScripts'
-import { saveReadingPosition, getReadingPosition } from '@/lib/readingProgress'
+import { PROGRESS_SCRIPT, PROGRESS_MSG, PAGE_TEXT_SCRIPT, PAGE_BASE_SCRIPT, IS_READING_PAGE_SCRIPT, scrollToRatioScript } from '@/lib/pageScripts'
+import { saveReadingPosition, getReadingPosition, isLikelyReadingUrl } from '@/lib/readingProgress'
 import { webviewRegistry } from '@/lib/webviewRegistry'
 import { useSmartStore, focusBlockFor } from '@/store/useSmartStore'
 import { useMeetingStore } from '@/store/useMeetingStore'
@@ -80,14 +87,17 @@ interface SingleWebViewProps {
   defaultZoom?: number
   spaceId: string
   paneStyle?: React.CSSProperties
-  splitRole?: 'primary' | 'secondary' | null
+  splitRole?: 'primary' | 'secondary' | 'extra' | null
+  isPaneFocused?: boolean
   onUpdateTab: (id: string, data: { url?: string; title?: string; favicon?: string | null }) => void
   onOpenNewTab: (url: string) => void
   onGuestClose: (tabId: string, wasBlank: boolean) => void
   registerWebviewRef: (tabId: string, el: any) => void
   unregisterWebviewRef: (tabId: string) => void
   onCloseSplit?: () => void
+  onRemoveExtraPane?: () => void
   onSwapSplit?: () => void
+  onReloadPane?: () => void
   onFocusPane?: () => void
 }
 
@@ -119,15 +129,20 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
   spaceId,
   paneStyle,
   splitRole,
+  isPaneFocused,
   onUpdateTab,
   onOpenNewTab,
   onGuestClose,
   registerWebviewRef,
   unregisterWebviewRef,
   onCloseSplit,
+  onRemoveExtraPane,
   onSwapSplit,
+  onReloadPane,
   onFocusPane
 }) => {
+  const onFocusPaneRef = useRef(onFocusPane)
+  onFocusPaneRef.current = onFocusPane
   const webviewRef = useRef<any>(null)
   /** A sleeping tab has no page view until it is opened again */
   const hasPageView = !tab.isSleeping || isActive
@@ -138,6 +153,12 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
   // Address of the link under the pointer
   const [hoverUrl, setHoverUrl] = useState('')
   const isFullscreen = useBrowserStore((s) => s.htmlFullscreenTabId === tab.id)
+  const isMiniPlayer = useMiniPlayerStore((s) => s.tabId === tab.id) && !isActive && !tab.isSleeping
+  const miniPlayerRect = useMiniPlayerStore((s) => (s.tabId === tab.id ? s.rect : null))
+  const wasActiveRef = useRef(isActive)
+  const wasMiniPlayerRef = useRef(isMiniPlayer)
+  const isActiveRef = useRef(isActive)
+  isActiveRef.current = isActive
   const [isLoading, setIsLoading] = useState(false)
   const t = useT()
   // The page's process ended unexpectedly
@@ -150,6 +171,8 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
   const [resumeAt, setResumeAt] = useState<number | null>(null)
   const resumeAtRef = useRef<number | null>(null)
   resumeAtRef.current = resumeAt
+  // True only when the loaded page is a real reading page (article, blog, docs, wiki)
+  const isReadingPageRef = useRef(false)
   const tabRef = useRef(tab)
   tabRef.current = tab
   const initialUrlRef = useRef(tab.url)
@@ -454,7 +477,24 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
             // Search pages you've read, Meeting mode link catcher, "Continue reading"
             indexPageText(el, currentUrl, currentTitle, favicon, spaceId)
             useMeetingStore.getState().captureLink(currentUrl, currentTitle, tab.id)
-            setResumeAt(getReadingPosition(currentUrl))
+            if (isLikelyReadingUrl(currentUrl)) {
+              el.executeJavaScript(IS_READING_PAGE_SCRIPT)
+                .then((isReading: unknown) => {
+                  if (currentNavUrlRef.current !== currentUrl) return
+                  const reading = Boolean(isReading)
+                  isReadingPageRef.current = reading
+                  setResumeAt(reading ? getReadingPosition(currentUrl) : null)
+                })
+                .catch(() => {
+                  if (currentNavUrlRef.current === currentUrl) {
+                    isReadingPageRef.current = false
+                    setResumeAt(null)
+                  }
+                })
+            } else {
+              isReadingPageRef.current = false
+              setResumeAt(null)
+            }
           }
         }
       } catch (e) {
@@ -518,6 +558,11 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         })
 
         applyDomainZoom(navUrl)
+        // Reset reading-page state on SPA route changes so a previous article never leaks onto a feed/app view
+        if (e?.type === 'did-navigate-in-page') {
+          isReadingPageRef.current = false
+          setResumeAt(null)
+        }
         // Full navigations are recorded in did-finish-load (with the real page title);
         // only record SPA in-page navigations here to avoid double IPC + double visit counts.
         if (e?.type === 'did-navigate-in-page' && !tab.isPrivate && api.history?.recordVisit) {
@@ -547,6 +592,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
       }
       setBlocked(null)
       setDanger(null)
+      isReadingPageRef.current = false
       setResumeAt(null)
       useSmartStore.getState().setProgress(tab.id, null)
     }
@@ -566,7 +612,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         if (ratio >= pending - 0.02) setResumeAt(null)
         return
       }
-      if (!tab.isPrivate && ratio >= 0.05) {
+      if (!tab.isPrivate && isReadingPageRef.current && ratio >= 0.05) {
         try {
           saveReadingPosition(el.getURL(), ratio)
         } catch {}
@@ -630,6 +676,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     }
 
     const handleWebviewFocus = () => {
+      onFocusPaneRef.current?.()
       window.dispatchEvent(new CustomEvent('tct:close-omnibox'))
     }
 
@@ -682,6 +729,9 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     el.addEventListener('close', handleGuestClose)
 
     return () => {
+      if (useMiniPlayerStore.getState().tabId === tab.id) {
+        useMiniPlayerStore.getState().closeMiniPlayer(tab.id)
+      }
       unregisterWebviewRef(tab.id)
       useSmartStore.getState().setProgress(tab.id, null)
       el.removeEventListener('did-start-navigation', handleStartNavigation)
@@ -833,21 +883,104 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
   useEffect(() => {
     if (!isActive) return
     const stop = () => {
+      const s = useBrowserStore.getState()
+      if (s.splitTabId) {
+        const focused = s.focusedSplitTabId ?? (s.splitActivePane === 'secondary' ? s.splitTabId : s.activeTabId)
+        if (focused && focused !== tab.id) return
+      }
       try {
         webviewRef.current?.stop()
       } catch {}
     }
     window.addEventListener('tct:webview-stop', stop)
     return () => window.removeEventListener('tct:webview-stop', stop)
-  }, [isActive])
+  }, [isActive, tab.id])
+
+  // Auto Mini-Player: when switching away from a tab playing a video or stream,
+  // pop it into the floating resizable mini-player; restore it cleanly on return.
+  useEffect(() => {
+    const wasActive = wasActiveRef.current
+    wasActiveRef.current = isActive
+    const miniStore = useMiniPlayerStore.getState()
+
+    if (isActive && !wasActive) {
+      miniStore.clearDismissed(tab.id)
+      if (miniStore.tabId === tab.id) {
+        miniStore.closeMiniPlayer(tab.id)
+      }
+      return
+    }
+
+    if (!isActive && wasActive && !tab.isSleeping) {
+      const browserStore = useBrowserStore.getState()
+      // Respect user preference: opt-in auto floating mini-player (disabled by default)
+      if (!browserStore.settings?.autoMiniPlayer) return
+      // Don't pop out if the tab is visible in another split pane or was dismissed
+      if (
+        browserStore.activeTabId === tab.id ||
+        browserStore.splitTabId === tab.id ||
+        browserStore.extraSplitTabIds.includes(tab.id)
+      ) return
+      if (miniStore.dismissedTabIds[tab.id]) return
+
+      const el = webviewRef.current
+      if (!el || typeof el.executeJavaScript !== 'function') return
+
+      try {
+        el.executeJavaScript(DETECT_PLAYING_VIDEO_SCRIPT)
+          .then((res: { hasPlayingVideo?: boolean; paused?: boolean; muted?: boolean; videoWidth?: number; videoHeight?: number } | null) => {
+            if (!res?.hasPlayingVideo) return
+            if (isActiveRef.current) return
+            const latestBrowser = useBrowserStore.getState()
+            if (
+              latestBrowser.activeTabId === tab.id ||
+              latestBrowser.splitTabId === tab.id ||
+              latestBrowser.extraSplitTabIds.includes(tab.id)
+            ) return
+            if (useMiniPlayerStore.getState().dismissedTabIds[tab.id]) return
+            useMiniPlayerStore.getState().openMiniPlayer(tab.id, {
+              paused: res.paused,
+              muted: res.muted,
+              videoWidth: res.videoWidth,
+              videoHeight: res.videoHeight
+            })
+          })
+          .catch(() => {})
+      } catch {}
+    }
+  }, [isActive, tab.id, tab.isSleeping])
+
+  // Inject / remove the video-isolation CSS inside the guest page when Mini-Player toggles
+  useEffect(() => {
+    const wasMiniPlayer = wasMiniPlayerRef.current
+    wasMiniPlayerRef.current = isMiniPlayer
+    const el = webviewRef.current
+    if (!el || typeof el.executeJavaScript !== 'function') return
+
+    if (isMiniPlayer) {
+      try {
+        el.executeJavaScript(ENTER_MINI_PLAYER_SCRIPT)
+          .then((res: { active?: boolean; paused?: boolean; muted?: boolean } | null) => {
+            if (res?.active) {
+              useMiniPlayerStore.getState().setMediaState({ isPaused: res.paused, isMuted: res.muted })
+            }
+          })
+          .catch(() => {})
+      } catch {}
+    } else if (wasMiniPlayer) {
+      try {
+        el.executeJavaScript(EXIT_MINI_PLAYER_SCRIPT, true).catch(() => {})
+      } catch {}
+    }
+  }, [isMiniPlayer])
 
   return (
     <div
       className="bg-background overflow-hidden flex flex-col"
       style={{
         display: 'flex',
-        visibility: isActive ? 'visible' : 'hidden',
-        opacity: isActive ? 1 : 0,
+        visibility: isActive || isMiniPlayer ? 'visible' : 'hidden',
+        opacity: isActive || isMiniPlayer ? 1 : 0,
         pointerEvents: isActive ? 'auto' : 'none',
         zIndex: isActive ? 10 : 0,
         position: 'absolute',
@@ -855,8 +988,29 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         // removes the full-screen sides, and that would also wipe a shorthand it does not set again
         // (the page then shrank to 300x150)
         ...(paneStyle ?? { top: 0, right: 0, bottom: 0, left: 0 }),
+        // Reset explicit size/radius when not in mini-player so exiting restores layout cleanly
+        width: paneStyle?.width ?? 'auto',
+        height: paneStyle?.height ?? 'auto',
+        borderRadius: '0px',
+        boxShadow: 'none',
         // Full-screen video: over the other split pane too
-        ...(isFullscreen ? { left: 0, right: 0, top: 0, bottom: 0, width: '100%', zIndex: 50, borderRight: 'none' } : {})
+        ...(isFullscreen ? { left: 0, right: 0, top: 0, bottom: 0, width: '100%', zIndex: 50, borderRight: 'none' } : {}),
+        // Floating Mini-Player: rounded, always-on-top, draggable & freely resizable
+        ...(isMiniPlayer && miniPlayerRect
+          ? {
+              position: 'fixed',
+              left: miniPlayerRect.x,
+              top: miniPlayerRect.y,
+              right: 'auto',
+              bottom: 'auto',
+              width: miniPlayerRect.width,
+              height: miniPlayerRect.height,
+              zIndex: 45,
+              borderRadius: '12px',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
+              backgroundColor: '#000'
+            }
+          : {})
       }}
       onMouseDown={() => {
         if (onFocusPane) onFocusPane()
@@ -864,19 +1018,41 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
       }}
     >
       {/* Split Pane Header Indicator */}
-      {splitRole && !isFullscreen && (
-        <div className="h-7 px-3 bg-muted/60 border-b border-border flex items-center justify-between text-xs shrink-0 select-none z-20">
-          <div className="flex items-center gap-2 truncate">
+      {splitRole && !isFullscreen && !isMiniPlayer && (
+        <div
+          className={`h-7 px-2.5 border-b flex items-center justify-between gap-2 text-xs shrink-0 select-none z-20 transition-colors ${
+            isPaneFocused
+              ? 'bg-primary/10 border-primary/40'
+              : 'bg-muted/60 border-border'
+          }`}
+        >
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            {isPaneFocused && (
+              <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" title="Focused pane" />
+            )}
             {tab.favicon ? (
               <img src={tab.favicon} alt="" className="w-3.5 h-3.5 rounded-xs shrink-0" />
             ) : (
               <Globe className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             )}
-            <span className="font-medium text-foreground truncate max-w-[200px]">
+            <span className={`truncate min-w-0 flex-1 ${isPaneFocused ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>
               {tab.title || tab.url || 'Tab'}
             </span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5 shrink-0">
+            {onReloadPane && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onFocusPane?.()
+                  onReloadPane()
+                }}
+                className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                title="Reload this pane"
+              >
+                <RefreshCw className="w-3 h-3" />
+              </button>
+            )}
             {splitRole === 'secondary' && onSwapSplit && (
               <button
                 onClick={(e) => {
@@ -889,7 +1065,18 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
                 <ArrowLeftRight className="w-3 h-3" />
               </button>
             )}
-            {onCloseSplit && (
+            {splitRole === 'extra' && onRemoveExtraPane ? (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRemoveExtraPane()
+                }}
+                className="p-1 rounded-md hover:bg-destructive/20 hover:text-destructive text-muted-foreground transition-colors"
+                title="Remove pane from split view"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            ) : onCloseSplit ? (
               <button
                 onClick={(e) => {
                   e.stopPropagation()
@@ -900,7 +1087,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
               >
                 <X className="w-3 h-3" />
               </button>
-            )}
+            ) : null}
           </div>
         </div>
       )}
@@ -1105,7 +1292,7 @@ interface WebViewContainerProps {
 }
 
 export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) => {
-  const { tabs, activeTab, activeTabId, updateTab, createTab, setActiveTab } = useTabs(spaceId)
+  const { tabs, activeTab, activeTabId, updateTab } = useTabs(spaceId)
   const { settings } = useSettings()
   // Isolated space = separate profile: its own cookies, logins and storage
   const spaceIsolated = useBrowserStore((s) => !!s.spaces.find((sp) => sp.id === spaceId)?.isolated)
@@ -1113,10 +1300,25 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
 
   // Split View Store Accessors
   const splitTabId = useBrowserStore((s) => s.splitTabId)
+  const extraSplitTabIds = useBrowserStore((s) => s.extraSplitTabIds)
+  const splitActivePane = useBrowserStore((s) => s.splitActivePane)
+  const focusedSplitTabId = useBrowserStore((s) => s.focusedSplitTabId)
   const splitRatio = useBrowserStore((s) => s.splitRatio)
   const setSplitRatio = useBrowserStore((s) => s.setSplitRatio)
   const setSplitTabId = useBrowserStore((s) => s.setSplitTabId)
+  const setFocusedSplitTabId = useBrowserStore((s) => s.setFocusedSplitTabId)
+  const toggleExtraSplitTab = useBrowserStore((s) => s.toggleExtraSplitTab)
   const closeSplitView = useBrowserStore((s) => s.closeSplitView)
+
+  const getFocusedTabId = useCallback((): string | null => {
+    const s = useBrowserStore.getState()
+    if (!s.splitTabId) return s.activeTabId
+    const f = s.focusedSplitTabId
+    if (f && (f === s.activeTabId || f === s.splitTabId || s.extraSplitTabIds.includes(f))) {
+      return f
+    }
+    return s.splitActivePane === 'secondary' ? s.splitTabId : s.activeTabId
+  }, [])
 
   const resolvedTheme = useThemeStore((s) => s.resolved)
   const isDark = resolvedTheme === 'dark'
@@ -1266,11 +1468,12 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
         toast.info(`Split with "${other.title || 'Tab'}"`)
       } else if (spaceIdToUse) {
         try {
-          const newTab = await createTab({
+          const newTab = await api.tabs.create({
             spaceId: spaceIdToUse,
             url: 'https://duckduckgo.com',
             title: 'New Tab'
           })
+          placeNewTab(spaceIdToUse, newTab, false)
           store.setSplitTabId(newTab.id)
           toast.success('Split View active with new tab')
         } catch (err) {
@@ -1350,10 +1553,19 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     webviewsRef.current.delete(tabId)
   }, [])
 
-  // Poll navigation state for active webview
+  const navTargetTabId =
+    splitTabId &&
+    focusedSplitTabId &&
+    (focusedSplitTabId === activeTabId || focusedSplitTabId === splitTabId || extraSplitTabIds.includes(focusedSplitTabId))
+      ? focusedSplitTabId
+      : splitTabId && splitActivePane === 'secondary'
+      ? splitTabId
+      : activeTabId
+
+  // Poll navigation state for focused webview (primary or clicked split pane)
   useEffect(() => {
-    const activeEl = activeTabId ? webviewsRef.current.get(activeTabId) : null
-    if (!activeEl) {
+    const focusedEl = navTargetTabId ? webviewsRef.current.get(navTargetTabId) : null
+    if (!focusedEl) {
       setCanGoBack(false)
       setCanGoForward(false)
       useBrowserStore.getState().setNavState(false, false)
@@ -1363,8 +1575,10 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     const prevNavRef = { canBack: false, canFwd: false }
     const updateNavState = () => {
       try {
-        const canBack = (typeof activeEl.canGoBack === 'function' ? activeEl.canGoBack() : false) || fromStartRef.current.has(activeTabId!)
-        const canFwd = typeof activeEl.canGoForward === 'function' ? activeEl.canGoForward() : false
+        const canBack =
+          (typeof focusedEl.canGoBack === 'function' ? focusedEl.canGoBack() : false) ||
+          fromStartRef.current.has(navTargetTabId!)
+        const canFwd = typeof focusedEl.canGoForward === 'function' ? focusedEl.canGoForward() : false
         if (canBack !== prevNavRef.canBack || canFwd !== prevNavRef.canFwd) {
           prevNavRef.canBack = canBack
           prevNavRef.canFwd = canFwd
@@ -1373,8 +1587,9 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
           useBrowserStore.getState().setNavState(canBack, canFwd)
         }
 
-        // Live URL synchronization (e.g. user submitted search, dynamic scroll hash, pushState, replaceState)
-        if (typeof activeEl.getURL === 'function') {
+        // Live URL synchronization for active primary tab
+        const activeEl = activeTabId ? webviewsRef.current.get(activeTabId) : null
+        if (activeEl && typeof activeEl.getURL === 'function') {
           const liveUrl = activeEl.getURL()
           const currentTab = activeTabRef.current
           if (liveUrl && liveUrl !== 'about:blank' && currentTab && liveUrl !== currentTab.url) {
@@ -1397,40 +1612,42 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     }
 
     updateNavState()
-    activeEl.addEventListener('did-navigate', updateNavState)
-    activeEl.addEventListener('did-navigate-in-page', updateNavState)
-    activeEl.addEventListener('did-stop-loading', updateNavState)
+    focusedEl.addEventListener('did-navigate', updateNavState)
+    focusedEl.addEventListener('did-navigate-in-page', updateNavState)
+    focusedEl.addEventListener('did-stop-loading', updateNavState)
 
     const interval = setInterval(updateNavState, 1000)
     return () => {
       clearInterval(interval)
       try {
-        activeEl.removeEventListener('did-navigate', updateNavState)
-        activeEl.removeEventListener('did-navigate-in-page', updateNavState)
-        activeEl.removeEventListener('did-stop-loading', updateNavState)
+        focusedEl.removeEventListener('did-navigate', updateNavState)
+        focusedEl.removeEventListener('did-navigate-in-page', updateNavState)
+        focusedEl.removeEventListener('did-stop-loading', updateNavState)
       } catch {}
     }
-  }, [activeTabId, updateTab, webviewMounts])
+  }, [activeTabId, navTargetTabId, updateTab, webviewMounts])
 
   const handleBack = useCallback(() => {
-    const el = activeTabId ? webviewsRef.current.get(activeTabId) : null
+    const targetId = getFocusedTabId() ?? activeTabId
+    const el = targetId ? webviewsRef.current.get(targetId) : null
     if (el && typeof el.goBack === 'function' && el.canGoBack()) {
       el.goBack()
       return
     }
-    const start = activeTabId ? fromStartRef.current.get(activeTabId) : undefined
-    if (activeTabId && start) {
+    const start = targetId ? fromStartRef.current.get(targetId) : undefined
+    if (targetId && start) {
       const title = start === PRIVATE_START_URL ? PRIVATE_START_TITLE : START_PAGE_TITLE
-      void updateTab(activeTabId, { url: start || START_PAGE_URL, title, favicon: null })
+      void updateTab(targetId, { url: start || START_PAGE_URL, title, favicon: null })
     }
-  }, [activeTabId, updateTab])
+  }, [activeTabId, getFocusedTabId, updateTab])
 
   const handleForward = useCallback(() => {
-    const el = activeTabId ? webviewsRef.current.get(activeTabId) : null
+    const targetId = getFocusedTabId() ?? activeTabId
+    const el = targetId ? webviewsRef.current.get(targetId) : null
     if (el && typeof el.goForward === 'function' && el.canGoForward()) {
       el.goForward()
     }
-  }, [activeTabId])
+  }, [activeTabId, getFocusedTabId])
 
   const reloadTab = useCallback((tabId: string | null | undefined, hard = false) => {
     if (!tabId) return
@@ -1454,8 +1671,14 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     }
   }, [])
 
-  const handleReload = useCallback((tabId?: string) => reloadTab(tabId ?? activeTabId), [activeTabId, reloadTab])
-  const handleHardReload = useCallback(() => reloadTab(activeTabId, true), [activeTabId, reloadTab])
+  const handleReload = useCallback(
+    (tabId?: string) => reloadTab(tabId ?? getFocusedTabId() ?? activeTabId),
+    [activeTabId, getFocusedTabId, reloadTab]
+  )
+  const handleHardReload = useCallback(
+    () => reloadTab(getFocusedTabId() ?? activeTabId, true),
+    [activeTabId, getFocusedTabId, reloadTab]
+  )
 
   const handlePrint = useCallback(() => {
     const el = activeTabId ? webviewsRef.current.get(activeTabId) : null
@@ -1736,22 +1959,19 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       try {
         const store = useBrowserStore.getState()
         const currentActive = store.activeTabId ? store.tabsBySpace[targetSpace]?.find((t) => t.id === store.activeTabId) : null
-        const insertOrder = currentActive ? currentActive.order + 1 : undefined
 
-        const newTab = await createTab({
+        const newTab = await api.tabs.create({
           spaceId: targetSpace,
           url,
           title: 'Loading...',
-          order: insertOrder,
-          isPrivate: !!currentActive?.isPrivate,
-          groupId: groupForNewTab(currentActive, store.groupsBySpace[targetSpace] || [])
+          isPrivate: !!currentActive?.isPrivate
         })
-        setActiveTab(newTab.id)
+        placeNewTab(targetSpace, newTab, true)
       } catch (err) {
         console.error('Failed to create tab from webview:', err)
       }
     }
-  }, [spaceId, createTab, setActiveTab])
+  }, [spaceId])
 
     const isSplitActive = Boolean(
       splitTabId &&
@@ -1770,6 +1990,24 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     const handleFocusSecondary = useCallback(() => {
       useBrowserStore.getState().setSplitActivePane('secondary')
     }, [])
+
+    const effectiveActiveId = activeTabId || activeTab?.id || tabs[0]?.id
+    const validExtras = isSplitActive
+      ? extraSplitTabIds
+          .filter((eid) => eid !== effectiveActiveId && eid !== splitTabId && tabs.some((t) => t.id === eid))
+          .slice(0, 2)
+      : []
+    const totalPanes = isSplitActive ? 2 + validExtras.length : 1
+    const effectiveFocusedId = isSplitActive
+      ? focusedSplitTabId &&
+        (focusedSplitTabId === effectiveActiveId ||
+          focusedSplitTabId === splitTabId ||
+          validExtras.includes(focusedSplitTabId))
+        ? focusedSplitTabId
+        : splitActivePane === 'secondary'
+        ? splitTabId
+        : effectiveActiveId
+      : effectiveActiveId
 
     return (
       <div
@@ -1797,15 +2035,17 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
           </div>
         ) : (
           tabs.map((tab) => {
-            const effectiveActiveId = activeTabId || activeTab?.id || tabs[0]?.id
             const isPrimary = tab.id === effectiveActiveId
             const isSecondary = isSplitActive && tab.id === splitTabId
-            const isPaneActive = isPrimary || isSecondary
+            const extraIndex = isSplitActive ? validExtras.indexOf(tab.id) : -1
+            const isExtra = extraIndex !== -1
+            const isPaneActive = isPrimary || isSecondary || isExtra
+            const isPaneFocused = isSplitActive && effectiveFocusedId === tab.id
 
             let paneStyle: React.CSSProperties | undefined
-            let splitRole: 'primary' | 'secondary' | null = null
+            let splitRole: 'primary' | 'secondary' | 'extra' | null = null
 
-            if (isSplitActive) {
+            if (isSplitActive && totalPanes === 2) {
               if (isPrimary) {
                 splitRole = 'primary'
                 paneStyle = {
@@ -1824,7 +2064,43 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
                   width: 'calc((1 - var(--split-ratio, 0.5)) * 100% - 3px)'
                 }
               }
+            } else if (isSplitActive && totalPanes === 3) {
+              // 3-column layout with exact thirds
+              const idx = isPrimary ? 0 : isSecondary ? 1 : extraIndex === 0 ? 2 : -1
+              if (idx >= 0) {
+                splitRole = isPrimary ? 'primary' : isSecondary ? 'secondary' : 'extra'
+                paneStyle = {
+                  left: idx === 0 ? 0 : `calc(${idx} * 100% / 3)`,
+                  top: 0,
+                  bottom: 0,
+                  width: 'calc(100% / 3)',
+                  borderRight: idx < 2 ? '1px solid var(--border)' : undefined
+                }
+              }
+            } else if (isSplitActive && totalPanes === 4) {
+              // 2x2 quad grid
+              const idx = isPrimary ? 0 : isSecondary ? 1 : extraIndex === 0 ? 2 : extraIndex === 1 ? 3 : -1
+              if (idx >= 0) {
+                const col = idx % 2
+                const row = Math.floor(idx / 2)
+                splitRole = isPrimary ? 'primary' : isSecondary ? 'secondary' : 'extra'
+                paneStyle = {
+                  left: col === 0 ? 0 : '50%',
+                  top: row === 0 ? 0 : '50%',
+                  width: '50%',
+                  height: '50%',
+                  borderRight: col === 0 ? '1px solid var(--border)' : undefined,
+                  borderBottom: row === 0 ? '1px solid var(--border)' : undefined
+                }
+              }
             }
+
+            const focusThisPane =
+              splitRole === 'extra'
+                ? () => setFocusedSplitTabId(tab.id)
+                : splitRole === 'secondary'
+                ? handleFocusSecondary
+                : handleFocusPrimary
 
             // Start page is rendered by the UI itself, never inside a webview
             if (isPrivateStartUrl(tab.url)) {
@@ -1834,7 +2110,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
                   tab={tab}
                   isActive={isPaneActive}
                   paneStyle={paneStyle}
-                  onFocusPane={splitRole === 'secondary' ? handleFocusSecondary : handleFocusPrimary}
+                  onFocusPane={focusThisPane}
                 />
               )
             }
@@ -1845,7 +2121,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
                   tab={tab}
                   isActive={isPaneActive}
                   paneStyle={paneStyle}
-                  onFocusPane={splitRole === 'secondary' ? handleFocusSecondary : handleFocusPrimary}
+                  onFocusPane={focusThisPane}
                 />
               )
             }
@@ -1867,21 +2143,24 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
                 spaceId={spaceId || tab.spaceId}
                 paneStyle={paneStyle}
                 splitRole={splitRole}
+                isPaneFocused={isPaneFocused}
                 onUpdateTab={updateTab}
                 onOpenNewTab={handleNewTabFromUrl}
                 onGuestClose={handleGuestClose}
                 registerWebviewRef={registerWebviewRef}
                 unregisterWebviewRef={unregisterWebviewRef}
                 onCloseSplit={closeSplitView}
+                onRemoveExtraPane={isExtra ? () => toggleExtraSplitTab(tab.id) : undefined}
                 onSwapSplit={handleSwapSplit}
-                onFocusPane={splitRole === 'secondary' ? handleFocusSecondary : handleFocusPrimary}
+                onReloadPane={() => reloadTab(tab.id)}
+                onFocusPane={focusThisPane}
               />
             )
           })
         )}
 
-        {/* Resizable Draggable Splitter Bar */}
-        {isSplitActive && (
+        {/* Resizable Draggable Splitter Bar (2-pane mode) */}
+        {isSplitActive && validExtras.length === 0 && (
           <div
             onMouseDown={handleSplitterMouseDown}
             onDoubleClick={() => {
@@ -1954,6 +2233,9 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
 
         {/* Reader Mode Full-Surface Distraction-Free Overlay */}
         <ReaderModeOverlay />
+
+        {/* Floating Resizable Video Mini-Player Overlay */}
+        <MiniPlayerOverlay />
       </div>
     )
 }

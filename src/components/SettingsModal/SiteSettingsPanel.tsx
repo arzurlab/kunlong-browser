@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, Trash2, ShieldOff, ZoomIn, RotateCcw, Globe } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/ipc'
+import { Select } from '@/components/ui/select'
 import { PERMISSION_META } from '@/components/Permissions/PermissionPrompt'
 import type { SitePermission, SiteSettingsList } from '@/types/api'
 
@@ -197,25 +198,33 @@ export const SiteSettingsPanel: React.FC = () => {
                       const Icon = PERMISSION_META[p].icon
                       const value = row.permissions[p] || 'ask'
                       return (
-                        <label key={p} className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-background border border-border text-[11.5px]">
+                        <div key={p} className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-background border border-border text-[11.5px]">
                           <span className="flex items-center gap-1.5 text-foreground">
                             <Icon className="w-3.5 h-3.5 text-muted-foreground" /> {SHORT_LABEL[p]}
                           </span>
-                          <select
+                          <Select
+                            aria-label={`${SHORT_LABEL[p]} permission for ${row.host}`}
+                            size="xs"
                             value={value}
-                            onChange={(e) => {
-                              const v = e.target.value
+                            onValueChange={(v) => {
                               void setPermission(row.origin, p, v === 'ask' ? null : (v as 'allow' | 'block'))
                             }}
-                            className={`bg-transparent text-[11px] font-medium outline-none cursor-pointer ${
-                              value === 'allow' ? 'text-emerald-600 dark:text-emerald-400' : value === 'block' ? 'text-destructive' : 'text-muted-foreground'
-                            }`}
-                          >
-                            <option value="allow">Allow</option>
-                            <option value="block">Block</option>
-                            <option value="ask">Ask</option>
-                          </select>
-                        </label>
+                            className="border-transparent bg-transparent shadow-none hover:bg-muted/70 hover:border-transparent"
+                            valueClassName={
+                              value === 'allow'
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : value === 'block'
+                                  ? 'text-destructive'
+                                  : 'text-muted-foreground'
+                            }
+                            contentClassName="min-w-[7.5rem]"
+                            options={[
+                              { value: 'allow', label: 'Allow', dotClassName: 'bg-emerald-500' },
+                              { value: 'block', label: 'Block', dotClassName: 'bg-destructive' },
+                              { value: 'ask', label: 'Ask', dotClassName: 'bg-muted-foreground/60' }
+                            ]}
+                          />
+                        </div>
                       )
                     })}
                   </div>

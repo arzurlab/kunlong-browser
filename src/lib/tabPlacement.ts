@@ -8,9 +8,9 @@ export function newTabsOnTop(): boolean {
 }
 
 /**
- * Put a freshly created tab (New Tab, Ctrl+T, links from other apps…) where the user wants it:
- * first after the pinned tabs when "Add new tabs to the top" is on, otherwise at the end (last)
- * of the tab list. Links opened from a page keep opening next to their opener (they don't use this).
+ * Put a freshly created tab (New Tab, Ctrl+T, clicked links, dropped links…) where the user wants it:
+ * first after the pinned tabs when "Add new tabs to the top" is on, otherwise at the bottom (end)
+ * of the tab list.
  */
 export function placeNewTab(spaceId: string, tab: Tab, makeActive = true): void {
   const store = useBrowserStore.getState()
@@ -30,5 +30,7 @@ export function placeNewTab(spaceId: string, tab: Tab, makeActive = true): void 
     activeTabId: makeActive ? tab.id : s.activeTabId
   }))
   // Keep the order after a restart
-  void api.tabs.reorder(spaceId, next.map((t) => t.id)).catch(() => {})
+  try {
+    void api.tabs?.reorder?.(spaceId, next.map((t) => t.id))?.catch?.(() => {})
+  } catch {}
 }

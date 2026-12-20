@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Download, FileCode2, Loader2, Lock, RefreshCw, FolderSync, KeyRound, Upload, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
+import { Select } from '@/components/ui/select'
 import { api } from '@/lib/ipc'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import type { ArcImportInfo, ImportSource, SyncConfig } from '@/types/api'
@@ -112,13 +113,18 @@ export const BrowserImportPanel: React.FC = () => {
         <p className="text-[11px] text-muted-foreground">No Arc, Chrome, Edge, Brave, Vivaldi, Opera or Firefox profile found.</p>
       ) : (
         <>
-          <select value={selected} onChange={(e) => setSelected(e.target.value)} className={`${inputCls} w-full cursor-pointer`}>
-            {sources.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.browser} · {s.profileName}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label="Browser profile to import from"
+            size="sm"
+            align="start"
+            value={selected}
+            onValueChange={setSelected}
+            className="w-full"
+            options={sources.map((s) => ({
+              value: s.id,
+              label: `${s.browser} · ${s.profileName}`
+            }))}
+          />
           <div className="flex items-center gap-4 text-xs">
             <label className="flex items-center gap-2 text-foreground">
               <Switch checked={withBookmarks} onCheckedChange={setWithBookmarks} disabled={!source?.hasBookmarks} /> Bookmarks

@@ -30,7 +30,7 @@ export interface SmoothScrollProps {
 
 /**
  * High-performance smooth scrolling provider powered by Lenis.
- * Adapted for TCT Orbit (Electron + React 18 + Vite).
+ * Adapted for Kunlong (Electron + React 18 + Vite).
  * Automatically pauses on reduced-motion preference and prevents
  * interference with form controls and webview browse panes.
  */

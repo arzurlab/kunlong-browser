@@ -1,26 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { TitleBar } from '@/components/TitleBar/TitleBar'
 import { Sidebar } from '@/components/Sidebar/Sidebar'
 import { WebViewContainer } from '@/components/WebView/WebViewContainer'
 import { CommandBar } from '@/components/CommandBar/CommandBar'
-import { HistoryDialog } from '@/components/HistoryModal/HistoryDialog'
-import { DownloadsDialog } from '@/components/DownloadsModal/DownloadsDialog'
-import { BookmarksDialog } from '@/components/Bookmarks/BookmarksDialog'
 import { NotesDrawer } from '@/components/Notes/NotesDrawer'
 import { DockedDevToolsPane } from '@/components/DevTools/DockedDevToolsPane'
 import { BrowserContextMenu, QrCodeModal } from '@/components/ContextMenu/BrowserContextMenu'
 import { ZenControls } from '@/components/ZenMode/ZenControls'
-import { TaskManagerDialog } from '@/components/TaskManager/TaskManagerDialog'
-import { PomodoroDialog } from '@/components/TitleBar/PomodoroDialog'
 import { SmoothScroll } from '@/components/SmoothScroll'
 import { PermissionPrompt } from '@/components/Permissions/PermissionPrompt'
-import { TabSearchDialog } from '@/components/TabSearch/TabSearchDialog'
-import { ShortcutHelpDialog } from '@/components/ShortcutHelp/ShortcutHelpDialog'
-import { OnboardingDialog } from '@/components/Onboarding/OnboardingDialog'
-import { PrivacyReportDialog } from '@/components/PrivacyReport/PrivacyReportDialog'
-import { SpaceTemplatesDialog } from '@/components/SpaceTemplates/SpaceTemplatesDialog'
 import { AppNotices } from '@/components/AppNotices/AppNotices'
-import { LegalDialog } from '@/components/Legal/LegalDialog'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
 import { useSpaces } from '@/hooks/useSpaces'
@@ -30,14 +19,8 @@ import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
 import { api } from '@/lib/ipc'
 import { openNewTab } from '@/lib/startPage'
-import { groupForNewTab } from '@/lib/tabGroups'
-import { MeetingDialog } from '@/components/Meeting/MeetingDialog'
 import { SmartRuntime } from '@/components/Smart/SmartRuntime'
-import { SmartToolsDialog } from '@/components/Smart/SmartToolsDialog'
-import { ExtensionsDialog } from '@/components/Extensions/ExtensionsDialog'
-import { AboutDialog } from '@/components/Help/AboutDialog'
 import { PasswordSavePrompt } from '@/components/Passwords/PasswordSavePrompt'
-import { PasswordsDialog } from '@/components/Passwords/PasswordsDialog'
 import { useDevtoolsOverlayGuard } from '@/hooks/useDevtoolsOverlayGuard'
 import { useDismissOverlaysOnBlur } from '@/hooks/useDismissOverlaysOnBlur'
 import { placeNewTab } from '@/lib/tabPlacement'
@@ -54,13 +37,31 @@ import { spaceForLink, switchToSpace } from '@/lib/routes'
 import { EssentialsRuntime } from '@/components/Essentials/EssentialsRuntime'
 import { ScreenSharePicker } from '@/components/Essentials/ScreenSharePicker'
 import { HttpAuthDialog } from '@/components/Essentials/HttpAuthDialog'
-import { CaptureDialog } from '@/components/Essentials/CaptureDialog'
-import { BoostsDialog } from '@/components/Essentials/BoostsDialog'
-import { HighlightsDialog } from '@/components/Essentials/HighlightsDialog'
-import { AskPagePanel } from '@/components/Essentials/AskPagePanel'
-import { AddressesDialog } from '@/components/Essentials/AddressesDialog'
 import { PagePromptDialog } from '@/components/Essentials/PagePromptDialog'
 import { webContentsIdOf } from '@/lib/tabLifecycle'
+
+// Lazy-loaded heavy dialogs & panels (cuts initial renderer bundle for faster cold start)
+const HistoryDialog = lazy(() => import('@/components/HistoryModal/HistoryDialog').then((m) => ({ default: m.HistoryDialog })))
+const DownloadsDialog = lazy(() => import('@/components/DownloadsModal/DownloadsDialog').then((m) => ({ default: m.DownloadsDialog })))
+const BookmarksDialog = lazy(() => import('@/components/Bookmarks/BookmarksDialog').then((m) => ({ default: m.BookmarksDialog })))
+const TaskManagerDialog = lazy(() => import('@/components/TaskManager/TaskManagerDialog').then((m) => ({ default: m.TaskManagerDialog })))
+const PomodoroDialog = lazy(() => import('@/components/TitleBar/PomodoroDialog').then((m) => ({ default: m.PomodoroDialog })))
+const MeetingDialog = lazy(() => import('@/components/Meeting/MeetingDialog').then((m) => ({ default: m.MeetingDialog })))
+const SmartToolsDialog = lazy(() => import('@/components/Smart/SmartToolsDialog').then((m) => ({ default: m.SmartToolsDialog })))
+const ExtensionsDialog = lazy(() => import('@/components/Extensions/ExtensionsDialog').then((m) => ({ default: m.ExtensionsDialog })))
+const AboutDialog = lazy(() => import('@/components/Help/AboutDialog').then((m) => ({ default: m.AboutDialog })))
+const PasswordsDialog = lazy(() => import('@/components/Passwords/PasswordsDialog').then((m) => ({ default: m.PasswordsDialog })))
+const TabSearchDialog = lazy(() => import('@/components/TabSearch/TabSearchDialog').then((m) => ({ default: m.TabSearchDialog })))
+const ShortcutHelpDialog = lazy(() => import('@/components/ShortcutHelp/ShortcutHelpDialog').then((m) => ({ default: m.ShortcutHelpDialog })))
+const OnboardingDialog = lazy(() => import('@/components/Onboarding/OnboardingDialog').then((m) => ({ default: m.OnboardingDialog })))
+const PrivacyReportDialog = lazy(() => import('@/components/PrivacyReport/PrivacyReportDialog').then((m) => ({ default: m.PrivacyReportDialog })))
+const SpaceTemplatesDialog = lazy(() => import('@/components/SpaceTemplates/SpaceTemplatesDialog').then((m) => ({ default: m.SpaceTemplatesDialog })))
+const LegalDialog = lazy(() => import('@/components/Legal/LegalDialog').then((m) => ({ default: m.LegalDialog })))
+const CaptureDialog = lazy(() => import('@/components/Essentials/CaptureDialog').then((m) => ({ default: m.CaptureDialog })))
+const BoostsDialog = lazy(() => import('@/components/Essentials/BoostsDialog').then((m) => ({ default: m.BoostsDialog })))
+const HighlightsDialog = lazy(() => import('@/components/Essentials/HighlightsDialog').then((m) => ({ default: m.HighlightsDialog })))
+const AskPagePanel = lazy(() => import('@/components/Essentials/AskPagePanel').then((m) => ({ default: m.AskPagePanel })))
+const AddressesDialog = lazy(() => import('@/components/Essentials/AddressesDialog').then((m) => ({ default: m.AddressesDialog })))
 
 /** Active tab of a space (falls back to its first tab, like useTabs) */
 function activeTabOf(s: ReturnType<typeof useBrowserStore.getState>, spaceId: string | null) {
@@ -146,24 +147,18 @@ export const App: React.FC = () => {
         if (routed !== targetSpace) {
           const tab = await api.tabs.create({ spaceId: routed, url, title: 'Loading...' })
           if (isActive) switchToSpace(routed)
-          useBrowserStore.getState().insertTabNextTo(routed, tab, null, isActive)
+          placeNewTab(routed, tab, isActive)
           return
         }
-
-        const currentActive = store.activeTabId ? store.tabsBySpace[targetSpace]?.find((t) => t.id === store.activeTabId) : null
-        const insertOrder = currentActive ? currentActive.order + 1 : undefined
 
         const newTab = await api.tabs.create({
           spaceId: targetSpace,
           url,
           title: 'Loading...',
-          order: insertOrder,
-          isPrivate,
-          // "Open links in this group": the new tab joins the opener's group
-          groupId: groupForNewTab(currentActive, store.groupsBySpace[targetSpace] || [])
+          isPrivate
         })
 
-        store.insertTabNextTo(targetSpace, newTab, store.activeTabId, isActive)
+        placeNewTab(targetSpace, newTab, isActive)
       } catch (err) {
         console.error('[App] Failed to open external URL:', err)
       }
@@ -210,7 +205,7 @@ export const App: React.FC = () => {
     }
   }, [])
 
-  // Links the OS asked us to open at launch (Orbit as default browser): open once spaces are loaded
+  // Links the OS asked us to open at launch (Kunlong as default browser): open once spaces are loaded
   const spacesLoaded = spaces.length > 0
   useEffect(() => {
     // Launch links belong to the main window, never the private one
@@ -637,54 +632,48 @@ export const App: React.FC = () => {
           <WebViewContainer spaceId={activeSpaceId} />
           <DockedDevToolsPane />
           <NotesDrawer />
-          <AskPagePanel />
+          <Suspense fallback={null}>
+            <AskPagePanel />
+          </Suspense>
         </div>
 
         {/* Zen Mode Ambient Soundscapes & Exit Controls */}
         <ZenControls />
 
         {/* Kunlong Task Manager & RAM Monitor Dialog (Shift+Esc) */}
-        <TaskManagerDialog />
+        <Suspense fallback={null}>
+          <TaskManagerDialog />
+          <PomodoroDialog />
+          <MeetingDialog />
+          <SmartToolsDialog />
+          <ExtensionsDialog />
+          <AboutDialog />
+          <PasswordsDialog />
+          <CaptureDialog />
+          <BoostsDialog />
+          <HighlightsDialog />
+          <AddressesDialog />
+          <HistoryDialog />
+          <DownloadsDialog />
+          <BookmarksDialog />
+          <TabSearchDialog />
+          <ShortcutHelpDialog />
+          <OnboardingDialog />
+          <PrivacyReportDialog />
+          <SpaceTemplatesDialog />
+          <LegalDialog />
+        </Suspense>
 
-        {/* Focus Sprint Pomodoro Dialog */}
-        <PomodoroDialog />
-
-        {/* Meeting mode: meeting + notes side by side with a countdown */}
-        <MeetingDialog />
-
-        {/* Snoozed tabs, page watchers, focus rules per space, page search */}
+        {/* Runtime glue & lightweight prompts */}
         <SmartRuntime />
-        <SmartToolsDialog />
-
-        {/* Tools > Extensions, Help > About */}
-        <ExtensionsDialog />
-        <AboutDialog />
-
-        {/* Password manager: save prompt + manager */}
         <PasswordSavePrompt />
-        <PasswordsDialog />
-
-        {/* Routes, updates, window moves; screen sharing, sign-in, capture, boosts, highlights */}
         <EssentialsRuntime />
         <ScreenSharePicker />
         <HttpAuthDialog />
-        <CaptureDialog />
-        <BoostsDialog />
-        <HighlightsDialog />
-        <AddressesDialog />
         <PagePromptDialog />
 
         {/* Kunlong spotlight CommandBar overlay */}
         <CommandBar />
-
-        {/* Full Browsing History Timeline Modal (Ctrl+H) */}
-        <HistoryDialog />
-
-        {/* Downloads Manager Dashboard (Ctrl+J) */}
-        <DownloadsDialog />
-
-        {/* Bookmarks & Reading List Dashboard */}
-        <BookmarksDialog />
 
         {/* Edge-Style Right-Click Context Menu */}
         <BrowserContextMenu />
@@ -694,18 +683,6 @@ export const App: React.FC = () => {
 
         {/* Site permission prompts (camera, mic, location, notifications ...) */}
         <PermissionPrompt />
-
-        {/* Tab search (Ctrl+Shift+A), shortcut cheat sheet (Ctrl+/), first-run tour */}
-        <TabSearchDialog />
-        <ShortcutHelpDialog />
-        <OnboardingDialog />
-
-        {/* Privacy report & space templates */}
-        <PrivacyReportDialog />
-        <SpaceTemplatesDialog />
-
-        {/* Terms of Use & Privacy Policy viewer */}
-        <LegalDialog />
 
         {/* Session restore, HTTPS fallback & focus-block notices */}
         <AppNotices />

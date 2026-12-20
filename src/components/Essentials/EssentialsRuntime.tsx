@@ -8,6 +8,9 @@ import { resolveLanguage } from '@/lib/i18n'
 import { translatePageUrl } from '@/lib/translatePage'
 import { placeNewTab } from '@/lib/tabPlacement'
 import { useBrowserStore } from '@/store/useBrowserStore'
+import { ReadAloudBar } from '@/components/ReaderMode/ReadAloudBar'
+import { PeekOverlay } from './PeekOverlay'
+import { TranslateBar } from './TranslateBar'
 
 /** Open an address in a new tab next to the current one */
 export async function openInNewTab(url: string, title = 'Loading...'): Promise<void> {
@@ -84,11 +87,7 @@ export const EssentialsRuntime: React.FC = () => {
     })
   }, [])
 
-  useEffect(() => {
-    const onTranslate = () => translateActivePage()
-    window.addEventListener('tct:translate-page', onTranslate)
-    return () => window.removeEventListener('tct:translate-page', onTranslate)
-  }, [])
+  // Translate bar listens directly to `tct:translate-page` so pages never jump away unexpectedly.
 
   // A page tried to open a window on its own (one notice per site at a time)
   useEffect(() => {
@@ -106,5 +105,11 @@ export const EssentialsRuntime: React.FC = () => {
     if (isExtraWindow) document.documentElement.classList.add('extra-window')
   }, [])
 
-  return null
+  return (
+    <>
+      <ReadAloudBar />
+      <PeekOverlay />
+      <TranslateBar />
+    </>
+  )
 }

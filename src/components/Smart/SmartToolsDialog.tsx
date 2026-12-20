@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/ipc'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { reopenSnoozed } from '@/lib/snooze'
 import { watchActivePage, WATCH_INTERVALS } from '@/lib/watchPage'
 import { diffLines, toChunks } from '@/lib/textDiff'
@@ -89,7 +90,11 @@ const SnoozedPanel: React.FC = () => {
   const load = useCallback(() => {
     api.smart.snoozeList().then(setItems).catch(() => setItems([]))
   }, [])
-  useEffect(load, [load])
+  useEffect(() => {
+    load()
+    window.addEventListener('tct:snooze-changed', load)
+    return () => window.removeEventListener('tct:snooze-changed', load)
+  }, [load])
 
   if (!items) return <Loading />
   if (items.length === 0) {
@@ -126,6 +131,7 @@ const SnoozedPanel: React.FC = () => {
               onClick={async () => {
                 await api.smart.snoozeRemove(item.id)
                 await reopenSnoozed([item], false)
+                window.dispatchEvent(new CustomEvent('tct:snooze-changed'))
                 load()
               }}
             >
@@ -136,6 +142,7 @@ const SnoozedPanel: React.FC = () => {
               title="Delete"
               onClick={async () => {
                 await api.smart.snoozeRemove(item.id)
+                window.dispatchEvent(new CustomEvent('tct:snooze-changed'))
                 load()
               }}
             >
@@ -157,7 +164,11 @@ const WatchingPanel: React.FC = () => {
   const load = useCallback(() => {
     api.smart.watchList().then(setItems).catch(() => setItems([]))
   }, [])
-  useEffect(load, [load])
+  useEffect(() => {
+    load()
+    window.addEventListener('tct:snooze-changed', load)
+    return () => window.removeEventListener('tct:snooze-changed', load)
+  }, [load])
   useEffect(() => {
     window.addEventListener('tct:watch-updated', load)
     return () => window.removeEventListener('tct:watch-updated', load)
@@ -506,7 +517,7 @@ const PageHitRow: React.FC<{ hit: PageSearchHit; query: string }> = ({ hit, quer
       const spaceId = store.activeSpaceId || store.spaces[0]?.id
       if (!spaceId) return
       const tab = await api.tabs.create({ spaceId, url: hit.url, title: hit.title })
-      store.insertTabNextTo(spaceId, tab, store.activeTabId, true)
+      placeNewTab(spaceId, tab, true)
     }}
     className="w-full text-left flex items-start gap-3 p-2.5 rounded-xl border border-border bg-muted/20 hover:bg-muted/50 transition-colors cursor-pointer"
   >

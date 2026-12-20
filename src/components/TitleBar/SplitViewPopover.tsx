@@ -17,6 +17,7 @@ import {
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { modKey } from '@/lib/platform'
 import { api } from '@/lib/ipc'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { useSavedSplits } from '@/hooks/useSavedSplits'
 import { openSavedSplit, removeSavedSplit, saveCurrentSplit, getCurrentSplitTabs, defaultSplitName } from '@/lib/savedSplits'
 
@@ -26,6 +27,9 @@ export const SplitViewPopover: React.FC = () => {
   const activeTabId = useBrowserStore((s) => s.activeTabId)
   const spaceTabs = useBrowserStore((s) => (s.activeSpaceId ? s.tabsBySpace[s.activeSpaceId] : undefined))
   const splitTabId = useBrowserStore((s) => s.splitTabId)
+  const extraSplitTabIds = useBrowserStore((s) => s.extraSplitTabIds)
+  const toggleExtraSplitTab = useBrowserStore((s) => s.toggleExtraSplitTab)
+  const clearExtraSplitTabs = useBrowserStore((s) => s.clearExtraSplitTabs)
   const splitRatio = useBrowserStore((s) => s.splitRatio)
   const setSplitTabId = useBrowserStore((s) => s.setSplitTabId)
   const setSplitRatio = useBrowserStore((s) => s.setSplitRatio)
@@ -39,6 +43,20 @@ export const SplitViewPopover: React.FC = () => {
   const currentTabs = useMemo(() => spaceTabs ?? [], [spaceTabs])
   const otherTabs = currentTabs.filter((t) => t.id !== activeTabId)
   const isSplitActive = Boolean(splitTabId && currentTabs.some((t) => t.id === splitTabId))
+  const validExtras = useMemo(
+    () =>
+      isSplitActive
+        ? extraSplitTabIds
+            .filter((eid) => eid !== activeTabId && eid !== splitTabId && currentTabs.some((t) => t.id === eid))
+            .slice(0, 2)
+        : [],
+    [isSplitActive, extraSplitTabIds, activeTabId, splitTabId, currentTabs]
+  )
+  const totalPanes = isSplitActive ? 2 + validExtras.length : 1
+  const extraCandidateTabs = useMemo(
+    () => currentTabs.filter((t) => t.id !== activeTabId && t.id !== splitTabId),
+    [currentTabs, activeTabId, splitTabId]
+  )
 
   const handleSelectTab = (tabId: string) => {
     setSplitTabId(tabId)
@@ -85,42 +103,48 @@ export const SplitViewPopover: React.FC = () => {
         {isSplitActive ? (
           <div className="space-y-3">
             <p className="text-[11px] text-muted-foreground">
-              Dual-pane browsing is active in this space.
+              {totalPanes === 4
+                ? '4-pane 2×2 grid is active in this space.'
+                : totalPanes === 3
+                ? '3-pane column layout is active in this space.'
+                : 'Dual-pane browsing is active in this space.'}
             </p>
 
-            {/* Quick Ratio Presets */}
-            <div className="flex items-center justify-between gap-1 pt-1">
-              <button
-                onClick={() => setSplitRatio(0.5)}
-                className={`flex-1 py-1 px-1.5 rounded-lg text-[11px] font-medium border text-center transition-colors ${
-                  Math.abs(splitRatio - 0.5) < 0.05
-                    ? 'border-primary bg-primary/10 text-primary font-bold'
-                    : 'border-border bg-muted/40 hover:bg-muted text-foreground'
-                }`}
-              >
-                50 / 50
-              </button>
-              <button
-                onClick={() => setSplitRatio(0.7)}
-                className={`flex-1 py-1 px-1.5 rounded-lg text-[11px] font-medium border text-center transition-colors ${
-                  Math.abs(splitRatio - 0.7) < 0.05
-                    ? 'border-primary bg-primary/10 text-primary font-bold'
-                    : 'border-border bg-muted/40 hover:bg-muted text-foreground'
-                }`}
-              >
-                70 / 30
-              </button>
-              <button
-                onClick={() => setSplitRatio(0.3)}
-                className={`flex-1 py-1 px-1.5 rounded-lg text-[11px] font-medium border text-center transition-colors ${
-                  Math.abs(splitRatio - 0.3) < 0.05
-                    ? 'border-primary bg-primary/10 text-primary font-bold'
-                    : 'border-border bg-muted/40 hover:bg-muted text-foreground'
-                }`}
-              >
-                30 / 70
-              </button>
-            </div>
+            {/* Quick Ratio Presets (2-pane mode only) */}
+            {totalPanes === 2 && (
+              <div className="flex items-center justify-between gap-1 pt-1">
+                <button
+                  onClick={() => setSplitRatio(0.5)}
+                  className={`flex-1 py-1 px-1.5 rounded-lg text-[11px] font-medium border text-center transition-colors ${
+                    Math.abs(splitRatio - 0.5) < 0.05
+                      ? 'border-primary bg-primary/10 text-primary font-bold'
+                      : 'border-border bg-muted/40 hover:bg-muted text-foreground'
+                  }`}
+                >
+                  50 / 50
+                </button>
+                <button
+                  onClick={() => setSplitRatio(0.7)}
+                  className={`flex-1 py-1 px-1.5 rounded-lg text-[11px] font-medium border text-center transition-colors ${
+                    Math.abs(splitRatio - 0.7) < 0.05
+                      ? 'border-primary bg-primary/10 text-primary font-bold'
+                      : 'border-border bg-muted/40 hover:bg-muted text-foreground'
+                  }`}
+                >
+                  70 / 30
+                </button>
+                <button
+                  onClick={() => setSplitRatio(0.3)}
+                  className={`flex-1 py-1 px-1.5 rounded-lg text-[11px] font-medium border text-center transition-colors ${
+                    Math.abs(splitRatio - 0.3) < 0.05
+                      ? 'border-primary bg-primary/10 text-primary font-bold'
+                      : 'border-border bg-muted/40 hover:bg-muted text-foreground'
+                  }`}
+                >
+                  30 / 70
+                </button>
+              </div>
+            )}
 
             {/* Actions: Swap & Close */}
             <div className="flex items-center gap-2 pt-1">
@@ -129,7 +153,7 @@ export const SplitViewPopover: React.FC = () => {
                 className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground text-xs font-medium border border-border transition-colors cursor-pointer"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5 text-primary" />
-                <span>Swap Panes</span>
+                <span>{totalPanes >= 3 ? 'Swap 1 ↔ 2' : 'Swap Panes'}</span>
               </button>
 
               <button
@@ -143,6 +167,48 @@ export const SplitViewPopover: React.FC = () => {
                 <span>Close Split</span>
               </button>
             </div>
+
+            {/* 3-4 Pane Grid Extension */}
+            {extraCandidateTabs.length > 0 && (
+              <div className="pt-2 border-t border-border space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    More panes ({totalPanes}/4)
+                  </div>
+                  {validExtras.length > 0 && (
+                    <button
+                      onClick={() => clearExtraSplitTabs()}
+                      className="text-[10px] font-medium text-primary hover:underline cursor-pointer"
+                    >
+                      Reset to 2 panes
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-28 overflow-y-auto space-y-1">
+                  {extraCandidateTabs.map((t) => {
+                    const checked = validExtras.includes(t.id)
+                    const disabled = !checked && validExtras.length >= 2
+                    return (
+                      <label
+                        key={t.id}
+                        className={`flex items-center gap-2 px-2 py-1 rounded-lg text-[11px] hover:bg-muted transition-colors ${
+                          disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => toggleExtraSplitTab(t.id)}
+                          className="accent-primary"
+                        />
+                        <span className="truncate flex-1">{t.title || t.url}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Save this layout to reopen it in one click later */}
             {naming ? (
@@ -204,7 +270,7 @@ export const SplitViewPopover: React.FC = () => {
                         url: 'https://duckduckgo.com',
                         title: 'New Tab'
                       })
-                      useBrowserStore.getState().addTabToStore(space, newTab)
+                      placeNewTab(space, newTab, false)
                       setSplitTabId(newTab.id)
                       setOpen(false)
                     }

@@ -62,7 +62,8 @@ import {
   Camera,
   Paintbrush,
   Highlighter,
-  MapPin
+  MapPin,
+  Volume2
 } from 'lucide-react'
 import { api } from '@/lib/ipc'
 import { useT } from '@/lib/i18n'
@@ -76,6 +77,7 @@ import { watchActivePage } from '@/lib/watchPage'
 import { modKey } from '@/lib/platform'
 import { shortcutLabel } from '@/lib/shortcuts'
 import { openNewTab } from '@/lib/startPage'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { useHeaderPins, type HeaderFeatureId } from '@/lib/headerPins'
 import { useExtensionsBar } from './ExtensionsPopover'
 import { useFavoritesButton } from '@/lib/favorites'
@@ -106,7 +108,7 @@ async function openInNewTab(url: string) {
   const spaceId = store.activeSpaceId || store.spaces[0]?.id
   if (!spaceId) return
   const tab = await api.tabs.create({ spaceId, url, title: 'Loading...' })
-  store.insertTabNextTo(spaceId, tab, store.activeTabId, true)
+  placeNewTab(spaceId, tab, true)
 }
 
 /** Translated menu text */
@@ -450,6 +452,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
               </DropdownMenuSub>
             )}
             <MenuRow icon={BookOpen} pinId="reader" label="Reader Mode" kbd="F9" onSelect={() => emit('tct:toggle-reader-mode')} />
+            <MenuRow icon={Volume2} label="Read Aloud" onSelect={() => emit('tct:read-aloud')} />
             <MenuRow icon={Tv2} pinId="pip" label="Picture-in-Picture" kbd={shortcutLabel('toggle-pip')} onSelect={() => emit('tct:toggle-pip')} />
             <Separator />
             <SubItem icon={ZoomIn} label="Zoom in" kbd={`${modKey}+=`} onSelect={() => runAction('zoom-in')} />

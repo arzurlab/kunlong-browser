@@ -98,6 +98,16 @@ export function createMainWindow(options: CreateWindowOptions = {}): BrowserWind
   }
 
   mainWindow.once('ready-to-show', showWindow)
+  mainWindow.on('minimize', () => {
+    if (!mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window:minimized')
+    }
+  })
+  mainWindow.on('restore', () => {
+    if (!mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window:restored')
+    }
+  })
   // Only the main window remembers its size and position
   if (!isSecondary) trackWindowState(mainWindow)
 

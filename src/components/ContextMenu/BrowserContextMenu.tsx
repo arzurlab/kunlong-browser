@@ -29,6 +29,7 @@ import {
   Pin,
   PinOff,
   ShieldCheck,
+  Eye,
   EyeOff,
   StickyNote,
   AppWindow,
@@ -38,7 +39,9 @@ import {
   Paintbrush
 } from 'lucide-react'
 import { cleanUrl } from '@/lib/urlCleaner'
+import { generateLocalQrDataUrl } from '@/lib/qrCode'
 import { api } from '@/lib/ipc'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { useT } from '@/lib/i18n'
 import { translateTextUrl } from '@/lib/translatePage'
 import { openInNewTab } from '@/components/Essentials/EssentialsRuntime'
@@ -404,7 +407,7 @@ export const BrowserContextMenu: React.FC = () => {
         title: `Source of ${activeTab?.title || 'page'}`,
         isPrivate: !!activeTab?.isPrivate
       })
-      useBrowserStore.getState().addTabToStore(targetSpace, newTab, activeTabId, true)
+      placeNewTab(targetSpace, newTab, true)
     }
   }
 
@@ -419,7 +422,7 @@ export const BrowserContextMenu: React.FC = () => {
         // Links opened from a private tab stay private
         isPrivate: !!activeTab?.isPrivate
       })
-      useBrowserStore.getState().addTabToStore(activeSpaceId, newTab, activeTabId, true)
+      placeNewTab(activeSpaceId, newTab, true)
     }
   }
 
@@ -434,7 +437,7 @@ export const BrowserContextMenu: React.FC = () => {
         title: 'Loading...',
         isPrivate: true
       })
-      useBrowserStore.getState().addTabToStore(activeSpaceId, newTab, activeTabId, true)
+      placeNewTab(activeSpaceId, newTab, true)
     }
   }
 
@@ -472,7 +475,7 @@ export const BrowserContextMenu: React.FC = () => {
         title: 'Image',
         isPrivate: !!activeTab?.isPrivate
       })
-      useBrowserStore.getState().addTabToStore(activeSpaceId, newTab, activeTabId, true)
+      placeNewTab(activeSpaceId, newTab, true)
     }
   }
 
@@ -516,7 +519,7 @@ export const BrowserContextMenu: React.FC = () => {
         title: `${menu.selectionText.trim()} - Search`,
         isPrivate: !!activeTab?.isPrivate
       })
-      useBrowserStore.getState().addTabToStore(activeSpaceId, newTab, activeTabId, true)
+      placeNewTab(activeSpaceId, newTab, true)
     }
   }
 
@@ -653,6 +656,15 @@ export const BrowserContextMenu: React.FC = () => {
             icon={<ExternalLink className="w-4 h-4 text-primary" />}
             label="Open link in new tab"
             onClick={handleOpenLinkInNewTab}
+          />
+          <MenuItem
+            icon={<Eye className="w-4 h-4 text-blue-500" />}
+            label="Peek link"
+            onClick={() => {
+              const target = menu.linkURL
+              closeMenu()
+              if (target) window.dispatchEvent(new CustomEvent('tct:peek-url', { detail: { url: target } }))
+            }}
           />
           {!isPrivateWindow && (
             <MenuItem
@@ -1096,15 +1108,35 @@ const MenuItem: React.FC<MenuItemProps> = ({ icon, label, shortcut, disabled, on
 // Subcomponent: Divider
 const Divider: React.FC = () => <div className="h-px bg-border my-1 mx-1" />
 
-// QR Code Modal Dialog
+// QR Code Modal Dialog (100% local generation — URL never leaves the device)
 export const QrCodeModal: React.FC = () => {
   const qrModal = useBrowserStore((s) => s.qrModal)
   const setQrModal = useBrowserStore((s) => s.setQrModal)
   const [copied, setCopied] = useState(false)
+  const [qrImageUrl, setQrImageUrl] = useState('')
+  const [qrError, setQrError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!qrModal.isOpen || !qrModal.url) {
+      setQrImageUrl('')
+      setQrError(null)
+      return
+    }
+    let cancelled = false
+    setQrError(null)
+    generateLocalQrDataUrl(qrModal.url, 320)
+      .then((dataUrl) => {
+        if (!cancelled) setQrImageUrl(dataUrl)
+      })
+      .catch((err) => {
+        if (!cancelled) setQrError(err instanceof Error ? err.message : 'Could not generate QR Code')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [qrModal.isOpen, qrModal.url])
 
   if (!qrModal.isOpen) return null
-
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(qrModal.url)}`
 
   const handleCopy = () => {
     navigator.clipboard.writeText(qrModal.url)
@@ -1114,17 +1146,14 @@ export const QrCodeModal: React.FC = () => {
   }
 
   const handleDownload = async () => {
+    if (!qrImageUrl) return
     try {
-      const response = await fetch(qrImageUrl)
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
-      a.href = url
+      a.href = qrImageUrl
       a.download = 'kunlong-qr.png'
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
-      URL.revokeObjectURL(url)
       toast.success('QR Code downloaded!')
     } catch {
       toast.error('Could not download QR Code')
@@ -1149,12 +1178,18 @@ export const QrCodeModal: React.FC = () => {
         </div>
 
         <div className="flex justify-center my-4">
-          <div className="p-3 bg-white rounded-2xl shadow-md border border-border">
-            <img
-              src={qrImageUrl}
-              alt="QR Code"
-              className="w-48 h-48 object-contain"
-            />
+          <div className="p-3 bg-white rounded-2xl shadow-md border border-border min-h-[216px] min-w-[216px] flex items-center justify-center">
+            {qrError ? (
+              <p className="text-xs text-destructive text-center px-3">{qrError}</p>
+            ) : qrImageUrl ? (
+              <img
+                src={qrImageUrl}
+                alt="QR Code"
+                className="w-48 h-48 object-contain"
+              />
+            ) : (
+              <p className="text-xs text-muted-foreground">Generating…</p>
+            )}
           </div>
         </div>
 

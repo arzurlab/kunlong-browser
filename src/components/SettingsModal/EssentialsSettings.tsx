@@ -3,6 +3,7 @@ import { Download, Globe2, Languages, RefreshCw, RotateCcw, Route, ShieldAlert, 
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { useSettings } from '@/hooks/useSettings'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { api } from '@/lib/ipc'
@@ -17,7 +18,6 @@ import type { SafeBrowsingStatus, UpdateState } from '@/types/essentials'
 
 const card = 'rounded-2xl border border-border bg-muted/20 divide-y divide-border'
 const row = 'flex items-center justify-between gap-4 p-4'
-const selectCls = 'h-8 px-2 rounded-lg bg-background border border-border text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shrink-0 max-w-[180px]'
 const heading = 'text-xs font-semibold uppercase tracking-wider text-muted-foreground'
 
 const RowText: React.FC<{ icon: React.ComponentType<{ className?: string }>; title: string; children?: React.ReactNode }> = ({ icon: Icon, title, children }) => (
@@ -42,14 +42,16 @@ export const LanguageSettings: React.FC = () => {
           <RowText icon={Globe2} title={t('Interface language')}>
             Menus, settings and prompts. Some screens are still in English.
           </RowText>
-          <select aria-label={t('Interface language')} className={selectCls} value={settings?.language ?? 'en'} onChange={(e) => void updateSettings({ language: e.target.value })}>
-            <option value="system">{t('Same as system')}</option>
-            {LANGUAGES.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label={t('Interface language')}
+            value={settings?.language ?? 'en'}
+            onValueChange={(v) => void updateSettings({ language: v })}
+            className="w-[180px]"
+            options={[
+              { value: 'system', label: t('Same as system') },
+              ...LANGUAGES.map((l) => ({ value: l.id, label: l.name }))
+            ]}
+          />
         </div>
         <label className={`${row} cursor-pointer`}>
           <RowText icon={SpellCheck} title={t('Check spelling as you type')}>
@@ -61,14 +63,16 @@ export const LanguageSettings: React.FC = () => {
           <RowText icon={Languages} title={t('Translate pages to')}>
             “{t('Translate page')}” uses Google Translate, which sees the page address. “{t('Ask this page')}” translates on this computer.
           </RowText>
-          <select aria-label={t('Translate pages to')} className={selectCls} value={settings?.translateTo ?? ''} onChange={(e) => void updateSettings({ translateTo: e.target.value })}>
-            <option value="">{t('Same as interface')}</option>
-            {TRANSLATE_LANGUAGES.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label={t('Translate pages to')}
+            value={settings?.translateTo ?? ''}
+            onValueChange={(v) => void updateSettings({ translateTo: v })}
+            className="w-[180px]"
+            options={[
+              { value: '', label: t('Same as interface') },
+              ...TRANSLATE_LANGUAGES.map((l) => ({ value: l.id, label: l.name }))
+            ]}
+          />
         </div>
       </div>
     </div>
@@ -209,18 +213,14 @@ export const LinkRoutingSettings: React.FC = () => {
           <div key={r.id} className="flex items-center gap-3 px-4 py-2.5 text-xs">
             <span className="flex-1 min-w-0 truncate font-mono">{r.pattern}</span>
             <span className="text-muted-foreground">→</span>
-            <select
+            <Select
               aria-label={`Space for ${r.pattern}`}
+              size="sm"
               value={r.spaceId}
-              onChange={(e) => void api.essentials.routes.save(r.pattern, e.target.value)}
-              className={selectCls}
-            >
-              {spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => void api.essentials.routes.save(r.pattern, v)}
+              className="max-w-[180px]"
+              options={spaces.map((s) => ({ value: s.id, label: s.name }))}
+            />
             <button aria-label={`${t('Delete')}: ${r.pattern}`} title={t('Delete')} onClick={() => void api.essentials.routes.remove(r.id)} className="p-1.5 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -234,13 +234,14 @@ export const LinkRoutingSettings: React.FC = () => {
             placeholder="github.com"
             className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-background border border-border focus:border-primary/60 text-xs outline-none"
           />
-          <select aria-label="Space" value={target} onChange={(e) => setSpaceId(e.target.value)} className={selectCls}>
-            {spaces.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label="Space"
+            size="sm"
+            value={target}
+            onValueChange={setSpaceId}
+            className="max-w-[180px]"
+            options={spaces.map((s) => ({ value: s.id, label: s.name }))}
+          />
           <Button type="submit" size="sm" className="h-8 text-xs" disabled={!site.trim()}>
             {t('Add')}
           </Button>

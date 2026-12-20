@@ -110,7 +110,7 @@ function alignUserAgentData(major: string, full: string): void {
   }
 }
 
-/** Electron has no window.prompt(): ask in Orbit's own dialog (the page waits, as in any browser) */
+/** Electron has no window.prompt(): ask in Kunlong's own dialog (the page waits, as in any browser) */
 function addPrompt(ask: (message: string, value: string) => string | null): void {
   const original = window.prompt
   const handler = (message?: unknown, value?: unknown): string | null =>

@@ -20,10 +20,21 @@ function loadSpaceTabs(spaceId: string, force = false): Promise<void> {
   if (pending) return pending
   // Several hooks mount in the same tick: a load that just finished counts for all of them
   if (!force && Date.now() - (lastLoadedAt.get(spaceId) || 0) < 1000) return Promise.resolve()
+  const refBefore = useBrowserStore.getState().tabsBySpace[spaceId]
   const p = api.tabs
     .list(spaceId)
     .then((list) => {
-      useBrowserStore.getState().setTabsForSpace(spaceId, list)
+      const store = useBrowserStore.getState()
+      const current = store.tabsBySpace[spaceId]
+      if (!force && current !== refBefore) {
+        if (refBefore === undefined && current && current.length > 0) {
+          const currentIds = new Set(current.map((t) => t.id))
+          const merged = [...list.filter((t) => !currentIds.has(t.id)), ...current].map((t, order) => ({ ...t, order }))
+          store.setTabsForSpace(spaceId, merged)
+        }
+      } else {
+        store.setTabsForSpace(spaceId, list)
+      }
       lastLoadedAt.set(spaceId, Date.now())
     })
     .finally(() => inflightLoads.delete(spaceId))
@@ -141,9 +152,7 @@ export function useTabActions(spaceId: string | null) {
         // A reopened private tab must stay private (no history, in-memory session)
         isPrivate: !!lastClosed.tab.isPrivate
       })
-      const s = useBrowserStore.getState()
-      s.addTabToStore(targetSpaceId, restoredTab)
-      s.setActiveTabId(restoredTab.id)
+      placeNewTab(targetSpaceId, restoredTab, true)
       return restoredTab
     } catch (err) {
       console.error('[useTabs] Error reopening tab:', err)

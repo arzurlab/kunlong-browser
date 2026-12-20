@@ -6,13 +6,13 @@ import { getAppIconPath } from '../resources'
 
 /**
  * Optimizes the Windows Taskbar identity, context menu (JumpList), and icon.
- * Ensures the app displays the official branded name (e.g. "TCT Orbit") and custom icon
+ * Ensures the app displays the official branded name (e.g. "Kunlong") and custom icon
  * instead of the default generic "Electron" text and blue Electron atom icon
  * when right-clicked on the Windows taskbar in both development and production.
  */
 export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): void {
   // A development run has its own identity and shortcut: it must never take over the installed
-  // browser's "TCT Orbit" entry in the Start menu
+  // browser's "Kunlong" entry in the Start menu
   const appId = app.isPackaged ? releaseAppId : `${releaseAppId}.dev`
   const displayName = app.isPackaged ? releaseName : `${releaseName} (development)`
 

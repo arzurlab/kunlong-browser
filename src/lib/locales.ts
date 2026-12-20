@@ -1,20 +1,49 @@
 /**
  * Interface translations. Keys are the English texts; anything missing is shown in English.
- * Columns: Spanish, French, German.
+ * Columns: Spanish, French, German, Khmer, Chinese (Simplified), Japanese, Korean, Vietnamese, Portuguese, Russian, Indonesian.
  */
+import { KM } from './localeData/km'
+import { ZH } from './localeData/zh'
+import { JA } from './localeData/ja'
+import { KO } from './localeData/ko'
+import { VI } from './localeData/vi'
+import { PT } from './localeData/pt'
+import { RU } from './localeData/ru'
+import { ID } from './localeData/id'
 
 export const LANGUAGES = [
   { id: 'en', name: 'English' },
+  { id: 'km', name: 'ខ្មែរ' },
   { id: 'es', name: 'Español' },
   { id: 'fr', name: 'Français' },
-  { id: 'de', name: 'Deutsch' }
+  { id: 'de', name: 'Deutsch' },
+  { id: 'zh', name: '中文 (简体)' },
+  { id: 'ja', name: '日本語' },
+  { id: 'ko', name: '한국어' },
+  { id: 'vi', name: 'Tiếng Việt' },
+  { id: 'pt', name: 'Português' },
+  { id: 'ru', name: 'Русский' },
+  { id: 'id', name: 'Bahasa Indonesia' }
 ] as const
 
 export type LanguageId = (typeof LANGUAGES)[number]['id']
 
-type Row = readonly [es: string, fr: string, de: string]
+type BaseRow = readonly [es: string, fr: string, de: string]
+type Row = readonly [
+  es: string,
+  fr: string,
+  de: string,
+  km: string,
+  zh: string,
+  ja: string,
+  ko: string,
+  vi: string,
+  pt: string,
+  ru: string,
+  id: string
+]
 
-export const TRANSLATIONS: Record<string, Row> = {
+const BASE_TRANSLATIONS: Record<string, BaseRow> = {
   // Tools menu
   'New tab': ['Nueva pestaña', 'Nouvel onglet', 'Neuer Tab'],
   'New window': ['Nueva ventana', 'Nouvelle fenêtre', 'Neues Fenster'],
@@ -252,3 +281,22 @@ export const TRANSLATIONS: Record<string, Row> = {
   'Key points': ['Puntos clave', 'Points clés', 'Kernpunkte'],
   'Explain simply': ['Explicar de forma sencilla', 'Expliquer simplement', 'Einfach erklären']
 }
+
+export const TRANSLATIONS: Record<string, Row> = Object.fromEntries(
+  Object.entries(BASE_TRANSLATIONS).map(([key, [es, fr, de]]) => [
+    key,
+    [
+      es,
+      fr,
+      de,
+      KM[key] ?? key,
+      ZH[key] ?? key,
+      JA[key] ?? key,
+      KO[key] ?? key,
+      VI[key] ?? key,
+      PT[key] ?? key,
+      RU[key] ?? key,
+      ID[key] ?? key
+    ] as const
+  ])
+)

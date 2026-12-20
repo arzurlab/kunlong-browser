@@ -163,7 +163,17 @@ const hardenedApi: ElectronAPI = {
     setTitle: (title: string) => ipcRenderer.invoke('window:setTitle', title),
     toggleFullScreen: () => ipcRenderer.invoke('window:toggleFullScreen'),
     isFullScreen: () => ipcRenderer.invoke('window:isFullScreen'),
-    setFullScreen: (flag: boolean) => ipcRenderer.invoke('window:setFullScreen', flag)
+    setFullScreen: (flag: boolean) => ipcRenderer.invoke('window:setFullScreen', flag),
+    onMinimized: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('window:minimized', listener)
+      return () => ipcRenderer.removeListener('window:minimized', listener)
+    },
+    onRestored: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('window:restored', listener)
+      return () => ipcRenderer.removeListener('window:restored', listener)
+    }
   },
 
   navigation: {
@@ -371,6 +381,14 @@ const hardenedApi: ElectronAPI = {
     setPermission: (origin: string, permission: string, decision: 'allow' | 'block' | null) =>
       ipcRenderer.invoke('site-settings:set-permission', { origin, permission, decision }),
     resetPermissions: (origin: string) => ipcRenderer.invoke('site-settings:reset-permissions', origin)
+  },
+
+  cookieAccess: {
+    list: () => ipcRenderer.invoke('cookie-access:list'),
+    set: (kind: 'extension' | 'site', id: string, name: string, decision: 'allow' | 'block' | null) =>
+      ipcRenderer.invoke('cookie-access:set', { kind, id, name, decision }),
+    remove: (key: string) => ipcRenderer.invoke('cookie-access:remove', key),
+    clear: () => ipcRenderer.invoke('cookie-access:clear')
   },
 
   session: {

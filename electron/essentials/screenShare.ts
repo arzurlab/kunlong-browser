@@ -4,7 +4,7 @@ import { promptWindowFor } from './windowOf'
 import type { ScreenShareRequest } from '../../src/types/essentials'
 
 /**
- * Screen sharing (navigator.mediaDevices.getDisplayMedia). Every request shows Orbit's picker:
+ * Screen sharing (navigator.mediaDevices.getDisplayMedia). Every request shows Kunlong's picker:
  * nothing is captured until the user chooses a screen or window, and the choice is never remembered.
  */
 

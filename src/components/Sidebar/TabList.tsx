@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, FolderPlus } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -47,9 +47,20 @@ export const TabList: React.FC<TabListProps> = ({
   const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
   // The other tab of a visible split view is highlighted too
   const splitTabId = useBrowserStore((s) => s.splitTabId)
+  const extraSplitTabIds = useBrowserStore((s) => s.extraSplitTabIds)
+  const isTabShown = (id: string) =>
+    id === activeTabId || (!!splitTabId && (id === splitTabId || extraSplitTabIds.includes(id)))
   const { groups, createGroup, moveTabToGroup, moveGroup } = useTabGroups(activeSpaceId, true)
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null)
   const [ungroupDragOver, setUngroupDragOver] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  // Keep the active tab in view (especially when a new tab is added at the bottom of a long list)
+  useEffect(() => {
+    if (!activeTabId) return
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-tab-id="${activeTabId}"]`)
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [activeTabId])
 
   const byId = useMemo(() => groupById(groups), [groups])
   // Tabs whose group no longer exists are shown as ungrouped
@@ -105,7 +116,7 @@ export const TabList: React.FC<TabListProps> = ({
     <TabItem
       key={tab.id}
       tab={tab}
-      isActive={tab.id === activeTabId || tab.id === splitTabId}
+      isActive={isTabShown(tab.id)}
       accentColor={accentColor}
       collapsed={collapsed}
       onSelect={() => onSelectTab(tab.id)}
@@ -158,11 +169,12 @@ export const TabList: React.FC<TabListProps> = ({
   return (
     <TabGroupContext.Provider value={groupActions}>
       <ScrollArea
+        ref={scrollRef}
         className="flex-1 w-full min-w-0"
         data-lenis-prevent
         onDoubleClick={(e) => {
           // Empty space below the tabs
-          if (!(e.target as Element).closest('[data-orbit-tab], button, input, a')) void openNewTab()
+          if (!(e.target as Element).closest('[data-kunlong-tab], button, input, a')) void openNewTab()
         }}
       >
         <div className={`w-full min-w-0 ${collapsed ? 'px-1' : 'px-2'}`}>

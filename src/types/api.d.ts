@@ -180,7 +180,7 @@ export interface ArcImportResult {
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
-export type AccentPreset = 'orbit-blue' | 'nebula-violet' | 'emerald' | 'amber' | 'rose' | 'monochrome' | string;
+export type AccentPreset = 'kunlong-blue' | 'orbit-blue' | 'nebula-violet' | 'emerald' | 'amber' | 'rose' | 'monochrome' | string;
 export type WebColorScheme = 'match-browser' | 'light' | 'dark' | 'system';
 
 export interface ThemeState {
@@ -224,6 +224,8 @@ export interface Settings {
   tabLayout?: TabLayout;
   /** New tabs go first (after pinned tabs) instead of next to the active tab */
   newTabsOnTop?: boolean;
+  /** Automatically float playing videos into a mini-player when switching tabs or minimizing (default: false) */
+  autoMiniPlayer?: boolean;
   /** Favorites bar under the toolbar: always, never, or only on new tabs (default: always) */
   favoritesBar?: FavoritesBarMode;
   /** Check spelling while typing on web pages (default on) */
@@ -311,6 +313,7 @@ export interface UpdateSettingsData {
   newTabPage?: NewTabPage;
   tabLayout?: TabLayout;
   newTabsOnTop?: boolean;
+  autoMiniPlayer?: boolean;
   favoritesBar?: FavoritesBarMode;
   spellcheck?: boolean;
   spellcheckLanguages?: string[];
@@ -745,6 +748,8 @@ export interface ElectronAPI {
     toggleFullScreen?: () => Promise<boolean>;
     isFullScreen?: () => Promise<boolean>;
     setFullScreen?: (flag: boolean) => Promise<boolean>;
+    onMinimized?: (callback: () => void) => () => void;
+    onRestored?: (callback: () => void) => () => void;
   };
   navigation: {
     openExternal: (url: string) => Promise<void>;
@@ -864,6 +869,12 @@ export interface ElectronAPI {
     setPermission: (origin: string, permission: SitePermission, decision: 'allow' | 'block' | null) => Promise<boolean>;
     resetPermissions: (origin: string) => Promise<boolean>;
   };
+  cookieAccess: {
+    list: () => Promise<CookieAccessList>;
+    set: (kind: CookieAccessKind, id: string, name: string, decision: 'allow' | 'block' | null) => Promise<boolean>;
+    remove: (key: string) => Promise<boolean>;
+    clear: () => Promise<boolean>;
+  };
   session: {
     getRestoreInfo: () => Promise<{ crashed: boolean; restorableCount: number }>;
     restore: () => Promise<number>;
@@ -906,10 +917,35 @@ declare global {
 
 export type SitePermission = 'camera' | 'microphone' | 'geolocation' | 'notifications' | 'clipboard-read' | 'midi';
 
+export type CookieAccessKind = 'extension' | 'site';
+
+export interface CookieAccessRecord {
+  key: string;
+  kind: CookieAccessKind;
+  id: string;
+  name: string;
+  decision: 'allow' | 'block';
+  updatedAt: string;
+}
+
+export interface CookieCapableExtension {
+  id: string;
+  name: string;
+  version: string;
+  builtin: boolean;
+  requestsCookies: boolean;
+  icon?: string;
+}
+
+export interface CookieAccessList {
+  records: CookieAccessRecord[];
+  extensions: CookieCapableExtension[];
+}
+
 export interface PermissionPromptRequest {
   id: string;
   origin: string;
-  permissions: SitePermission[];
+  permissions: Array<SitePermission | 'cookies'>;
   isPrivate: boolean;
 }
 

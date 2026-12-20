@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { api } from '@/lib/ipc'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { isPrivateWindow, openPrivateWindow } from '@/lib/privateWindow'
 import type { BookmarkItem } from '@/types/api'
@@ -124,7 +125,7 @@ export async function openFavorite(url: string, title: string, mode: OpenMode = 
   if (mode === 'private' && !isPrivateWindow) return openPrivateWindow(url)
   const tab = await api.tabs.create({ spaceId, url, title: title || 'Loading...', isPrivate: mode === 'private' })
   // "Open in new tab" / Ctrl+click / middle-click open in the background, like other browsers
-  store.insertTabNextTo(spaceId, tab, store.activeTabId, mode !== 'new' || !active)
+  placeNewTab(spaceId, tab, mode !== 'new' || !active)
 }
 
 /** Save the active tab to a folder (default: the favorites bar) */

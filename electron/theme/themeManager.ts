@@ -24,7 +24,7 @@ export const LIGHT_SYMBOL_COLOR = '#18181b'
 
 class ThemeManager {
   private mode: ThemeMode = 'dark'
-  private accent: AccentPreset = 'orbit-blue'
+  private accent: AccentPreset = 'kunlong-blue'
   private webColorScheme: WebColorScheme = 'match-browser'
   private getMainWindow: (() => BrowserWindow | null) | null = null
 
@@ -48,7 +48,8 @@ class ThemeManager {
           const mode: ThemeMode = ['light', 'dark', 'system'].includes(s.theme)
             ? (s.theme as ThemeMode)
             : 'dark'
-          const accent: AccentPreset = s.accentPreset || 'orbit-blue'
+          const rawAccent = s.accentPreset || 'kunlong-blue'
+      const accent: AccentPreset = rawAccent === 'orbit-blue' ? 'kunlong-blue' : rawAccent
           const webColorScheme: WebColorScheme = [
             'match-browser',
             'light',
@@ -67,7 +68,7 @@ class ThemeManager {
 
     return {
       mode: 'dark',
-      accent: 'orbit-blue',
+      accent: 'kunlong-blue',
       webColorScheme: 'match-browser'
     }
   }

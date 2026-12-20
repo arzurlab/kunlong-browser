@@ -7,7 +7,7 @@ import { api } from '@/lib/ipc'
 import browserLogo from '@/assets/logo.png'
 import type { AboutInfo } from '@/types/api'
 
-/** Help > About TCT Orbit. Open with `tct:open-about`. */
+/** Help > About Kunlong. Open with `tct:open-about`. */
 export const AboutDialog: React.FC = () => {
   const [open, setOpen] = useState(false)
   const [info, setInfo] = useState<AboutInfo | null>(null)

@@ -25,7 +25,7 @@ function getInitialLocalStorage(): {
   webColorScheme: WebColorScheme
 } {
   let mode: ThemeMode = 'dark'
-  let accent: AccentPreset = 'orbit-blue'
+  let accent: AccentPreset = 'kunlong-blue'
   let webColorScheme: WebColorScheme = 'match-browser'
 
   if (typeof window !== 'undefined') {
@@ -36,7 +36,7 @@ function getInitialLocalStorage(): {
       }
       const storedAccent = localStorage.getItem('tct_theme_accent') || localStorage.getItem('tct_pref_accent_preset')
       if (storedAccent) {
-        accent = storedAccent
+        accent = storedAccent === 'orbit-blue' ? 'kunlong-blue' : storedAccent
       }
       const storedWebScheme = localStorage.getItem('tct_web_color_scheme')
       if (

@@ -89,18 +89,33 @@ describe('spellcheck languages', async () => {
 
 describe('interface language', async () => {
   const { resolveLanguage, translate } = await import('../src/lib/i18n')
-  const { TRANSLATIONS } = await import('../src/lib/locales')
+  const { LANGUAGES, TRANSLATIONS } = await import('../src/lib/locales')
+  const { TRANSLATE_LANGUAGES } = await import('../src/lib/translatePage')
 
   it('is English unless chosen', () => {
     expect(resolveLanguage(undefined, 'de-DE')).toBe('en')
     expect(resolveLanguage('system', 'de-AT')).toBe('de')
-    expect(resolveLanguage('system', 'ja')).toBe('en')
+    expect(resolveLanguage('system', 'km-KH')).toBe('km')
+    expect(resolveLanguage('system', 'ja')).toBe('ja')
+    expect(resolveLanguage('system', 'th-TH')).toBe('en')
+  })
+
+  it('includes Khmer and excludes Thai', () => {
+    expect(LANGUAGES.some((l) => l.id === 'km')).toBe(true)
+    expect(LANGUAGES.some((l) => (l.id as string) === 'th')).toBe(false)
+    expect(TRANSLATE_LANGUAGES.some((l) => l.id === 'km')).toBe(true)
+    expect(TRANSLATE_LANGUAGES.some((l) => l.id === 'th')).toBe(false)
   })
 
   it('falls back to English and has no empty texts', () => {
     expect(translate('Settings', 'fr')).toBe('Paramètres')
+    expect(translate('Settings', 'km')).toBe('ការកំណត់')
     expect(translate('Not translated', 'fr')).toBe('Not translated')
-    for (const [key, row] of Object.entries(TRANSLATIONS)) for (const text of row) expect(text.trim(), key).not.toBe('')
+    expect(translate('Not translated', 'km')).toBe('Not translated')
+    for (const [key, row] of Object.entries(TRANSLATIONS)) {
+      expect(row.length, key).toBe(LANGUAGES.length - 1)
+      for (const text of row) expect(text.trim(), key).not.toBe('')
+    }
   })
 
   it('translates every shortcut label', () => {

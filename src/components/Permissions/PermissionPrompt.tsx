@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react'
-import { Camera, Mic, MapPin, Bell, ClipboardPaste, Music, ShieldQuestion } from 'lucide-react'
+import { Camera, Mic, MapPin, Bell, ClipboardPaste, Music, ShieldQuestion, Cookie } from 'lucide-react'
 import { api } from '@/lib/ipc'
 import type { PermissionPromptRequest, SitePermission } from '@/types/api'
 
-export const PERMISSION_META: Record<SitePermission, { label: string; icon: React.ElementType }> = {
+export const PERMISSION_META: Record<SitePermission | 'cookies', { label: string; icon: React.ElementType }> = {
   camera: { label: 'Use your camera', icon: Camera },
   microphone: { label: 'Use your microphone', icon: Mic },
   geolocation: { label: 'Know your location', icon: MapPin },
   notifications: { label: 'Show notifications', icon: Bell },
   'clipboard-read': { label: 'See text and images copied to the clipboard', icon: ClipboardPaste },
-  midi: { label: 'Use your MIDI devices', icon: Music }
+  midi: { label: 'Use your MIDI devices', icon: Music },
+  cookies: { label: 'Read cookie names (values are never shared)', icon: Cookie }
 }
 
 function hostOf(origin: string): string {

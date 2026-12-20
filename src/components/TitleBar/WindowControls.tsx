@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Minus, Square, Copy, X } from 'lucide-react'
 import { api } from '@/lib/ipc'
+import { minimizeWithPip } from '@/lib/minimizeWithPip'
 import { isMac } from '@/lib/platform'
 
 const btn = 'w-11 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors'
@@ -29,7 +30,7 @@ export const WindowControls: React.FC = () => {
 
   return (
     <div className="flex items-stretch h-full shrink-0 app-no-drag">
-      <button onClick={() => api.window.minimize()} className={`${btn} hover:bg-muted`} title="Minimize">
+      <button onClick={() => void minimizeWithPip()} className={`${btn} hover:bg-muted`} title="Minimize">
         <Minus className="w-3.5 h-3.5" />
       </button>
       <button

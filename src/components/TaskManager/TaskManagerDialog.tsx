@@ -307,13 +307,13 @@ export const TaskManagerDialog: React.FC = () => {
 
   // Calculations for system memory breakdown gauge
   const totalSystemMB = metrics?.systemTotalMemoryMB || 16384
-  const orbitMB = metrics?.totalAppMemoryMB || 0
+  const kunlongMB = metrics?.totalAppMemoryMB || 0
   const freeMB = metrics?.systemFreeMemoryMB || 0
-  const otherAppsMB = Math.max(0, Math.round(totalSystemMB - orbitMB - freeMB))
+  const otherAppsMB = Math.max(0, Math.round(totalSystemMB - kunlongMB - freeMB))
 
-  const orbitPercent = Math.min(100, Math.round((orbitMB / totalSystemMB) * 1000) / 10)
+  const kunlongPercent = Math.min(100, Math.round((kunlongMB / totalSystemMB) * 1000) / 10)
   const freePercent = Math.min(100, Math.round((freeMB / totalSystemMB) * 1000) / 10)
-  const otherPercent = Math.max(0, Math.round((100 - orbitPercent - freePercent) * 10) / 10)
+  const otherPercent = Math.max(0, Math.round((100 - kunlongPercent - freePercent) * 10) / 10)
 
   const sortHeader = (field: SortField, label: string, align: 'left' | 'right' = 'right', width = 'w-24') => (
     <button
@@ -380,7 +380,7 @@ export const TaskManagerDialog: React.FC = () => {
         {metrics && (
           <div className="px-5 pb-4 select-none">
             <div className="grid grid-cols-3 gap-px rounded-xl overflow-hidden ring-1 ring-border bg-border">
-              <Stat label="Kunlong" value={formatMB(orbitMB)} sub={`${orbitPercent}% of memory · ${metrics.processes.length} processes`} dot="bg-primary" />
+              <Stat label="Kunlong" value={formatMB(kunlongMB)} sub={`${kunlongPercent}% of memory · ${metrics.processes.length} processes`} dot="bg-primary" />
               <Stat label="Available" value={formatMB(freeMB)} sub={`of ${formatMB(totalSystemMB)} installed`} dot="bg-emerald-500" />
               <Stat
                 label="Open tabs"
@@ -390,7 +390,7 @@ export const TaskManagerDialog: React.FC = () => {
               />
             </div>
             <div className="mt-3 h-1.5 w-full rounded-full bg-muted overflow-hidden flex" aria-hidden>
-              <div className="h-full bg-primary transition-all duration-500" style={{ width: `${Math.max(1.5, orbitPercent)}%` }} title={`Kunlong: ${formatMB(orbitMB)}`} />
+              <div className="h-full bg-primary transition-all duration-500" style={{ width: `${Math.max(1.5, kunlongPercent)}%` }} title={`Kunlong: ${formatMB(kunlongMB)}`} />
               <div className="h-full bg-muted-foreground/30 transition-all duration-500" style={{ width: `${otherPercent}%` }} title={`Other apps: ${formatMB(otherAppsMB)}`} />
               <div className="h-full bg-emerald-500/80 transition-all duration-500" style={{ width: `${freePercent}%` }} title={`Available: ${formatMB(freeMB)}`} />
             </div>

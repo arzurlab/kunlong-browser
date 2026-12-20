@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { toast } from 'sonner'
 import { useBrowserStore } from '@/store/useBrowserStore'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { api } from '@/lib/ipc'
 import { playFocusChime } from '@/lib/audioChime'
 
 /**
  * Meeting mode: open the meeting next to your notes, with a countdown in the title bar.
- * Notes can be the space's Orbit notes (side drawer) or any page (doc, agenda) in split view.
+ * Notes can be the space's Kunlong notes (side drawer) or any page (doc, agenda) in split view.
  */
 
 export type MeetingNotesMode = 'drawer' | 'url' | 'none'
@@ -117,12 +118,12 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     const title = (opts.title || '').trim() || meetingProvider(opts.meetingUrl)
     try {
       const meetingTab = await api.tabs.create({ spaceId, url: opts.meetingUrl, title })
-      store.insertTabNextTo(spaceId, meetingTab, store.activeTabId, true)
+      placeNewTab(spaceId, meetingTab, true)
 
       let notesTabId: string | null = null
       if (opts.notesMode === 'url' && opts.notesUrl) {
         const notesTab = await api.tabs.create({ spaceId, url: opts.notesUrl, title: 'Meeting notes' })
-        useBrowserStore.getState().insertTabNextTo(spaceId, notesTab, meetingTab.id, false)
+        placeNewTab(spaceId, notesTab, false)
         notesTabId = notesTab.id
       }
 

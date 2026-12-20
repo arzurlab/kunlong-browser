@@ -1,8 +1,10 @@
 import React from 'react'
-import { ArrowUp, Star, Download } from 'lucide-react'
+import { ArrowUp, Star, Download, PictureInPicture2 } from 'lucide-react'
 import { BrowserImportPanel } from './DataSyncPanels'
 import { Switch } from '@/components/ui/switch'
+import { Select } from '@/components/ui/select'
 import { useSettings } from '@/hooks/useSettings'
+import { useMiniPlayerStore } from '@/store/useMiniPlayerStore'
 import type { TabLayout, FavoritesBarMode } from '@/types/api'
 
 const LAYOUTS: { id: TabLayout; label: string }[] = [
@@ -30,6 +32,7 @@ export const TabLayoutSettings: React.FC = () => {
   const { settings, updateSettings } = useSettings()
   const layout: TabLayout = settings?.tabLayout ?? 'sidebar'
   const onTop = !!settings?.newTabsOnTop
+  const autoMiniPlayer = !!settings?.autoMiniPlayer
 
   return (
     <div className="space-y-2.5">
@@ -84,6 +87,31 @@ export const TabLayoutSettings: React.FC = () => {
           </div>
         </label>
 
+        <label className="flex items-center justify-between gap-4 p-4 cursor-pointer">
+          <div className="flex items-center gap-3">
+            <PictureInPicture2 className="w-4 h-4 text-muted-foreground shrink-0" />
+            <div>
+              <div className="text-xs font-medium text-foreground">
+                Auto floating video mini-player
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">
+                Automatically pop playing videos into a floating mini-player when switching tabs or minimizing the browser.
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] text-muted-foreground w-6 text-right">{autoMiniPlayer ? 'On' : 'Off'}</span>
+            <Switch
+              checked={autoMiniPlayer}
+              onCheckedChange={(v) => {
+                void updateSettings({ autoMiniPlayer: v })
+                if (!v) useMiniPlayerStore.getState().closeMiniPlayer()
+              }}
+              aria-label="Auto floating video mini-player"
+            />
+          </div>
+        </label>
+
         <div className="flex items-center justify-between gap-4 p-4">
           <div className="flex items-center gap-3">
             <Star className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -92,15 +120,17 @@ export const TabLayoutSettings: React.FC = () => {
               <div className="text-[11px] text-muted-foreground mt-0.5">Your favorites under the address bar. Toggle with Ctrl+Shift+B.</div>
             </div>
           </div>
-          <select
+          <Select
+            aria-label="Show favorites bar"
             value={settings?.favoritesBar ?? 'always'}
-            onChange={(e) => void updateSettings({ favoritesBar: e.target.value as FavoritesBarMode })}
-            className="h-8 px-2 rounded-lg bg-background border border-border text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shrink-0"
-          >
-            <option value="always">Always</option>
-            <option value="never">Never</option>
-            <option value="new-tab">Only on new tabs</option>
-          </select>
+            onValueChange={(v) => void updateSettings({ favoritesBar: v as FavoritesBarMode })}
+            className="w-[180px]"
+            options={[
+              { value: 'always', label: 'Always' },
+              { value: 'never', label: 'Never' },
+              { value: 'new-tab', label: 'Only on new tabs' }
+            ]}
+          />
         </div>
 
         <div className="p-4 space-y-3">

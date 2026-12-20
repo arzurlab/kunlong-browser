@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { KeyRound, Search, Eye, EyeOff, Copy, Trash2, Pencil, Check, X, ShieldCheck, AlertTriangle, Upload, Download } from 'lucide-react'
+import { KeyRound, Search, Eye, EyeOff, Copy, Trash2, Pencil, Check, X, ShieldCheck, AlertTriangle, Upload, Download, RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/ipc'
+import { DEFAULT_PASSWORD_OPTIONS, estimatePasswordStrength, generatePassword, type PasswordOptions } from '@/lib/passwordGenerator'
 import type { PasswordEntryInfo, PasswordSettings } from '@/types/api'
 
 const host = (origin: string) => origin.replace(/^https?:\/\//, '')
@@ -109,6 +110,20 @@ export const PasswordsDialog: React.FC = () => {
   const [list, setList] = useState<PasswordEntryInfo[]>([])
   const [settings, setSettings] = useState<PasswordSettings | null>(null)
   const [query, setQuery] = useState('')
+  const [showGen, setShowGen] = useState(false)
+  const [genOpts, setGenOpts] = useState<PasswordOptions>(DEFAULT_PASSWORD_OPTIONS)
+  const [generated, setGenerated] = useState(() => generatePassword(DEFAULT_PASSWORD_OPTIONS))
+  const strength = useMemo(() => estimatePasswordStrength(generated), [generated])
+
+  const regenerate = (next: PasswordOptions = genOpts) => {
+    setGenOpts(next)
+    setGenerated(generatePassword(next))
+  }
+
+  const copyGenerated = async () => {
+    await navigator.clipboard.writeText(generated)
+    toast.success('Generated password copied')
+  }
 
   const refresh = useCallback(() => {
     api.passwords?.list().then(setList).catch(() => setList([]))
@@ -187,7 +202,7 @@ export const PasswordsDialog: React.FC = () => {
           </p>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button onClick={() => void importCsv()} className="h-8 px-3 rounded-lg text-xs border border-border hover:bg-muted inline-flex items-center gap-1.5">
             <Upload className="w-3.5 h-3.5" /> Import CSV
           </button>
@@ -198,7 +213,67 @@ export const PasswordsDialog: React.FC = () => {
           >
             <Download className="w-3.5 h-3.5" /> Export CSV
           </button>
+          <button
+            type="button"
+            onClick={() => setShowGen((v) => !v)}
+            className={`h-8 px-3 rounded-lg text-xs border inline-flex items-center gap-1.5 ml-auto ${showGen ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted'}`}
+          >
+            <Sparkles className="w-3.5 h-3.5" /> Generator
+          </button>
         </div>
+
+        {showGen && (
+          <div className="p-3 rounded-xl border border-border bg-muted/20 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <code className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-background border border-border font-mono text-xs text-foreground truncate select-all">
+                {generated}
+              </code>
+              <button type="button" onClick={() => regenerate()} className="h-8 w-8 rounded-lg border border-border hover:bg-muted flex items-center justify-center shrink-0" title="Regenerate">
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+              <button type="button" onClick={() => void copyGenerated()} className="h-8 px-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold flex items-center gap-1 shrink-0 hover:bg-primary/90">
+                <Copy className="w-3.5 h-3.5" /> Copy
+              </button>
+            </div>
+            <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+              <label className="flex items-center gap-2 flex-1 min-w-0">
+                <span>Length: <strong className="text-foreground font-mono">{genOpts.length}</strong></span>
+                <input
+                  type="range"
+                  min={8}
+                  max={48}
+                  value={genOpts.length}
+                  onChange={(e) => regenerate({ ...genOpts, length: Number(e.target.value) })}
+                  className="flex-1 accent-primary"
+                />
+              </label>
+              <span className={`font-semibold ${strength.score >= 3 ? 'text-emerald-500' : strength.score === 2 ? 'text-amber-500' : 'text-destructive'}`}>
+                {strength.label} ({strength.bits}b)
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px]">
+              {(
+                [
+                  ['uppercase', 'A-Z'],
+                  ['lowercase', 'a-z'],
+                  ['numbers', '0-9'],
+                  ['symbols', '!@#'],
+                  ['excludeAmbiguous', 'No Il1O0']
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={genOpts[key]}
+                    onChange={(e) => regenerate({ ...genOpts, [key]: e.target.checked })}
+                    className="accent-primary"
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />

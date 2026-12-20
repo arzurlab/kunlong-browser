@@ -162,7 +162,7 @@ export function registerAllIpc(
 
       const wcInfo = wcByPid.get(metric.pid)
       // A web page tab = a <webview>. Chromium also reports the browser's own interface as a
-      // "Tab" renderer (webContents type 'window'): that is TCT Orbit itself, not a page.
+      // "Tab" renderer (webContents type 'window'): that is Kunlong itself, not a page.
       const isAppUi = wcInfo?.type === 'window'
       const isTab = wcInfo?.type === 'webview'
 

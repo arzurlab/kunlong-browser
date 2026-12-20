@@ -11,7 +11,7 @@ import type { ArcImportInfo, ArcImportResult } from '../../src/types/api'
  *   macOS:   ~/Library/Application Support/Arc/StorableSidebar.json
  *   Windows: %LOCALAPPDATA%\Packages\TheBrowserCompany.Arc_*\LocalCache\Local\Arc\StorableSidebar.json
  *
- * Mapping: Arc space -> Orbit space, Arc folder -> nested tab group, pinned/unpinned tabs
+ * Mapping: Arc space -> Kunlong space, Arc folder -> nested tab group, pinned/unpinned tabs
  * keep their pin state, Favorites (top apps) become pinned tabs in the first imported space.
  */
 

@@ -11,7 +11,7 @@ export interface AccentPresetOption {
 
 export const ACCENT_PRESETS: AccentPresetOption[] = [
   {
-    id: 'orbit-blue',
+    id: 'kunlong-blue',
     name: 'Kunlong Blue',
     hex: '#3b82f6',
     lightPrimary: '#2563eb',
@@ -186,6 +186,8 @@ export function getThemeSyncScript(_isDark?: boolean): string {
 
         var universalStyle = document.getElementById('tct-orbit-universal-theme');
         if (universalStyle && universalStyle.parentNode) universalStyle.parentNode.removeChild(universalStyle);
+        var kunlongStyle = document.getElementById('kunlong-universal-theme');
+        if (kunlongStyle && kunlongStyle.parentNode) kunlongStyle.parentNode.removeChild(kunlongStyle);
 
         if (document.documentElement) {
           document.documentElement.classList.remove('tct-force-dark');

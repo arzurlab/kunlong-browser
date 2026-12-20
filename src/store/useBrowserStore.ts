@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Space, Tab, TabGroup, Settings, AppInfo } from '@/types/api'
+import { api } from '@/lib/ipc'
 import { soundscape, type SoundscapeType } from '@/lib/soundscapes'
 
 interface BrowserState {
@@ -48,7 +49,7 @@ interface BrowserState {
   zenMode: boolean
   zenSoundscape: SoundscapeType
 
-  // Orbit Task Manager & RAM Monitor State
+  // Kunlong Task Manager & RAM Monitor State
   taskManagerOpen: boolean
 
   // Split View State
@@ -60,6 +61,10 @@ interface BrowserState {
   splitPair: { left: string; right: string } | null
   splitRatio: number
   splitActivePane: 'primary' | 'secondary'
+  /** Tab ID of whichever split pane was last clicked/focused (supports 2, 3, and 4 panes) */
+  focusedSplitTabId: string | null
+  /** Optional 3rd and 4th panes shown alongside the primary/secondary split */
+  extraSplitTabIds: string[]
 
   // Reader Mode State
   readerMode: {
@@ -108,9 +113,12 @@ interface BrowserState {
   setSplitTabId: (id: string | null) => void
   setSplitRatio: (ratio: number) => void
   setSplitActivePane: (pane: 'primary' | 'secondary') => void
+  setFocusedSplitTabId: (id: string | null) => void
   closeSplitView: () => void
   /** Swap the left and right panes */
   swapSplit: () => void
+  toggleExtraSplitTab: (id: string) => void
+  clearExtraSplitTabs: () => void
 
   // Reader Mode Actions
   openReaderMode: (data: {
@@ -212,7 +220,9 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
   splitTabId: null,
   splitPair: null,
   splitRatio: 0.5,
+  extraSplitTabIds: [],
   splitActivePane: 'primary',
+  focusedSplitTabId: null,
 
   // Reader Mode Initial State
   readerMode: {
@@ -252,11 +262,49 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
   setSplitTabId: (id) =>
     set((state) => ({
       splitTabId: id,
-      splitPair: id && state.activeTabId && id !== state.activeTabId ? { left: state.activeTabId, right: id } : null
+      splitPair: id && state.activeTabId && id !== state.activeTabId ? { left: state.activeTabId, right: id } : null,
+      focusedSplitTabId: id ? state.focusedSplitTabId ?? state.activeTabId : null,
+      ...(id ? {} : { extraSplitTabIds: [], splitActivePane: 'primary' as const })
     })),
   setSplitRatio: (ratio) => set({ splitRatio: Math.min(0.8, Math.max(0.2, ratio)) }),
-  setSplitActivePane: (pane) => set({ splitActivePane: pane }),
-  closeSplitView: () => set({ splitTabId: null, splitPair: null, splitActivePane: 'primary' }),
+  setSplitActivePane: (pane) =>
+    set((state) => ({
+      splitActivePane: pane,
+      focusedSplitTabId: pane === 'secondary' ? state.splitTabId : state.activeTabId
+    })),
+  setFocusedSplitTabId: (id) =>
+    set((state) => ({
+      focusedSplitTabId: id,
+      splitActivePane: id && id === state.splitTabId ? 'secondary' : 'primary'
+    })),
+  closeSplitView: () =>
+    set({
+      splitTabId: null,
+      splitPair: null,
+      splitActivePane: 'primary',
+      focusedSplitTabId: null,
+      extraSplitTabIds: []
+    }),
+  toggleExtraSplitTab: (id) =>
+    set((state) => {
+      if (state.extraSplitTabIds.includes(id)) {
+        return {
+          extraSplitTabIds: state.extraSplitTabIds.filter((x) => x !== id),
+          focusedSplitTabId: state.focusedSplitTabId === id ? state.activeTabId : state.focusedSplitTabId
+        }
+      }
+      if (state.extraSplitTabIds.length >= 2) return state
+      if (id === state.activeTabId || id === state.splitTabId) return state
+      return { extraSplitTabIds: [...state.extraSplitTabIds, id] }
+    }),
+  clearExtraSplitTabs: () =>
+    set((state) => ({
+      extraSplitTabIds: [],
+      focusedSplitTabId:
+        state.focusedSplitTabId && state.extraSplitTabIds.includes(state.focusedSplitTabId)
+          ? state.activeTabId
+          : state.focusedSplitTabId
+    })),
   swapSplit: () =>
     set((state) => {
       const pair = state.splitPair
@@ -336,7 +384,11 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
     set({
       activeSpaceId: id,
       activeTabId: firstTabId,
-      splitTabId: null
+      splitTabId: null,
+      splitPair: null,
+      extraSplitTabIds: [],
+      focusedSplitTabId: null,
+      splitActivePane: 'primary'
     })
   },
 
@@ -392,18 +444,24 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
   },
 
   addTabToStore: (spaceId, tab, referenceTabId = null, makeActive = true) => {
+    let orderedIds: string[] = []
     set((state) => {
-      const currentTabs = [...(state.tabsBySpace[spaceId] || [])]
-      const refId = referenceTabId || state.activeTabId
-      const refIndex = refId ? currentTabs.findIndex((t) => t.id === refId) : -1
+      const others = (state.tabsBySpace[spaceId] || []).filter((t) => t.id !== tab.id)
+      const refIndex = referenceTabId ? others.findIndex((t) => t.id === referenceTabId) : -1
 
+      let next: Tab[]
       if (refIndex !== -1) {
-        currentTabs.splice(refIndex + 1, 0, tab)
+        next = [...others.slice(0, refIndex + 1), tab, ...others.slice(refIndex + 1)]
+      } else if (state.settings?.newTabsOnTop) {
+        const firstUnpinned = others.findIndex((t) => !t.isPinned)
+        const at = firstUnpinned === -1 ? others.length : firstUnpinned
+        next = [...others.slice(0, at), tab, ...others.slice(at)]
       } else {
-        currentTabs.push(tab)
+        next = [...others, tab]
       }
 
-      const reordered = currentTabs.map((t, idx) => ({ ...t, order: idx }))
+      const reordered = next.map((t, idx) => ({ ...t, order: idx }))
+      orderedIds = reordered.map((t) => t.id)
 
       return {
         tabsBySpace: {
@@ -413,11 +471,17 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
         activeTabId: makeActive ? tab.id : state.activeTabId
       }
     })
+    if (orderedIds.length > 0) {
+      try {
+        void api.tabs?.reorder?.(spaceId, orderedIds)?.catch?.(() => {})
+      } catch {}
+    }
   },
 
   insertTabNextTo: (spaceId, tab, referenceTabId = null, makeActive = true) => {
+    let orderedIds: string[] = []
     set((state) => {
-      const currentTabs = [...(state.tabsBySpace[spaceId] || [])]
+      const currentTabs = (state.tabsBySpace[spaceId] || []).filter((t) => t.id !== tab.id)
       const refId = referenceTabId || state.activeTabId
       const refIndex = refId ? currentTabs.findIndex((t) => t.id === refId) : -1
 
@@ -428,6 +492,7 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
       }
 
       const reordered = currentTabs.map((t, idx) => ({ ...t, order: idx }))
+      orderedIds = reordered.map((t) => t.id)
 
       return {
         tabsBySpace: {
@@ -437,6 +502,11 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
         activeTabId: makeActive ? tab.id : state.activeTabId
       }
     })
+    if (orderedIds.length > 0) {
+      try {
+        void api.tabs?.reorder?.(spaceId, orderedIds)?.catch?.(() => {})
+      } catch {}
+    }
   },
 
   // Hot path: called on every title / favicon / URL / audio change of every tab.
@@ -501,8 +571,11 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
         activeTabId: nextActiveTabId,
         // Closing either tab of the split ends the split
         splitTabId: state.splitTabId === id || pairHas(state.splitPair, id) ? null : state.splitTabId,
+        extraSplitTabIds: state.extraSplitTabIds.filter((x) => x !== id),
         splitPair: pairHas(state.splitPair, id) ? null : state.splitPair,
         splitActivePane: pairHas(state.splitPair, id) ? 'primary' : state.splitActivePane,
+        focusedSplitTabId:
+          state.focusedSplitTabId === id || pairHas(state.splitPair, id) ? null : state.focusedSplitTabId,
         recentlyClosedTabs: nextRecentlyClosed
       }
     })
@@ -586,12 +659,18 @@ useBrowserStore.subscribe((state, prev) => {
   if (id === pair.left) {
     // Coming from the right tab = the remap below: keep the right pane focused
     const pane = prev.activeTabId === pair.right ? state.splitActivePane : 'primary'
-    if (state.splitTabId !== pair.right || state.splitActivePane !== pane) {
-      useBrowserStore.setState({ splitTabId: pair.right, splitActivePane: pane })
+    const focused = prev.activeTabId === pair.right ? (state.focusedSplitTabId ?? pair.right) : pair.left
+    if (state.splitTabId !== pair.right || state.splitActivePane !== pane || state.focusedSplitTabId !== focused) {
+      useBrowserStore.setState({ splitTabId: pair.right, splitActivePane: pane, focusedSplitTabId: focused })
     }
   } else if (id === pair.right) {
-    useBrowserStore.setState({ activeTabId: pair.left, splitTabId: pair.right, splitActivePane: 'secondary' })
+    useBrowserStore.setState({
+      activeTabId: pair.left,
+      splitTabId: pair.right,
+      splitActivePane: 'secondary',
+      focusedSplitTabId: pair.right
+    })
   } else if (state.splitTabId) {
-    useBrowserStore.setState({ splitTabId: null })
+    useBrowserStore.setState({ splitTabId: null, focusedSplitTabId: null })
   }
 })

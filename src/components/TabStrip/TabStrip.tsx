@@ -1,5 +1,5 @@
 import { shortcutLabel } from '@/lib/shortcuts'
-import React, { useEffect, useRef } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Plus,
   X,
@@ -18,19 +18,26 @@ import {
   UserRound,
   SlidersHorizontal,
   AppWindow,
-  Loader2
+  Loader2,
+  Home,
+  Moon,
+  Columns2,
+  ShieldCheck
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSpaces } from '@/hooks/useSpaces'
 import { useTabs } from '@/hooks/useTabs'
 import { useSettings } from '@/hooks/useSettings'
-import { openNewTab, isStartPageUrl } from '@/lib/startPage'
+import { openNewTab, isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
+import { getUnreadCount, stripUnreadPrefix } from '@/lib/liveTabs'
+import { cleanUrl } from '@/lib/urlCleaner'
 import { modKey, isMac } from '@/lib/platform'
 import { WindowControls } from '@/components/TitleBar/WindowControls'
 import { BrandMark } from '@/components/TitleBar/BrandMark'
 import { useDraggingTabId, useTabDrop, tabDragProps, droppedOutside, type DropPosition } from '@/components/Sidebar/TabReorder'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useSmartStore } from '@/store/useSmartStore'
+import { useThumbnailStore } from '@/store/useThumbnailStore'
 import { SnoozeMenu } from '@/components/Smart/SnoozeMenu'
 import { api } from '@/lib/ipc'
 import { isPrivateWindow } from '@/lib/privateWindow'
@@ -52,35 +59,90 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { Tab } from '@/types/api'
 
 const menuItem = 'text-xs rounded-lg cursor-pointer gap-2'
+const emit = (name: string, detail?: unknown) => window.dispatchEvent(new CustomEvent(name, { detail }))
+
+function tabHostnameOf(url: string | undefined): string {
+  if (!url || isStartPageUrl(url)) return ''
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
+}
 
 /** Thin reading-progress line along the bottom of a tab (only while the page is partly read) */
-const ReadingProgressLine: React.FC<{ tabId: string; color: string }> = ({ tabId, color }) => {
+const ReadingProgressLine: React.FC<{ tabId: string; color: string; active: boolean }> = ({ tabId, color, active }) => {
   const progress = useSmartStore((s) => s.progress[tabId])
   if (progress === undefined || progress <= 0.03 || progress >= 0.97) return null
   return (
-    <span className="pointer-events-none absolute left-3 right-3 bottom-[3px] h-[2px] rounded-full bg-muted-foreground/10 overflow-hidden" aria-hidden>
-      <span className="block h-full rounded-full transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%`, backgroundColor: `${color}b3` }} />
+    <span
+      className={`pointer-events-none absolute left-3 right-3 h-[2px] rounded-full bg-muted-foreground/15 overflow-hidden ${
+        active ? 'bottom-[3px]' : 'bottom-[2px]'
+      }`}
+      aria-hidden
+    >
+      <span
+        className="block h-full rounded-full transition-[width] duration-300"
+        style={{ width: `${Math.round(progress * 100)}%`, backgroundColor: `${color}cc` }}
+      />
     </span>
   )
 }
-const emit = (name: string, detail?: unknown) => window.dispatchEvent(new CustomEvent(name, { detail }))
 
-/** Inverted corners at the foot of the active tab, so it flows into the toolbar below */
-const footCls = 'pointer-events-none absolute bottom-0 w-2 h-2'
-const leftFoot = { background: 'radial-gradient(circle at 0 0, transparent 7.5px, hsl(var(--chrome-bg)) 8px)' }
-const rightFoot = { background: 'radial-gradient(circle at 100% 0, transparent 7.5px, hsl(var(--chrome-bg)) 8px)' }
-
-const Favicon: React.FC<{ tab: Tab; className?: string }> = ({ tab, className = 'w-4 h-4' }) => {
+/** Tab favicon with loading state, start-page icon, broken-image fallback, and dark-mode contrast chip */
+const TabFavicon: React.FC<{ tab: Tab; className?: string; plate?: boolean }> = ({
+  tab,
+  className = 'w-3.5 h-3.5',
+  plate = true
+}) => {
   const loading = useBrowserStore((s) => !!s.loadingTabs[tab.id])
-  if (loading) return <Loader2 className={`${className} shrink-0 animate-spin text-primary`} aria-label="Loading" />
-  if (tab.isPrivate && isStartPageUrl(tab.url)) return <EyeOff className={`${className} shrink-0 text-violet-500`} />
-  return tab.favicon ? (
-    <img src={tab.favicon} alt="" className={`${className} shrink-0 rounded-sm object-contain`} draggable={false} />
+  const [failed, setFailed] = useState(false)
+  const isStart = isStartPageUrl(tab.url)
+
+  useEffect(() => {
+    setFailed(false)
+  }, [tab.favicon, tab.url])
+
+  let src = tab.favicon
+  if (!src && tab.url && !isStart) {
+    try {
+      src = `${new URL(tab.url).origin}/favicon.ico`
+    } catch {
+      src = null
+    }
+  }
+
+  const icon = loading ? (
+    <Loader2 className={`${className} shrink-0 animate-spin text-primary`} aria-label="Loading" />
+  ) : src && !failed ? (
+    <img
+      src={src}
+      alt=""
+      className={`${className} shrink-0 rounded-[3px] object-contain`}
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  ) : isStart ? (
+    isPrivateStartUrl(tab.url) ? (
+      <EyeOff className={`${className} shrink-0 text-violet-500`} />
+    ) : (
+      <Home className={`${className} shrink-0 text-primary/90`} />
+    )
+  ) : tab.isPrivate ? (
+    <EyeOff className={`${className} shrink-0 text-violet-500`} />
   ) : (
-    <Globe className={`${className} shrink-0 text-muted-foreground`} />
+    <Globe className={`${className} shrink-0 text-muted-foreground/80`} />
+  )
+
+  if (!plate) return icon
+  return (
+    <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center rounded-[5px] dark:bg-white/[0.07] bg-transparent">
+      {icon}
+    </span>
   )
 }
 
@@ -90,19 +152,388 @@ const TabDrop: React.FC<{
   draggingTab: Tab | null
   onReorder: (dragId: string, targetId: string, position: DropPosition) => void
   children: (drop: ReturnType<typeof useTabDrop>) => React.ReactElement
-}> = ({ tab, draggingTab, onReorder, children }) => children(useTabDrop({ tab, draggingTab, onReorder, orientation: 'horizontal' }))
+}> = ({ tab, draggingTab, onReorder, children }) =>
+  children(useTabDrop({ tab, draggingTab, onReorder, orientation: 'horizontal' }))
+
+interface TabContextMenuContentProps {
+  tab: Tab
+  active: boolean
+  movable: boolean
+  onTogglePin: (tab: Tab) => void
+  onDuplicate: (tab: Tab) => void
+  onRemove: (tabId: string) => void
+  onCloseOthers: (tabId: string) => void
+  onCloseRight: (tabId: string) => void
+  t: (key: string) => string
+}
+
+const TabContextMenuContent: React.FC<TabContextMenuContentProps> = ({
+  tab,
+  active,
+  movable,
+  onTogglePin,
+  onDuplicate,
+  onRemove,
+  onCloseOthers,
+  onCloseRight,
+  t
+}) => {
+  const openInSplit = () => {
+    const store = useBrowserStore.getState()
+    if (tab.id === store.activeTabId) {
+      toast.info('This tab is already showing. Pick another tab for split view.')
+      return
+    }
+    store.setSplitTabId(tab.id)
+    store.setSplitActivePane('secondary')
+  }
+
+  return (
+    <ContextMenuContent className="w-52 rounded-xl p-1 bg-popover text-popover-foreground border border-border shadow-2xl">
+      <ContextMenuItem onClick={() => onTogglePin(tab)} className={menuItem}>
+        {tab.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
+        {tab.isPinned ? t('Unpin Tab') : t('Pin Tab')}
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => onDuplicate(tab)} className={menuItem}>
+        <Copy className="w-3.5 h-3.5" /> {t('Duplicate Tab')}
+      </ContextMenuItem>
+      {active && (
+        <ContextMenuItem onClick={() => emit('tct:webview-reload')} className={menuItem}>
+          <RotateCw className="w-3.5 h-3.5" /> {t('Reload')}
+        </ContextMenuItem>
+      )}
+      {!active && (
+        <ContextMenuItem onClick={openInSplit} className={menuItem}>
+          <Columns2 className="w-3.5 h-3.5 text-primary" /> {t('Open in Split View')}
+        </ContextMenuItem>
+      )}
+      <ContextMenuItem onClick={() => emit('tct:toggle-mute-tab', { tabId: tab.id })} className={menuItem}>
+        {tab.isMuted ? (
+          <>
+            <Volume2 className="w-3.5 h-3.5 text-primary" /> {t('Unmute Tab')}
+          </>
+        ) : (
+          <>
+            <VolumeX className="w-3.5 h-3.5 text-muted-foreground" /> {t('Mute Tab')}
+          </>
+        )}
+      </ContextMenuItem>
+      {!active && !tab.isPinned && !tab.isSleeping && (
+        <ContextMenuItem
+          onClick={() => useBrowserStore.getState().setTabSleeping(tab.id, true)}
+          className={menuItem}
+        >
+          <Moon className="w-3.5 h-3.5 text-indigo-400" /> {t('Sleep Tab (Save RAM)')}
+        </ContextMenuItem>
+      )}
+      {movable && (
+        <ContextMenuItem onClick={() => void moveTabToOtherWindow(tab.id)} className={menuItem}>
+          <AppWindow className="w-3.5 h-3.5" /> {t(isExtraWindow ? 'Move to main window' : 'Move to new window')}
+        </ContextMenuItem>
+      )}
+      {!isExtraWindow && <SnoozeMenu tab={tab} onClose={() => onRemove(tab.id)} className={menuItem} />}
+      <ContextMenuSeparator />
+      <ContextMenuItem
+        onClick={() => {
+          if (tab.url) {
+            navigator.clipboard.writeText(tab.url)
+            toast.success('URL copied')
+          }
+        }}
+        className={menuItem}
+      >
+        <Copy className="w-3.5 h-3.5" /> {t('Copy URL')}
+      </ContextMenuItem>
+      <ContextMenuItem
+        onClick={() => {
+          if (tab.url) {
+            navigator.clipboard.writeText(cleanUrl(tab.url))
+            toast.success('Clean URL copied (trackers stripped)')
+          }
+        }}
+        className={menuItem}
+      >
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> {t('Copy Clean Link')}
+      </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuItem onClick={() => onRemove(tab.id)} className={`${menuItem} text-destructive hover:bg-destructive/10`}>
+        <X className="w-3.5 h-3.5" /> {t('Close Tab')}
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => onCloseOthers(tab.id)} className={menuItem}>
+        {t('Close Other Tabs')}
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => onCloseRight(tab.id)} className={menuItem}>
+        {t('Close Tabs to Right')}
+      </ContextMenuItem>
+    </ContextMenuContent>
+  )
+}
+
+interface HorizonTabProps {
+  tab: Tab
+  active: boolean
+  showDivider: boolean
+  accent: string
+  draggingId: string | null
+  draggingTab: Tab | null
+  movable: boolean
+  scrollRef: React.RefObject<HTMLDivElement | null>
+  onSelect: (tabId: string) => void
+  onRemove: (tabId: string) => void
+  onTogglePin: (tab: Tab) => void
+  onDuplicate: (tab: Tab) => void
+  onCloseOthers: (tabId: string) => void
+  onCloseRight: (tabId: string) => void
+  onReorder: (dragId: string, targetId: string, position: DropPosition) => void
+  tearOff: (tab: Tab) => (e: React.DragEvent) => void
+  t: (key: string) => string
+}
+
+const HorizonTab: React.FC<HorizonTabProps> = React.memo(
+  ({
+    tab,
+    active,
+    showDivider,
+    accent,
+    draggingId,
+    draggingTab,
+    movable,
+    scrollRef,
+    onSelect,
+    onRemove,
+    onTogglePin,
+    onDuplicate,
+    onCloseOthers,
+    onCloseRight,
+    onReorder,
+    tearOff,
+    t
+  }) => {
+    const thumbnail = useThumbnailStore((s) => s.thumbs[tab.id]?.dataUrl)
+    const unread = getUnreadCount(tab.title)
+    const displayTitle = unread ? stripUnreadPrefix(tab.title) : tab.title
+    const isSleeping = !!tab.isSleeping && !active
+    const hostname = tabHostnameOf(tab.url)
+    const isDragging = draggingId === tab.id
+
+    const activeStyle: React.CSSProperties | undefined = active
+      ? {
+          borderColor: `${accent}48`,
+          boxShadow: `0 1px 4px rgba(0, 0, 0, 0.16), 0 0 12px ${accent}1f`
+        }
+      : undefined
+
+    return (
+      <TabDrop tab={tab} draggingTab={draggingTab} onReorder={onReorder}>
+        {({ dropProps, indicator }) => (
+          <ContextMenu>
+            <Tooltip delayDuration={650}>
+              <ContextMenuTrigger asChild>
+                <TooltipTrigger asChild>
+                  <div
+                    data-tab-id={tab.id}
+                    role="tab"
+                    tabIndex={0}
+                    aria-selected={active}
+                    aria-label={displayTitle || 'New Tab'}
+                    onClick={() => onSelect(tab.id)}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        onSelect(tab.id)
+                      } else if (e.key === 'Delete') {
+                        e.preventDefault()
+                        onRemove(tab.id)
+                      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                        const all = Array.from(scrollRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])
+                        const next = all[all.indexOf(e.currentTarget) + (e.key === 'ArrowRight' ? 1 : -1)]
+                        if (next) {
+                          e.preventDefault()
+                          next.focus()
+                        }
+                      }
+                    }}
+                    {...tabDragProps(tab, tearOff(tab))}
+                    {...dropProps}
+                    onMouseDown={(e) => {
+                      if (e.button === 1) e.preventDefault()
+                    }}
+                    onAuxClick={(e) => {
+                      if (e.button === 1) {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        onRemove(tab.id)
+                      }
+                    }}
+                    style={activeStyle}
+                    className={`group relative flex items-center gap-1.5 h-[26px] min-w-[64px] max-w-[210px] flex-1 basis-[190px] pl-2 pr-1 rounded-[8px] border cursor-default select-none transition-[background-color,border-color,color,opacity,box-shadow] duration-150 ${
+                      active
+                        ? 'bg-tab-active text-foreground z-10'
+                        : isSleeping
+                          ? 'bg-muted/20 border-dashed border-border/70 text-muted-foreground opacity-70 hover:opacity-100 hover:bg-tab-hover hover:text-foreground'
+                          : 'bg-transparent border-transparent text-muted-foreground hover:bg-tab-hover hover:border-border/50 hover:text-foreground'
+                    } ${isDragging ? 'opacity-40' : ''}`}
+                  >
+                    {indicator}
+
+                    {/* Active tab bottom accent indicator */}
+                    {active && (
+                      <span
+                        className="pointer-events-none absolute left-3 right-3 bottom-0 h-[1.5px] rounded-t-full"
+                        style={{ backgroundColor: accent, boxShadow: `0 -1px 5px ${accent}66` }}
+                      />
+                    )}
+
+                    <TabFavicon tab={tab} />
+
+                    <span
+                      className={`flex-1 min-w-0 truncate text-[12px] leading-none tracking-tight ${
+                        active ? 'font-semibold text-foreground' : isSleeping ? 'italic font-normal' : 'font-medium'
+                      }`}
+                    >
+                      {displayTitle || 'New Tab'}
+                    </span>
+
+                    {/* Live Work unread count badge */}
+                    {unread && (
+                      <span
+                        className="shrink-0 min-w-[16px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold leading-[15px] text-center tabular-nums"
+                        title={`${unread} unread`}
+                      >
+                        {unread}
+                      </span>
+                    )}
+
+                    {/* Private indicator for non-start pages */}
+                    {tab.isPrivate && !isStartPageUrl(tab.url) && (
+                      <EyeOff className="w-3 h-3 shrink-0 text-violet-500" aria-label="Private tab" />
+                    )}
+
+                    {/* Sleeping indicator */}
+                    {isSleeping && (
+                      <span
+                        className="shrink-0 flex items-center justify-center w-4 h-4 rounded-md bg-indigo-500/15 text-indigo-400"
+                        title="Sleeping to save memory"
+                      >
+                        <Moon className="w-2.5 h-2.5" />
+                      </span>
+                    )}
+
+                    {/* Audio / mute toggle */}
+                    {(tab.isAudible || tab.isMuted) && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          emit('tct:toggle-mute-tab', { tabId: tab.id })
+                        }}
+                        className={`w-[18px] h-[18px] shrink-0 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+                          tab.isMuted
+                            ? 'text-destructive hover:bg-destructive/15'
+                            : 'text-primary hover:bg-primary/15 animate-pulse'
+                        }`}
+                        aria-label={tab.isMuted ? 'Unmute tab' : 'Mute tab'}
+                        title={tab.isMuted ? 'Unmute tab' : 'Mute tab'}
+                      >
+                        {tab.isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+                      </button>
+                    )}
+
+                    {/* Close button */}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onRemove(tab.id)
+                      }}
+                      className={`w-[18px] h-[18px] shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 transition-all cursor-pointer ${
+                        active
+                          ? 'opacity-80 hover:opacity-100'
+                          : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                      }`}
+                      aria-label="Close tab"
+                      title={`Close tab (${modKey}+W)`}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+
+                    <ReadingProgressLine tabId={tab.id} color={accent} active={active} />
+
+                    {/* Divider between adjacent inactive tabs */}
+                    {showDivider && (
+                      <span
+                        className="pointer-events-none absolute -right-[5px] top-1.5 bottom-1.5 w-px bg-border/60 transition-opacity group-hover:opacity-0"
+                        aria-hidden
+                      />
+                    )}
+                  </div>
+                </TooltipTrigger>
+              </ContextMenuTrigger>
+              <TooltipContent
+                side="bottom"
+                sideOffset={8}
+                className="bg-popover border border-border text-popover-foreground shadow-2xl p-2 w-[248px] rounded-xl z-[100] pointer-events-none"
+              >
+                {thumbnail && !active && (
+                  <img
+                    src={thumbnail}
+                    alt=""
+                    className="w-full aspect-[16/10] object-cover object-top rounded-lg border border-border mb-1.5"
+                  />
+                )}
+                <p className="font-semibold text-xs leading-snug line-clamp-2 text-foreground">
+                  {tab.title || 'New Tab'}
+                </p>
+                {hostname && <p className="text-[11px] text-muted-foreground truncate font-mono mt-0.5">{hostname}</p>}
+                {isSleeping && (
+                  <p className="flex items-center gap-1 text-[10.5px] text-indigo-400 mt-1">
+                    <Moon className="w-3 h-3" /> Sleeping to save memory · Click to wake
+                  </p>
+                )}
+                {tab.isPrivate && (
+                  <p className="flex items-center gap-1 text-[10.5px] text-violet-400 mt-1">
+                    <EyeOff className="w-3 h-3" /> Private tab
+                  </p>
+                )}
+              </TooltipContent>
+            </Tooltip>
+            <TabContextMenuContent
+              tab={tab}
+              active={active}
+              movable={movable}
+              onTogglePin={onTogglePin}
+              onDuplicate={onDuplicate}
+              onRemove={onRemove}
+              onCloseOthers={onCloseOthers}
+              onCloseRight={onCloseRight}
+              t={t}
+            />
+          </ContextMenu>
+        )}
+      </TabDrop>
+    )
+  },
+  (prev, next) =>
+    prev.tab === next.tab &&
+    prev.active === next.active &&
+    prev.showDivider === next.showDivider &&
+    prev.accent === next.accent &&
+    prev.draggingId === next.draggingId &&
+    prev.draggingTab === next.draggingTab &&
+    prev.movable === next.movable
+)
+HorizonTab.displayName = 'HorizonTab'
 
 /**
  * Top-bar tab layout (Settings → Tabs & Spaces → Tab layout: Horizon):
- *   [space ▾] [Space name · pinned icons] [tab | tab | active tab] [+] ···drag··· [– □ ×]
- * This row replaces the window's title bar; the toolbar (address bar) sits below it and the
- * active tab flows into it.
+ *   [brand] [space ▾ · pinned icons] [tab | active pill | sleeping] [+] ···drag··· [– □ ×]
+ * Replaces the window's title bar; the address toolbar sits cleanly underneath.
  */
 export const TabStrip: React.FC = () => {
   const { spaces, activeSpace, activeSpaceId, setActive } = useSpaces()
   const { tabs, activeTabId, setActiveTab, removeTab, updateTab, createTab, closeOtherTabs, closeTabsToRight } =
     useTabs(activeSpaceId)
   const splitTabId = useBrowserStore((s) => s.splitTabId)
+  const extraSplitTabIds = useBrowserStore((s) => s.extraSplitTabIds)
   const { updateSettings } = useSettings()
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -112,31 +543,39 @@ export const TabStrip: React.FC = () => {
   // Drag a tab left/right onto another tab to move it (pinned and normal tabs stay separate)
   const draggingId = useDraggingTabId()
   const draggingTab = draggingId ? tabs.find((t) => t.id === draggingId) ?? null : null
-  const reorderTab = (dragId: string, targetId: string, position: DropPosition) => {
-    if (!activeSpaceId) return
-    const store = useBrowserStore.getState()
-    const all = store.tabsBySpace[activeSpaceId] || []
-    const dragged = all.find((t) => t.id === dragId)
-    if (!dragged || dragId === targetId) return
-    const rest = all.filter((t) => t.id !== dragId)
-    const at = rest.findIndex((t) => t.id === targetId) + (position === 'after' ? 1 : 0)
-    if (at < 0) return
-    const next = [...rest.slice(0, at), dragged, ...rest.slice(at)].map((t, order) => ({ ...t, order }))
-    store.setTabsForSpace(activeSpaceId, next)
-    api.tabs.reorder(activeSpaceId, next.map((t) => t.id)).catch((err) => console.error('[TabStrip] Reorder failed:', err))
-  }
+  const reorderTab = useCallback(
+    (dragId: string, targetId: string, position: DropPosition) => {
+      if (!activeSpaceId) return
+      const store = useBrowserStore.getState()
+      const all = store.tabsBySpace[activeSpaceId] || []
+      const dragged = all.find((t) => t.id === dragId)
+      if (!dragged || dragId === targetId) return
+      const rest = all.filter((t) => t.id !== dragId)
+      const at = rest.findIndex((t) => t.id === targetId) + (position === 'after' ? 1 : 0)
+      if (at < 0) return
+      const next = [...rest.slice(0, at), dragged, ...rest.slice(at)].map((t, order) => ({ ...t, order }))
+      store.setTabsForSpace(activeSpaceId, next)
+      api.tabs.reorder(activeSpaceId, next.map((t) => t.id)).catch((err) => console.error('[TabStrip] Reorder failed:', err))
+    },
+    [activeSpaceId]
+  )
+
   const accent = activeSpace?.color || '#6366f1'
   const t = useT()
   const { over: linkOver, linkDropProps } = useLinkDrop('horizontal')
-  const movable = (tab: Tab) => canMoveToNewWindow(tab, !!activeSpace?.isolated)
-  const tearOff = (tab: Tab) => (e: React.DragEvent) => {
-    if (movable(tab) && !isExtraWindow && droppedOutside(e)) void moveTabToOtherWindow(tab.id)
-  }
+  const movable = useCallback((tab: Tab) => canMoveToNewWindow(tab, !!activeSpace?.isolated), [activeSpace?.isolated])
+  const tearOff = useCallback(
+    (tab: Tab) => (e: React.DragEvent) => {
+      if (movable(tab) && !isExtraWindow && droppedOutside(e)) void moveTabToOtherWindow(tab.id)
+    },
+    [movable]
+  )
 
   // Keep the active tab in view
   useEffect(() => {
+    if (!activeTabId) return
     const el = scrollRef.current?.querySelector<HTMLElement>(`[data-tab-id="${activeTabId}"]`)
-    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [activeTabId])
 
   // Vertical mouse wheel scrolls the tabs sideways
@@ -145,187 +584,104 @@ export const TabStrip: React.FC = () => {
     scrollRef.current.scrollLeft += e.deltaY
   }
 
-  const togglePin = async (tab: Tab) => {
-    if (tab.isPrivate) {
-      toast('Private tabs cannot be pinned', { description: 'Pinned tabs are restored after restart.' })
-      return
-    }
-    await updateTab(tab.id, { isPinned: !tab.isPinned })
-  }
-
-  const tabMenu = (tab: Tab, active: boolean) => (
-    <ContextMenuContent className="w-52 rounded-xl p-1">
-      <ContextMenuItem onClick={() => void togglePin(tab)} className={menuItem}>
-        {tab.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
-        {tab.isPinned ? 'Unpin tab' : 'Pin tab'}
-      </ContextMenuItem>
-      <ContextMenuItem onClick={() => void createTab({ url: tab.url, title: tab.title, favicon: tab.favicon })} className={menuItem}>
-        <Copy className="w-3.5 h-3.5" /> Duplicate
-      </ContextMenuItem>
-      {active && (
-        <ContextMenuItem onClick={() => emit('tct:webview-reload')} className={menuItem}>
-          <RotateCw className="w-3.5 h-3.5" /> Reload
-        </ContextMenuItem>
-      )}
-      {movable(tab) && (
-        <ContextMenuItem onClick={() => void moveTabToOtherWindow(tab.id)} className={menuItem}>
-          <AppWindow className="w-3.5 h-3.5" /> {t(isExtraWindow ? 'Move to main window' : 'Move to new window')}
-        </ContextMenuItem>
-      )}
-      {!isExtraWindow && <SnoozeMenu tab={tab} onClose={() => removeTab(tab.id)} className={menuItem} />}
-      <ContextMenuSeparator />
-      <ContextMenuItem onClick={() => void removeTab(tab.id)} className={menuItem}>
-        <X className="w-3.5 h-3.5" /> Close tab
-      </ContextMenuItem>
-      <ContextMenuItem onClick={() => void closeOtherTabs(tab.id)} className={menuItem}>
-        Close other tabs
-      </ContextMenuItem>
-      <ContextMenuItem onClick={() => void closeTabsToRight(tab.id)} className={menuItem}>
-        Close tabs to the right
-      </ContextMenuItem>
-    </ContextMenuContent>
+  const togglePin = useCallback(
+    async (tab: Tab) => {
+      if (tab.isPrivate) {
+        toast('Private tabs cannot be pinned', { description: 'Pinned tabs are restored after restart.' })
+        return
+      }
+      await updateTab(tab.id, { isPinned: !tab.isPinned })
+    },
+    [updateTab]
   )
 
-  /** Pinned tab: icon inside the space chip */
+  const duplicateTab = useCallback(
+    (tab: Tab) => {
+      void createTab({ url: tab.url, title: tab.title, favicon: tab.favicon })
+    },
+    [createTab]
+  )
+
+  const handleRemove = useCallback((tabId: string) => void removeTab(tabId), [removeTab])
+  const handleCloseOthers = useCallback((tabId: string) => void closeOtherTabs(tabId), [closeOtherTabs])
+  const handleCloseRight = useCallback((tabId: string) => void closeTabsToRight(tabId), [closeTabsToRight])
+  const handleTogglePin = useCallback((tab: Tab) => void togglePin(tab), [togglePin])
+
+  /** Pinned tab: compact icon chip inside the space pill */
   const renderPinned = (tab: Tab) => {
-    const active = tab.id === activeTabId || tab.id === splitTabId
+    const active = tab.id === activeTabId || (!!splitTabId && (tab.id === splitTabId || extraSplitTabIds.includes(tab.id)))
+    const isSleeping = !!tab.isSleeping && !active
     return (
       <TabDrop key={tab.id} tab={tab} draggingTab={draggingTab} onReorder={reorderTab}>
         {({ dropProps, indicator }) => (
-      <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <button
-            data-tab-id={tab.id}
-            role="tab"
-            aria-selected={active}
-            title={tab.title || tab.url}
-            onClick={() => setActiveTab(tab.id)}
-            {...tabDragProps(tab, tearOff(tab))}
-            {...dropProps}
-            className={`relative w-7 h-7 flex items-center justify-center rounded-md transition-colors ${
-              active ? 'bg-chrome shadow-sm' : 'hover:bg-background/40'
-            } ${draggingId === tab.id ? 'opacity-40' : ''}`}
-          >
-            {indicator}
-            <Favicon tab={tab} />
-            {active && <span className="absolute left-1.5 right-1.5 bottom-0.5 h-0.5 rounded-full" style={{ backgroundColor: accent }} />}
-          </button>
-        </ContextMenuTrigger>
-        {tabMenu(tab, active)}
-      </ContextMenu>
+          <ContextMenu>
+            <Tooltip delayDuration={450}>
+              <ContextMenuTrigger asChild>
+                <TooltipTrigger asChild>
+                  <button
+                    data-tab-id={tab.id}
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={tab.title || tab.url}
+                    onClick={() => setActiveTab(tab.id)}
+                    {...tabDragProps(tab, tearOff(tab))}
+                    {...dropProps}
+                    className={`relative w-6 h-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-tab-active border-border/80 shadow-sm'
+                        : isSleeping
+                          ? 'opacity-60 border-dashed border-border/60 hover:opacity-100 hover:bg-background/40'
+                          : 'border-transparent hover:bg-background/50'
+                    } ${draggingId === tab.id ? 'opacity-40' : ''}`}
+                    style={active ? { borderColor: `${accent}50`, boxShadow: `0 0 8px ${accent}22` } : undefined}
+                  >
+                    {indicator}
+                    <TabFavicon tab={tab} plate={false} />
+                    {active && (
+                      <span
+                        className="absolute left-1.5 right-1.5 bottom-0.5 h-[2px] rounded-full"
+                        style={{ backgroundColor: accent }}
+                      />
+                    )}
+                    {isSleeping && (
+                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-indigo-400 border border-sidebar" />
+                    )}
+                  </button>
+                </TooltipTrigger>
+              </ContextMenuTrigger>
+              <TooltipContent side="bottom" sideOffset={8} className="text-xs px-2.5 py-1.5 rounded-lg">
+                <p className="font-medium text-foreground">{tab.title || 'New Tab'}</p>
+                {isSleeping && <p className="text-[10.5px] text-indigo-400">Sleeping · Click to wake</p>}
+              </TooltipContent>
+            </Tooltip>
+            <TabContextMenuContent
+              tab={tab}
+              active={active}
+              movable={movable(tab)}
+              onTogglePin={handleTogglePin}
+              onDuplicate={duplicateTab}
+              onRemove={handleRemove}
+              onCloseOthers={handleCloseOthers}
+              onCloseRight={handleCloseRight}
+              t={t}
+            />
+          </ContextMenu>
         )}
       </TabDrop>
     )
   }
 
-  const renderTab = (tab: Tab, index: number) => {
-    // Both tabs of a visible split look selected, so they read as one unit
-    const isShown = (id?: string) => !!id && (id === activeTabId || id === splitTabId)
-    const active = isShown(tab.id)
-    const nextActive = isShown(normal[index + 1]?.id)
-    // Thin divider on the right, hidden next to the active tab (like Chrome)
-    const showDivider = !active && !nextActive && index < normal.length - 1
-    return (
-      <TabDrop key={tab.id} tab={tab} draggingTab={draggingTab} onReorder={reorderTab}>
-        {({ dropProps, indicator }) => (
-      <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <div
-            data-tab-id={tab.id}
-            role="tab"
-            tabIndex={0}
-            aria-selected={active}
-            title={tab.title || tab.url}
-            onClick={() => setActiveTab(tab.id)}
-            onKeyDown={(e) => {
-              if (e.target !== e.currentTarget) return
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setActiveTab(tab.id)
-              } else if (e.key === 'Delete') void removeTab(tab.id)
-              else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                const all = Array.from(scrollRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])
-                all[all.indexOf(e.currentTarget) + (e.key === 'ArrowRight' ? 1 : -1)]?.focus()
-              }
-            }}
-            {...tabDragProps(tab, tearOff(tab))}
-            {...dropProps}
-            onMouseDown={(e) => {
-              if (e.button === 1) e.preventDefault()
-            }}
-            onAuxClick={(e) => {
-              if (e.button === 1) {
-                e.preventDefault()
-                void removeTab(tab.id)
-              }
-            }}
-            className={`group relative flex items-center gap-2 self-end h-[34px] min-w-[56px] max-w-[240px] flex-1 basis-[240px] pl-3 pr-1.5 cursor-default select-none transition-colors ${
-              active
-                ? 'bg-chrome text-foreground rounded-t-lg z-10'
-                : `text-muted-foreground hover:text-foreground ${tab.isSleeping ? 'opacity-60' : ''}`
-            } ${draggingId === tab.id ? 'opacity-40' : ''}`}
-          >
-            {indicator}
-            {active && (
-              <>
-                <span className={`${footCls} -left-2`} style={leftFoot} />
-                <span className={`${footCls} -right-2`} style={rightFoot} />
-                {/* Accent line on top of the active tab (space colour) */}
-                <span
-                  className="pointer-events-none absolute top-0 left-2.5 right-2.5 h-[2px] rounded-b-full"
-                  style={{ backgroundColor: accent, boxShadow: `0 1px 6px ${accent}66` }}
-                />
-              </>
-            )}
-            {/* Hover highlight for background tabs */}
-            {!active && <span className="absolute inset-x-1 top-1 bottom-1 rounded-lg bg-muted/0 group-hover:bg-muted/60 transition-colors -z-0" />}
-
-            <span className="relative flex items-center gap-2 flex-1 min-w-0">
-              <Favicon tab={tab} />
-              <span className={`flex-1 min-w-0 truncate text-[12.5px] ${active ? 'font-semibold' : ''}`}>{tab.title || 'New Tab'}</span>
-              {tab.isPrivate && <EyeOff className="w-3 h-3 shrink-0 text-violet-500" />}
-              {(tab.isAudible || tab.isMuted) && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    emit('tct:toggle-mute-tab', { tabId: tab.id })
-                  }}
-                  className="w-5 h-5 shrink-0 flex items-center justify-center rounded-full hover:bg-muted"
-                  title={tab.isMuted ? 'Unmute tab' : 'Mute tab'}
-                >
-                  {tab.isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
-                </button>
-              )}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  void removeTab(tab.id)
-                }}
-                className={`w-5 h-5 shrink-0 flex items-center justify-center rounded-full hover:bg-muted-foreground/20 ${
-                  active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                }`}
-                title={`Close tab (${modKey}+W)`}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </span>
-
-            <ReadingProgressLine tabId={tab.id} color={accent} />
-            {showDivider && <span className="absolute right-0 top-2.5 bottom-2.5 w-px bg-border" />}
-          </div>
-        </ContextMenuTrigger>
-        {tabMenu(tab, active)}
-      </ContextMenu>
-        )}
-      </TabDrop>
-    )
-  }
+  const isShown = (id?: string) =>
+    !!id && (id === activeTabId || (!!splitTabId && (id === splitTabId || extraSplitTabIds.includes(id))))
 
   return (
-    // app-drag: empty areas move the window; Windows/macOS maximize on double-click natively
+    <TooltipProvider delayDuration={450}>
+    {/* app-drag: empty areas move the window; Windows/macOS maximize on double-click natively */}
     <div
       {...linkDropProps}
-      className={`flex items-stretch h-10 w-full bg-sidebar select-none app-drag animate-in fade-in slide-in-from-top-1 duration-200 ${linkOver ? 'ring-2 ring-inset ring-primary' : ''}`}
+      className={`flex items-center h-10 w-full bg-sidebar border-b border-border/50 select-none app-drag animate-in fade-in slide-in-from-top-1 duration-200 ${
+        linkOver ? 'ring-2 ring-inset ring-primary' : ''
+      }`}
     >
       {/* macOS traffic lights */}
       {isMac && <div className="w-[74px] shrink-0" />}
@@ -336,70 +692,70 @@ export const TabStrip: React.FC = () => {
         <div className="w-px h-4 bg-border mx-1 shrink-0" />
 
         {isPrivateWindow && (
-          <span className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[12.5px] font-semibold shrink-0">
+          <span className="flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[12px] font-semibold shrink-0">
             <EyeOff className="w-3.5 h-3.5" /> Private
           </span>
         )}
         {/* Space chip: opens the space menu; pinned tabs sit inside it */}
         {isExtraWindow && pinned.map(renderPinned)}
         {isMainWindow && (
-        <div className="flex items-center gap-0.5 h-8 pl-1 pr-1 rounded-lg bg-muted/60">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className="flex items-center gap-1.5 h-7 pl-1.5 pr-1 rounded-md text-foreground hover:bg-background/50 transition-colors"
-                title="Switch space"
-              >
-                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: accent }} />
-                <span className="text-[12.5px] font-semibold truncate max-w-[120px]">{activeSpace?.name || 'Space'}</span>
-                {activeSpace?.isolated && <UserRound className="w-3 h-3 text-primary shrink-0" />}
-                <ChevronDown className="w-3 h-3 shrink-0 text-muted-foreground" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" sideOffset={6} className="w-56 rounded-xl p-1">
-              {spaces.map((space) => (
-                <DropdownMenuItem key={space.id} onClick={() => void setActive(space.id)} className={menuItem}>
+          <div className="flex items-center gap-0.5 h-7 pl-0.5 pr-0.5 rounded-lg bg-muted/60 border border-border/40">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="flex items-center gap-1.5 h-6 pl-2 pr-1.5 rounded-md text-foreground hover:bg-background/50 transition-colors cursor-pointer"
+                  title="Switch space"
+                >
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: accent }} />
+                  <span className="text-[11.5px] font-semibold truncate max-w-[120px]">{activeSpace?.name || 'Space'}</span>
+                  {activeSpace?.isolated && <UserRound className="w-3 h-3 text-primary shrink-0" />}
+                  <ChevronDown className="w-3 h-3 shrink-0 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={6} className="w-56 rounded-xl p-1">
+                {spaces.map((space) => (
+                  <DropdownMenuItem key={space.id} onClick={() => void setActive(space.id)} className={menuItem}>
+                    <span className="w-4 flex justify-center">
+                      {space.id === activeSpaceId ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: space.color }} />
+                      )}
+                    </span>
+                    <span className="flex-1 truncate">{space.name}</span>
+                    {space.isolated && <UserRound className="w-3 h-3 text-primary" />}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuItem onClick={() => emit('tct:new-space')} className={menuItem}>
                   <span className="w-4 flex justify-center">
-                    {space.id === activeSpaceId ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: space.color }} />
-                    )}
+                    <Plus className="w-3.5 h-3.5" />
                   </span>
-                  <span className="flex-1 truncate">{space.name}</span>
-                  {space.isolated && <UserRound className="w-3 h-3 text-primary" />}
+                  New space…
                 </DropdownMenuItem>
-              ))}
-              <DropdownMenuItem onClick={() => emit('tct:new-space')} className={menuItem}>
-                <span className="w-4 flex justify-center">
-                  <Plus className="w-3.5 h-3.5" />
-                </span>
-                New space…
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => emit('open-settings', { tab: 'tabs' })} className={menuItem}>
-                <span className="w-4 flex justify-center">
-                  <Settings className="w-3.5 h-3.5" />
-                </span>
-                Space settings
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => emit('open-settings')} className={menuItem}>
-                <span className="w-4 flex justify-center">
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                </span>
-                Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void updateSettings({ tabLayout: 'sidebar' })} className={menuItem}>
-                <span className="w-4 flex justify-center">
-                  <PanelLeft className="w-3.5 h-3.5" />
-                </span>
-                Switch to Rail (side tabs)
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {pinned.length > 0 && <span className="w-px h-4 bg-border mx-0.5" />}
-          {pinned.map(renderPinned)}
-        </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => emit('open-settings', { tab: 'tabs' })} className={menuItem}>
+                  <span className="w-4 flex justify-center">
+                    <Settings className="w-3.5 h-3.5" />
+                  </span>
+                  Space settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => emit('open-settings')} className={menuItem}>
+                  <span className="w-4 flex justify-center">
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                  </span>
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void updateSettings({ tabLayout: 'sidebar' })} className={menuItem}>
+                  <span className="w-4 flex justify-center">
+                    <PanelLeft className="w-3.5 h-3.5" />
+                  </span>
+                  Switch to Rail (side tabs)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {pinned.length > 0 && <span className="w-px h-4 bg-border mx-0.5" />}
+            {pinned.map(renderPinned)}
+          </div>
         )}
       </div>
 
@@ -407,21 +763,48 @@ export const TabStrip: React.FC = () => {
       <div
         ref={scrollRef}
         onWheel={onWheel}
-        className="flex items-stretch min-w-0 overflow-x-auto overflow-y-hidden px-2 app-no-drag [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-center gap-2 min-w-0 overflow-x-auto overflow-y-hidden px-2.5 h-full app-no-drag [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="tablist"
       >
-        {normal.map(renderTab)}
+        {normal.map((tab, index) => {
+          const active = isShown(tab.id)
+          const nextActive = isShown(normal[index + 1]?.id)
+          const showDivider = !active && !nextActive && index < normal.length - 1
+          return (
+            <HorizonTab
+              key={tab.id}
+              tab={tab}
+              active={active}
+              showDivider={showDivider}
+              accent={accent}
+              draggingId={draggingId}
+              draggingTab={draggingTab}
+              movable={movable(tab)}
+              scrollRef={scrollRef}
+              onSelect={setActiveTab}
+              onRemove={handleRemove}
+              onTogglePin={handleTogglePin}
+              onDuplicate={duplicateTab}
+              onCloseOthers={handleCloseOthers}
+              onCloseRight={handleCloseRight}
+              onReorder={reorderTab}
+              tearOff={tearOff}
+              t={t}
+            />
+          )
+        })}
       </div>
 
-      <div className="flex items-center shrink-0 pl-1 app-no-drag">
+      <div className="flex items-center gap-1 shrink-0 pl-0.5 pr-1 app-no-drag">
         <ContextMenu>
           <ContextMenuTrigger asChild>
             <button
               onClick={() => void openNewTab()}
-              className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="w-6 h-6 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
               title={`New Tab (${modKey}+T) · right-click for a private tab`}
+              aria-label="New tab"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
             </button>
           </ContextMenuTrigger>
           <ContextMenuContent className="w-52 rounded-xl p-1">
@@ -438,9 +821,10 @@ export const TabStrip: React.FC = () => {
       </div>
 
       {/* Empty space drags the window */}
-      <div className="flex-1 min-w-[40px]" />
+      <div className="flex-1 min-w-[40px] h-full" />
 
       <WindowControls />
     </div>
+    </TooltipProvider>
   )
 }

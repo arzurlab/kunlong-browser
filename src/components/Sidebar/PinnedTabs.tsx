@@ -37,6 +37,9 @@ export const PinnedTabs: React.FC<PinnedTabsProps> = ({
   renderTab
 }) => {
   const splitTabId = useBrowserStore((s) => s.splitTabId)
+  const extraSplitTabIds = useBrowserStore((s) => s.extraSplitTabIds)
+  const isTabShown = (id: string) =>
+    id === activeTabId || (!!splitTabId && (id === splitTabId || extraSplitTabIds.includes(id)))
   const pinnedTabs = tabs.filter((t) => t.isPinned)
 
   if (pinnedTabs.length === 0) return null
@@ -57,7 +60,7 @@ export const PinnedTabs: React.FC<PinnedTabsProps> = ({
           <TabItem
             key={tab.id}
             tab={tab}
-            isActive={tab.id === activeTabId || tab.id === splitTabId}
+            isActive={isTabShown(tab.id)}
             accentColor={accentColor}
             collapsed={collapsed}
             onSelect={() => onSelectTab(tab.id)}

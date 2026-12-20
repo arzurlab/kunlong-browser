@@ -4,7 +4,8 @@
     var storedMode = localStorage.getItem('tct_theme_mode') || localStorage.getItem('tct_pref_theme')
     var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
     var mode = storedMode || (prefersDark ? 'dark' : 'light')
-    var accent = localStorage.getItem('tct_theme_accent') || localStorage.getItem('tct_pref_accent_preset') || 'orbit-blue'
+    var accent = localStorage.getItem('tct_theme_accent') || localStorage.getItem('tct_pref_accent_preset') || 'kunlong-blue'
+  if (accent === 'orbit-blue') accent = 'kunlong-blue'
     var isDark = mode === 'dark' || (mode === 'system' && prefersDark)
     var root = document.documentElement
     root.classList.toggle('dark', !!isDark)

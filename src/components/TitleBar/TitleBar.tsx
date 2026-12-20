@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import type { BookmarkItem } from '@/types/api'
 import { api } from '@/lib/ipc'
+import { minimizeWithPip } from '@/lib/minimizeWithPip'
 import { isPrivateWindow } from '@/lib/privateWindow'
 import { placeNewTab } from '@/lib/tabPlacement'
 import { DownloadsButton } from './DownloadsButton'
@@ -288,7 +289,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
 
   // Window buttons don't take the keyboard focus from the page (and show no outline after a click)
   const keepPageFocus = (e: React.MouseEvent) => e.preventDefault()
-  const handleMinimize = () => api.window.minimize()
+  const handleMinimize = () => void minimizeWithPip()
   const handleMaximize = async () => {
     await api.window.maximize()
     const max = await api.window.isMaximized()
@@ -298,7 +299,19 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
 
   const handleBack = () => window.dispatchEvent(new CustomEvent('tct:webview-back'))
   const handleForward = () => window.dispatchEvent(new CustomEvent('tct:webview-forward'))
-  const isLoading = useBrowserStore((s) => !!activeTab && !!s.loadingTabs[activeTab.id])
+  const isLoading = useBrowserStore((s) => {
+    const targetId =
+      s.splitTabId &&
+      s.focusedSplitTabId &&
+      (s.focusedSplitTabId === s.activeTabId ||
+        s.focusedSplitTabId === s.splitTabId ||
+        s.extraSplitTabIds.includes(s.focusedSplitTabId))
+        ? s.focusedSplitTabId
+        : s.splitTabId && s.splitActivePane === 'secondary'
+        ? s.splitTabId
+        : activeTab?.id
+    return !!targetId && !!s.loadingTabs[targetId]
+  })
   const handleReload = () => window.dispatchEvent(new CustomEvent(isLoading ? 'tct:webview-stop' : 'tct:webview-reload'))
   const topBarTabs = settings?.tabLayout === 'topbar'
 
@@ -338,8 +351,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
           url: targetUrl,
           title: title || 'New Tab'
         })
-        useBrowserStore.getState().addTabToStore(activeSpaceId, newTab)
-        useBrowserStore.getState().setActiveTabId(newTab.id)
+        placeNewTab(activeSpaceId, newTab, true)
       } catch {}
     }
   }

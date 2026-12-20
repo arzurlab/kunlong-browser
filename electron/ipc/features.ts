@@ -2,6 +2,8 @@ import { webContents, type IpcMain, type BrowserWindow } from 'electron'
 import { z } from 'zod'
 import { secureHandle } from '../security'
 import { sitePermissions, PROMPTABLE_PERMISSIONS, type PromptablePermission } from '../permissions/sitePermissions'
+import { cookieAccess, type CookieAccessKind } from '../permissions/cookieAccess'
+import { extensionManager } from '../extensions'
 import { localStorageService } from '../storage/localStorage'
 import { privacyEngine } from '../privacy/privacyEngine'
 import { syncService, decryptText } from '../storage/syncService'
@@ -26,13 +28,46 @@ const S = {
   passphrase: z.string().min(8).max(1024),
   decrypt: z.object({ content: z.string().min(1).max(200 * 1024 * 1024), passphrase: z.string().min(1).max(1024) }),
   webContentsId: z.number().int().positive(),
-  importRun: z.object({ sourceId: z.string().min(1).max(4096), bookmarks: z.boolean(), history: z.boolean() })
+  importRun: z.object({ sourceId: z.string().min(1).max(4096), bookmarks: z.boolean(), history: z.boolean() }),
+  cookieAccessSet: z.object({
+    kind: z.enum(['extension', 'site']),
+    id: z.string().min(1).max(2048),
+    name: z.string().max(120),
+    decision: z.enum(['allow', 'block']).nullable()
+  }),
+  cookieAccessKey: z.string().min(1).max(2100)
 }
 
 export function register(ipcMain: IpcMain, getMainWindow: () => BrowserWindow | null): void {
   // --- Permission prompts & per-site settings ---
   secureHandle(ipcMain, 'permissions:respond', S.permissionRespond, async (_, data: { id: string; allow: boolean; remember: boolean }) => {
-    return sitePermissions.respond(data.id, data.allow, data.remember)
+    return sitePermissions.respond(data.id, data.allow, data.remember) || cookieAccess.respond(data.id, data.allow, data.remember)
+  })
+
+  // --- Cookie access permissions (per extension & web app) ---
+  secureHandle(ipcMain, 'cookie-access:list', null, async () => {
+    return {
+      records: cookieAccess.listAll(),
+      extensions: extensionManager.listCookieCapableExtensions()
+    }
+  })
+
+  secureHandle(
+    ipcMain,
+    'cookie-access:set',
+    S.cookieAccessSet,
+    async (_, data: { kind: CookieAccessKind; id: string; name: string; decision: 'allow' | 'block' | null }) => {
+      return cookieAccess.setDecision(data.kind, data.id, data.name, data.decision)
+    }
+  )
+
+  secureHandle(ipcMain, 'cookie-access:remove', S.cookieAccessKey, async (_, key: string) => {
+    return cookieAccess.remove(key)
+  })
+
+  secureHandle(ipcMain, 'cookie-access:clear', null, async () => {
+    cookieAccess.clearAll()
+    return true
   })
 
   secureHandle(ipcMain, 'site-settings:list', null, async () => {

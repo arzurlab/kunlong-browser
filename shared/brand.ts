@@ -16,11 +16,11 @@ export interface ChannelMeta {
 
 export const BRAND = {
   name: 'Kunlong',
-  version: '0.1.2',
-  description: 'Kunlong (v0.1.2) — A fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.',
+  version: '0.1.17',
+  description: 'Kunlong (v0.1.17) — A fast, clean, and modern web browser built for smooth navigation and distraction-free workflows.',
   homepage: 'https://github.com/arzurlab/kunlong-browser',
-  repository: 'https://github.com/arzurlab/kunlong-browser',
-  author: 'TCT <arzurlab@users.noreply.github.com>',
+  repository: 'https://github.com/arzurlab/kunlong-browser.git',
+  author: 'The Capy Team - TCT <arzurlab@users.noreply.github.com>',
   defaultChannel: 'stable' as ReleaseChannel
 } as const
 

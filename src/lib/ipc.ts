@@ -149,6 +149,9 @@ export const api = {
   get siteSettings() {
     return getApi().siteSettings
   },
+  get cookieAccess() {
+    return getApi().cookieAccess
+  },
   get session() {
     return getApi().session
   },

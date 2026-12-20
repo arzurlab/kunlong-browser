@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/ipc'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { EXTENSION_STORES, STORE_LABEL, describePermission } from '@/lib/extensionStores'
 import type { BrowserExtensionInfo, ExtensionInstallPreview } from '@/types/api'
@@ -38,7 +39,7 @@ async function openInNewTab(url: string) {
   const spaceId = store.activeSpaceId || store.spaces[0]?.id
   if (!spaceId) return
   const tab = await api.tabs.create({ spaceId, url, title: 'Loading...' })
-  store.insertTabNextTo(spaceId, tab, store.activeTabId, true)
+  placeNewTab(spaceId, tab, true)
 }
 
 /**

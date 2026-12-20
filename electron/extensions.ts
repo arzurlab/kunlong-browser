@@ -13,7 +13,8 @@ import {
   type ExtensionStore
 } from './extensionStore'
 import type { BrowserExtensionInfo, ExtensionInstallPreview } from '../src/types/api'
-import { BUILTIN_EXTENSIONS, builtinSourceDir, readVersion, applyActionShim, hasActionShim, ACTION_PAGE } from './builtinExtensions'
+import { BUILTIN_EXTENSIONS, builtinSourceDir, readVersion, applyActionShim, hasActionShim, extensionRequestsCookies, ACTION_PAGE } from './builtinExtensions'
+import { cookieAccess } from './permissions/cookieAccess'
 
 /**
  * Chrome extensions (unpacked). Electron implements a subset of the Chrome extension APIs:
@@ -95,9 +96,102 @@ class ExtensionManager {
     } catch {}
 
     for (const ext of this.stored) if (ext.enabled) await this.loadEverywhere(ext)
-    // Space profiles created later get the enabled extensions too
+    // Register the permission-gated cookie bridge on existing sessions
+    this.registerCookieBridge(session.fromPartition(SHARED_TAB_PARTITION), false)
+    this.registerCookieBridge(session.fromPartition(PRIVATE_PARTITION), true)
+    for (const ses of getProfileSessions()) this.registerCookieBridge(ses, false)
+    // Space profiles created later get the enabled extensions and cookie bridge too
     onTabSessionCreated((ses) => {
+      this.registerCookieBridge(ses, ses === session.fromPartition(PRIVATE_PARTITION))
       for (const ext of this.stored) if (ext.enabled) void this.loadInto(ses, ext)
+    })
+  }
+
+  private cookieBridgeSessions = new WeakSet<Session>()
+
+  /**
+   * Handle `kunlong-internal://cookies/get-all` requests from extension service workers.
+   * Only allows known installed extensions, checks user permission via `cookieAccess`,
+   * and returns cookie names/metadata only (never cookie values).
+   */
+  private registerCookieBridge(ses: Session, isPrivate: boolean): void {
+    if (this.cookieBridgeSessions.has(ses)) return
+    this.cookieBridgeSessions.add(ses)
+    try {
+      ses.protocol.handle('kunlong-internal', async (req) => {
+        const json = (body: unknown, status = 200, allowOrigin?: string) => {
+          const headers: Record<string, string> = { 'content-type': 'application/json' }
+          if (allowOrigin) headers['access-control-allow-origin'] = allowOrigin
+          return new Response(JSON.stringify(body), { status, headers })
+        }
+        let parsed: URL
+        try {
+          parsed = new URL(req.url)
+        } catch {
+          return json([], 400)
+        }
+        if (parsed.hostname !== 'cookies' || parsed.pathname !== '/get-all') {
+          return json({ error: 'Not found' }, 404)
+        }
+
+        // Only allow requests whose browser-supplied Origin is a loaded chrome-extension:// origin.
+        // Never fall back to caller-supplied headers for web/unknown origins.
+        const origin = req.headers.get('origin') || ''
+        if (!origin.startsWith('chrome-extension://')) {
+          return json([], 403)
+        }
+        const runtimeId = origin.slice('chrome-extension://'.length).split('/')[0]
+        if (!/^[a-p]{32}$/.test(runtimeId)) {
+          return json([], 403)
+        }
+        const verifiedOrigin = `chrome-extension://${runtimeId}`
+        const ext = this.findByRuntimeId(runtimeId)
+        if (!ext || !ext.requestsCookies) {
+          return json([], 403)
+        }
+
+        const allowed = await cookieAccess.requestAccess('extension', ext.folder, ext.name, isPrivate)
+        if (!allowed) return json([], 200, verifiedOrigin)
+
+        const urlParam = parsed.searchParams.get('url') || undefined
+        const domainParam = parsed.searchParams.get('domain') || undefined
+        const list = await cookieAccess.getCookieNames(ses, { url: urlParam, domain: domainParam })
+        return json(list, 200, verifiedOrigin)
+      })
+    } catch (err) {
+      console.warn('[Extensions] Could not register cookie bridge protocol:', err)
+    }
+  }
+
+  public findByRuntimeId(runtimeId: string): { folder: string; name: string; builtin: boolean; requestsCookies: boolean } | null {
+    for (const [folder, info] of this.loaded.entries()) {
+      if (info.id === runtimeId) {
+        const stored = this.stored.find((e) => e.folder === folder)
+        if (!stored || !stored.enabled) return null
+        return {
+          folder,
+          name: info.name || folder,
+          builtin: !!stored.builtin,
+          requestsCookies: extensionRequestsCookies(path.join(this.dir, folder))
+        }
+      }
+    }
+    return null
+  }
+
+  public listCookieCapableExtensions(): Array<{ id: string; name: string; version: string; builtin: boolean; requestsCookies: boolean; icon?: string }> {
+    return this.stored.map((ext) => {
+      const live = this.loaded.get(ext.folder)
+      const dir = path.join(this.dir, ext.folder)
+      const manifest = this.readManifest(dir)
+      return {
+        id: ext.folder,
+        name: live?.name || manifest?.name || ext.folder,
+        version: live?.version || manifest?.version || '',
+        builtin: !!ext.builtin,
+        requestsCookies: extensionRequestsCookies(dir),
+        icon: manifest?.icon
+      }
     })
   }
 

@@ -56,6 +56,69 @@ export const scrollToRatioScript = (ratio: number, smooth = false) => `(function
   } catch (e) {}
 })();`
 
+/**
+ * Returns true only when the current page looks like a real reading page (article, blog post,
+ * documentation, wiki, news story) with substantive prose — not a feed, dashboard, video site,
+ * search results page, or login/payment form.
+ */
+export const IS_READING_PAGE_SCRIPT = `(function () {
+  try {
+    if (document.querySelector('input[type="password"], input[autocomplete="cc-number"]')) return false;
+    if (document.querySelector('ytd-app, ytd-browse, [data-testid="primaryColumn"]')) return false;
+    var se = document.scrollingElement || document.documentElement;
+    if (!se || se.scrollHeight < window.innerHeight * 1.4) return false;
+
+    var ogType = document.querySelector('meta[property="og:type"]');
+    var hasArticleMeta = !!(ogType && /^article$/i.test((ogType.getAttribute('content') || '').trim()));
+    if (!hasArticleMeta) {
+      var ldScripts = document.querySelectorAll('script[type="application/ld+json"]');
+      for (var i = 0; i < ldScripts.length; i++) {
+        var txt = ldScripts[i].textContent || '';
+        if (/"@type"\\s*:\\s*"(Article|NewsArticle|BlogPosting|TechArticle|ScholarlyArticle|Chapter|Book)"/i.test(txt)) {
+          hasArticleMeta = true;
+          break;
+        }
+      }
+    }
+
+    var root =
+      document.querySelector('article') ||
+      document.querySelector('#mw-content-text') ||
+      document.querySelector('[role="main"]') ||
+      document.querySelector('main') ||
+      document.querySelector('.post-content, .article-content, .entry-content, .story-body') ||
+      document.body;
+    if (!root) return false;
+
+    var skipSelector = 'nav, header, footer, aside, [role="navigation"], [role="banner"], [role="complementary"], .comments, .comment, [contenteditable="true"]';
+    var paragraphs = root.querySelectorAll('p');
+    var goodParagraphs = 0;
+    var wordCount = 0;
+
+    for (var j = 0; j < paragraphs.length; j++) {
+      var p = paragraphs[j];
+      if (p.closest && p.closest(skipSelector)) continue;
+      var text = (p.innerText || p.textContent || '').replace(/\\s+/g, ' ').trim();
+      if (text.length < 60) continue;
+
+      var linkLen = 0;
+      var links = p.querySelectorAll('a');
+      for (var k = 0; k < links.length; k++) {
+        linkLen += ((links[k].innerText || links[k].textContent || '').trim()).length;
+      }
+      if (linkLen > text.length * 0.65) continue;
+
+      goodParagraphs++;
+      wordCount += text.split(' ').length;
+      if (goodParagraphs >= 4 && wordCount >= (hasArticleMeta ? 180 : 250)) return true;
+    }
+
+    return hasArticleMeta && goodParagraphs >= 2 && wordCount >= 180;
+  } catch (e) {
+    return false;
+  }
+})();`
+
 /** Readable text of the page for "search pages you've read". Skips login / payment pages. */
 export const PAGE_TEXT_SCRIPT = `(function () {
   try {
@@ -168,7 +231,7 @@ export const HIDE_PICKER_SCRIPT = ELEMENT_PICKER_SCRIPT.replace('Click the part 
 
 /**
  * What a page draws behind itself: 'own' (it sets a background), 'dark' (it supports dark mode) or
- * 'light'. Browsers put white behind 'light' pages; Orbit's dark canvas would make them black on black.
+ * 'light'. Browsers put white behind 'light' pages; Kunlong's dark canvas would make them black on black.
  */
 export const PAGE_BASE_SCRIPT = `(() => {
   try {

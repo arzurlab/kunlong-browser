@@ -59,7 +59,85 @@ export function readingKey(rawUrl: string): string | null {
   }
 }
 
+/** Hosts whose pages are apps, video, social feeds, search, or shopping rather than reading pages */
+const NON_READING_HOSTS = [
+  'youtube.com',
+  'youtu.be',
+  'twitch.tv',
+  'netflix.com',
+  'tiktok.com',
+  'vimeo.com',
+  'bilibili.com',
+  'disneyplus.com',
+  'primevideo.com',
+  'hulu.com',
+  'spotify.com',
+  'soundcloud.com',
+  'dailymotion.com',
+  'facebook.com',
+  'fb.com',
+  'instagram.com',
+  'x.com',
+  'twitter.com',
+  'threads.net',
+  'linkedin.com',
+  'pinterest.com',
+  'snapchat.com',
+  'discord.com',
+  'telegram.org',
+  'whatsapp.com',
+  'messenger.com',
+  'slack.com',
+  'teams.microsoft.com',
+  'zoom.us',
+  'meet.google.com',
+  'google.com',
+  'bing.com',
+  'duckduckgo.com',
+  'yahoo.com',
+  'baidu.com',
+  'yandex.com',
+  'chatgpt.com',
+  'claude.ai',
+  'perplexity.ai',
+  'figma.com',
+  'canva.com',
+  'trello.com',
+  'linear.app',
+  'vercel.com',
+  'netlify.com',
+  'amazon.com',
+  'ebay.com',
+  'aliexpress.com',
+  'shopee.com',
+  'lazada.com',
+  'etsy.com',
+  'walmart.com',
+  'target.com'
+]
+
+/** Path segments that indicate feeds, dashboards, search results, accounts, or media players */
+const NON_READING_PATH_RE =
+  /^\/(home|feed|explore|trending|discover|subscriptions|shorts|watch|results|search|login|signin|signup|register|settings|account|profile|dashboard|inbox|mail|messages|notifications|cart|checkout|pricing|playlist|channel)(\/|$)/i
+
+/** Quick URL filter: skips obvious non-reading sites and bare homepages */
+export function isLikelyReadingUrl(rawUrl: string): boolean {
+  try {
+    const u = new URL(rawUrl)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false
+    const host = u.hostname.toLowerCase().replace(/^www\./, '')
+    if (NON_READING_HOSTS.some((d) => host === d || host.endsWith('.' + d))) return false
+    const path = u.pathname.replace(/\/+$/, '')
+    if (!path || path === '') return false
+    if (NON_READING_PATH_RE.test(path)) return false
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function saveReadingPosition(rawUrl: string, ratio: number): void {
+  if (!isLikelyReadingUrl(rawUrl)) return
   const key = readingKey(rawUrl)
   if (!key || ratio < 0) return
   const data = load()
@@ -75,8 +153,19 @@ export function saveReadingPosition(rawUrl: string, ratio: number): void {
   scheduleSave()
 }
 
-/** Saved position worth offering (between 5% and 97%), else null */
+/** Saved position worth offering (between 5% and 97%) for a reading page, else null */
 export function getReadingPosition(rawUrl: string): number | null {
+  if (!isLikelyReadingUrl(rawUrl)) {
+    const key = readingKey(rawUrl)
+    if (key) {
+      const data = load()
+      if (data[key]) {
+        delete data[key]
+        scheduleSave()
+      }
+    }
+    return null
+  }
   const key = readingKey(rawUrl)
   if (!key) return null
   const e = load()[key]

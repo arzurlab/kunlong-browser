@@ -22,7 +22,6 @@ export const TRANSLATE_LANGUAGES: Array<{ id: string; name: string }> = [
   { id: 'pt', name: 'Português' },
   { id: 'ru', name: 'Русский' },
   { id: 'es', name: 'Español' },
-  { id: 'th', name: 'ไทย' },
   { id: 'tr', name: 'Türkçe' },
   { id: 'uk', name: 'Українська' },
   { id: 'vi', name: 'Tiếng Việt' }

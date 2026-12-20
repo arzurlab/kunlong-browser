@@ -1,6 +1,6 @@
 import dotenv from 'dotenv'
 import os from 'os'
-import { app, BrowserWindow, ipcMain, session, nativeTheme, powerSaveBlocker, webContents } from 'electron'
+import { app, BrowserWindow, ipcMain, session, nativeTheme, powerSaveBlocker, webContents, protocol } from 'electron'
 import { createMainWindow } from './windows/mainWindow'
 import { setupWindowsTaskbar } from './windows/taskbar'
 import { registerAllIpc } from './ipc'
@@ -18,6 +18,7 @@ import { initAppPaths, runStartupMigration } from './storage/paths'
 import { devtoolsManager } from './devtools/devtoolsManager'
 import { privacyEngine } from './privacy/privacyEngine'
 import { sitePermissions } from './permissions/sitePermissions'
+import { cookieAccess } from './permissions/cookieAccess'
 import { syncService } from './storage/syncService'
 import { PRIVATE_PARTITION } from './privacy/types'
 import { PRIVATE_WINDOW_SPACE_ID, PRIVATE_START } from '../shared/privateWindow'
@@ -196,6 +197,14 @@ process.on('unhandledRejection', (reason: any) => {
   }
   console.error('[Main Process] Unhandled Promise Rejection:', reason)
 })
+
+// Privileged internal scheme used by the permission-gated extension cookie-name bridge
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'kunlong-internal',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true }
+  }
+])
 
 let mainWindow: BrowserWindow | null = null
 /** Create the main window (at start, and again if it was closed while other windows stayed open) */
@@ -395,6 +404,8 @@ const getWebviewThemeScript = (_isDark?: boolean) => `
 
       var universalStyle = document.getElementById('tct-orbit-universal-theme');
       if (universalStyle && universalStyle.parentNode) universalStyle.parentNode.removeChild(universalStyle);
+      var kunlongStyle = document.getElementById('kunlong-universal-theme');
+      if (kunlongStyle && kunlongStyle.parentNode) kunlongStyle.parentNode.removeChild(kunlongStyle);
 
       if (document.documentElement) {
         document.documentElement.classList.remove('tct-force-dark');
@@ -600,6 +611,7 @@ if (!gotSingleInstanceLock) {
     bookmarksService.init()
     syncService.init()
     sitePermissions.init(() => mainWindow)
+    cookieAccess.init(() => mainWindow)
     smartService.init(() => mainWindow)
     pageTools.init()
     addressService.init()

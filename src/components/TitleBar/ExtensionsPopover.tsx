@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/ipc'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import type { BrowserExtensionInfo } from '@/types/api'
 
@@ -57,7 +58,7 @@ async function openUrlInNewTab(url: string) {
   const spaceId = store.activeSpaceId || store.spaces[0]?.id
   if (!spaceId) return
   const tab = await api.tabs.create({ spaceId, url, title: 'Extension' })
-  store.insertTabNextTo(spaceId, tab, store.activeTabId, true)
+  placeNewTab(spaceId, tab, true)
 }
 
 /** Toolbar click: open the extension's popup page, else its options, else the manager */

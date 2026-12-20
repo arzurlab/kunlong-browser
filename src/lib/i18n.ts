@@ -2,7 +2,19 @@ import { useCallback } from 'react'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { LANGUAGES, TRANSLATIONS, type LanguageId } from '@/lib/locales'
 
-const COLUMN: Partial<Record<LanguageId, 0 | 1 | 2>> = { es: 0, fr: 1, de: 2 }
+const COLUMN: Partial<Record<LanguageId, number>> = {
+  es: 0,
+  fr: 1,
+  de: 2,
+  km: 3,
+  zh: 4,
+  ja: 5,
+  ko: 6,
+  vi: 7,
+  pt: 8,
+  ru: 9,
+  id: 10
+}
 
 /** Interface language: English unless chosen ("system" = the OS language if it is available) */
 export function resolveLanguage(setting: string | undefined, system = typeof navigator === 'undefined' ? 'en' : navigator.language): LanguageId {

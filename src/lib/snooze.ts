@@ -57,6 +57,11 @@ export function snoozeOptions(): SnoozeOption[] {
   return opts
 }
 
+/** Notify UI surfaces (e.g. Horizon tab strip, Smart Tools) that snoozed tabs changed */
+export function notifySnoozeChanged(): void {
+  window.dispatchEvent(new CustomEvent('tct:snooze-changed'))
+}
+
 /** Save the snooze, then close the tab */
 export async function snoozeTab(tab: Tab, option: SnoozeOption, closeTab: () => void | Promise<unknown>): Promise<void> {
   if (tab.isPrivate) {
@@ -83,12 +88,16 @@ export async function snoozeTab(tab: Tab, option: SnoozeOption, closeTab: () => 
       wakeOnSpaceOpen: option.wakeOnSpaceOpen
     })
     await closeTab()
+    notifySnoozeChanged()
     toast.success(option.wakeAt ? `Snoozed until ${option.hint}` : 'Snoozed until you open this space again', {
       description: tab.title,
       action: {
         label: 'Undo',
         onClick: () => {
-          void api.smart.snoozeRemove(item.id).then(() => reopenSnoozed([item], false))
+          void api.smart.snoozeRemove(item.id).then(() => {
+            notifySnoozeChanged()
+            return reopenSnoozed([item], false)
+          })
         }
       }
     })
@@ -118,4 +127,5 @@ export async function reopenSnoozed(items: SnoozedTab[], announce = true): Promi
       description: items.length === 1 ? items[0].title : items.map((i) => i.title).slice(0, 3).join(' · ')
     })
   }
+  if (items.length > 0) notifySnoozeChanged()
 }

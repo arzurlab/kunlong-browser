@@ -1,6 +1,15 @@
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { api } from '@/lib/ipc'
-import { isUrl, normalizeUrl, buildSearchUrl, SEARCH_ENGINES } from '@/lib/searchEngines'
+import {
+  isUrl,
+  normalizeUrl,
+  buildSearchUrl,
+  parseSearchBang,
+  isSearchEngineId,
+  DEFAULT_ENGINE,
+  SEARCH_ENGINES,
+  type SearchEngineId
+} from '@/lib/searchEngines'
 import { resolveIsDark } from '@/lib/theme'
 import { placeNewTab } from '@/lib/tabPlacement'
 import { isPrivateWindow } from '@/lib/privateWindow'
@@ -30,23 +39,93 @@ export function isPrivateStartUrl(url: string | null | undefined): boolean {
   return url === PRIVATE_START_URL || url === 'orbit://private'
 }
 
-/**
- * Navigate a start-page tab: a URL opens directly, anything else is searched with the default
- * engine. Changing the tab URL swaps the internal page for a real webview.
- */
-export async function navigateFromStartPage(tabId: string, raw: string): Promise<void> {
-  const input = raw.trim()
-  if (!input) return
+function resolveStartSearchTarget(
+  raw: string,
+  engineOverride?: SearchEngineId
+): { url: string; title: string } | null {
   const settings = useBrowserStore.getState().settings
-  const engine = ((settings?.defaultSearchEngine as keyof typeof SEARCH_ENGINES) || 'duckduckgo') as keyof typeof SEARCH_ENGINES
-  const asUrl = isUrl(input)
-  const url = asUrl ? normalizeUrl(input) : buildSearchUrl(input, engine, resolveIsDark(settings?.theme))
-  const title = asUrl ? input : `${input} - ${SEARCH_ENGINES[engine]?.name || 'Search'}`
-  useBrowserStore.getState().updateTabInStore(tabId, { url, title })
+  const isDark = resolveIsDark(settings?.theme)
+
+  const bang = parseSearchBang(raw)
+  if (bang) {
+    const bangEngine = SEARCH_ENGINES[bang.engineId]
+    if (!bang.cleanQuery) {
+      return {
+        url: bangEngine.homeUrl,
+        title: bangEngine.name
+      }
+    }
+    return {
+      url: buildSearchUrl(bang.cleanQuery, bang.engineId, isDark),
+      title: `${bang.cleanQuery} - ${bangEngine.name}`
+    }
+  }
+
+  const input = raw.trim()
+  if (!input) return null
+
+  if (isUrl(input)) {
+    return {
+      url: normalizeUrl(input),
+      title: input
+    }
+  }
+
+  const engine: SearchEngineId = isSearchEngineId(engineOverride)
+    ? engineOverride
+    : isSearchEngineId(settings?.defaultSearchEngine)
+      ? (settings?.defaultSearchEngine as SearchEngineId)
+      : DEFAULT_ENGINE
+
+  return {
+    url: buildSearchUrl(input, engine, isDark),
+    title: `${input} - ${SEARCH_ENGINES[engine]?.name || 'Search'}`
+  }
+}
+
+/**
+ * Navigate a start-page tab: supports `!bang` shortcuts, direct URLs, and optional engine override.
+ * Changing the tab URL swaps the internal page for a real webview.
+ */
+export async function navigateFromStartPage(
+  tabId: string,
+  raw: string,
+  engineOverride?: SearchEngineId
+): Promise<void> {
+  const target = resolveStartSearchTarget(raw, engineOverride)
+  if (!target) return
+  useBrowserStore.getState().updateTabInStore(tabId, target)
   try {
-    await api.tabs.update(tabId, { url, title })
+    await api.tabs.update(tabId, target)
   } catch (err) {
     console.error('[StartPage] Navigation failed:', err)
+  }
+}
+
+/**
+ * Open a Start Page search or URL in a brand-new tab in the active space, placed via placeNewTab.
+ */
+export async function openStartSearchInNewTab(
+  raw: string,
+  engineOverride?: SearchEngineId,
+  isPrivate?: boolean
+): Promise<void> {
+  const target = resolveStartSearchTarget(raw, engineOverride)
+  if (!target) return
+  const store = useBrowserStore.getState()
+  const spaceId = store.activeSpaceId || store.spaces[0]?.id
+  if (!spaceId) return
+  try {
+    const tab = await api.tabs.create({
+      spaceId,
+      url: target.url,
+      title: target.title,
+      groupId: null,
+      isPrivate: !!isPrivate
+    })
+    placeNewTab(spaceId, tab, true)
+  } catch (err) {
+    console.error('[StartPage] Open search in new tab failed:', err)
   }
 }
 
@@ -66,8 +145,8 @@ export async function openNewTab(): Promise<void> {
   if (!spaceId) return
   try {
     const tab = isPrivateWindow
-      ? await api.tabs.create({ spaceId, url: PRIVATE_START_URL, title: PRIVATE_START_TITLE })
-      : await api.tabs.create({ spaceId, url: START_PAGE_URL, title: START_PAGE_TITLE })
+      ? await api.tabs.create({ spaceId, url: PRIVATE_START_URL, title: PRIVATE_START_TITLE, isPrivate: true, groupId: null })
+      : await api.tabs.create({ spaceId, url: START_PAGE_URL, title: START_PAGE_TITLE, groupId: null })
     placeNewTab(spaceId, tab)
   } catch (err) {
     console.error('[StartPage] Could not open start page:', err)

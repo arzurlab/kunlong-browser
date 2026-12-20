@@ -22,6 +22,7 @@ import { lockDownSessionPermissions } from '../security'
 import { isAppUiFile } from '../appUi'
 import { downloadsService } from '../storage/downloadsService'
 import { sitePermissions } from '../permissions/sitePermissions'
+import { cookieAccess } from '../permissions/cookieAccess'
 import { SHARED_TAB_PARTITION, getProfileSessions, onTabSessionCreated } from '../sessions'
 import { applyClientHintHeaders } from '../userAgent'
 
@@ -541,6 +542,7 @@ export class PrivacyEngine {
   public async clearPrivateSession(): Promise<void> {
     const ses = session.fromPartition(PRIVATE_PARTITION)
     sitePermissions.clearPrivate()
+    cookieAccess.clearPrivate()
     downloadsService.clearEphemeral()
     this.forgetPrivateTraces()
     try {

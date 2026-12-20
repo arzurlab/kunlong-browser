@@ -108,7 +108,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
         e.preventDefault()
         onClose()
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const all = Array.from(document.querySelectorAll<HTMLElement>('[data-orbit-tab]'))
+        const all = Array.from(document.querySelectorAll<HTMLElement>('[data-kunlong-tab]'))
         const next = all[all.indexOf(e.currentTarget as HTMLElement) + (e.key === 'ArrowDown' ? 1 : -1)]
         if (next) {
           e.preventDefault()
@@ -116,7 +116,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
         }
       }
     },
-    'data-orbit-tab': true,
+    'data-kunlong-tab': true,
     'data-tab-id': tab.id
   }
 

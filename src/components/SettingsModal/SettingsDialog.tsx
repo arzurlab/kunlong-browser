@@ -18,7 +18,7 @@ import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
 import { ACCENT_PRESETS } from '@/lib/theme'
 import type { ThemeMode, AccentPreset, WebColorScheme, StartupBehavior, AutoArchiveDuration } from '@/types/api'
-import { SEARCH_ENGINES, type SearchEngineId } from '@/lib/searchEngines'
+import { SEARCH_ENGINES, isSearchEngineId, DEFAULT_ENGINE, type SearchEngineId } from '@/lib/searchEngines'
 import { modKey, getPlatformDescription } from '@/lib/platform'
 import browserLogo from '@/assets/logo.png'
 import { usePrivacyShield } from '@/hooks/usePrivacyShield'
@@ -53,11 +53,13 @@ import {
   FolderDown,
   FolderOpen,
   ZoomIn,
-  Database
+  Database,
+  Cookie
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { BackupSettings } from './BackupSettings'
 import { SiteSettingsPanel } from './SiteSettingsPanel'
+import { CookieAccessPanel } from './CookieAccessPanel'
 import { DefaultBrowserCard } from './DefaultBrowserCard'
 import { SearchSuggestionsToggle } from './SearchSuggestionsToggle'
 import { BrowserImportPanel, EncryptedSyncPanel } from './DataSyncPanels'
@@ -83,6 +85,7 @@ type SettingsTab =
   | 'downloads'
   | 'privacy'
   | 'sites'
+  | 'cookies'
   | 'performance'
   | 'shortcuts'
   | 'backup'
@@ -184,7 +187,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const setAccentStore = useThemeStore((s) => s.setAccent)
   const setWebColorSchemeStore = useThemeStore((s) => s.setWebColorScheme)
 
-  const currentEngine = (settings?.defaultSearchEngine as SearchEngineId) || 'duckduckgo'
+  const currentEngine: SearchEngineId = isSearchEngineId(settings?.defaultSearchEngine)
+    ? (settings?.defaultSearchEngine as SearchEngineId)
+    : DEFAULT_ENGINE
   const isSidebarCollapsed = settings?.sidebarCollapsed ?? false
 
   // Downloads and Zoom state
@@ -318,8 +323,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const handleResetSettings = async () => {
     await setThemeModeStore('dark')
     await setTheme('dark')
-    await setAccentStore('orbit-blue')
-    await setAccentPreset('orbit-blue')
+    await setAccentStore('kunlong-blue')
+    await setAccentPreset('kunlong-blue')
     await setWebColorSchemeStore('match-browser')
     await persistWebColorScheme('match-browser')
     setDefaultSearchEngine('duckduckgo')
@@ -393,6 +398,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
     { id: 'downloads', label: 'Downloads', icon: Download },
     { id: 'privacy', label: 'Privacy & Shield', icon: Shield },
     { id: 'sites', label: 'Site Settings', icon: Globe },
+    { id: 'cookies', label: 'Cookie Access', icon: Cookie },
     { id: 'performance', label: 'Performance', icon: Zap },
     { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard },
     { id: 'backup', label: 'Data & Backup', icon: Database },
@@ -401,7 +407,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[92vw] max-w-2xl h-[85vh] max-h-[620px] min-h-[420px] p-0 overflow-hidden bg-card text-card-foreground border border-border shadow-2xl rounded-2xl flex flex-col">
+      <DialogContent className="w-[92vw] max-w-3xl h-[88vh] max-h-[720px] min-h-[420px] p-0 overflow-hidden bg-card text-card-foreground border border-border shadow-2xl rounded-2xl flex flex-col">
         {/* Header */}
         <DialogHeader className="px-5 py-3.5 border-b border-border bg-muted/30 shrink-0">
           <div className="flex items-center justify-between">
@@ -987,30 +993,60 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
                     Default Search Engine
                   </h4>
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {Object.values(SEARCH_ENGINES).map((engine) => {
                       const isSelected = currentEngine === engine.id
                       return (
                         <button
                           key={engine.id}
                           type="button"
-                          onClick={() => handleSelectEngine(engine.id as SearchEngineId)}
-                          className={`flex flex-col items-center justify-center p-3.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                          onClick={() => handleSelectEngine(engine.id)}
+                          className={`flex flex-col justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
                             isSelected
-                              ? 'bg-primary/15 border-primary text-primary font-bold shadow-xs ring-1 ring-primary/40'
-                              : 'bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground'
+                              ? 'bg-primary/10 border-primary ring-1 ring-primary/40 shadow-xs'
+                              : 'bg-card border-border hover:bg-muted/60 hover:border-primary/30'
                           }`}
                         >
-                          <span className="text-sm font-bold mb-1">{engine.name}</span>
-                          {isSelected && (
-                            <span className="flex items-center gap-1 text-[11px] text-primary font-semibold">
-                              <Check className="w-3 h-3" /> Selected
-                            </span>
-                          )}
+                          <div className="flex items-center justify-between gap-2 w-full">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={`w-2.5 h-2.5 rounded-full shrink-0 shadow-xs ${engine.dotClass}`}
+                                style={{ backgroundColor: engine.color }}
+                              />
+                              <span className="text-xs font-bold text-foreground truncate">
+                                {engine.name}
+                              </span>
+                              {engine.bangs[0] && (
+                                <code className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-muted/80 border border-border text-muted-foreground shrink-0">
+                                  {engine.bangs[0]}
+                                </code>
+                              )}
+                            </div>
+                            {isSelected && (
+                              <span className="flex items-center gap-0.5 text-[11px] text-primary font-semibold shrink-0">
+                                <Check className="w-3.5 h-3.5" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-1 leading-snug line-clamp-1">
+                            {engine.description}
+                          </p>
                         </button>
                       )
                     })}
                   </div>
+                </div>
+
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-[11px] text-muted-foreground leading-relaxed">
+                  <span className="font-semibold text-foreground">Instant !bang shortcuts: </span>
+                  Prefix or suffix any search on the Start Page or Command Bar with a bang like{' '}
+                  <code className="px-1 py-0.5 rounded bg-background border border-border font-mono text-[10px] text-foreground">!g</code>,{' '}
+                  <code className="px-1 py-0.5 rounded bg-background border border-border font-mono text-[10px] text-foreground">!ddg</code>,{' '}
+                  <code className="px-1 py-0.5 rounded bg-background border border-border font-mono text-[10px] text-foreground">!br</code>,{' '}
+                  <code className="px-1 py-0.5 rounded bg-background border border-border font-mono text-[10px] text-foreground">!sp</code>,{' '}
+                  <code className="px-1 py-0.5 rounded bg-background border border-border font-mono text-[10px] text-foreground">!e</code>, or{' '}
+                  <code className="px-1 py-0.5 rounded bg-background border border-border font-mono text-[10px] text-foreground">!b</code>{' '}
+                  to search that engine directly without changing your default.
                 </div>
 
                 <div className="space-y-3.5 pt-2 border-t border-border">
@@ -1038,7 +1074,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                         Tab Key Search Engine Switching
                       </p>
                       <p className="text-[11px] text-muted-foreground">
-                        Press Tab in Command Bar to quickly cycle between Google, DuckDuckGo, and Bing
+                        Press Tab in Command Bar to quickly cycle through all 6 web search engines
                       </p>
                     </div>
                     <Switch
@@ -1757,6 +1793,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
 
             {/* SITE SETTINGS TAB */}
             {activeTab === 'sites' && <SiteSettingsPanel />}
+
+            {/* COOKIE ACCESS TAB */}
+            {activeTab === 'cookies' && <CookieAccessPanel />}
 
             {/* 8. BACKUP & RESTORE TAB */}
             {activeTab === 'backup' && (

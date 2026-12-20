@@ -3,7 +3,7 @@
 # ==============================================================================
 node_modules/
 .pnp/
-.pnp.js
+.pnp.*
 .pnpm-store/
 .yarn/cache/
 .yarn/unplugged/
@@ -18,7 +18,7 @@ node_modules/
 !.env.example
 *.local
 
-# Certificates, keystores & private signing keys (critical for Electron release builds)
+# Certificates, keystores & private signing keys (Electron release builds)
 *.p12
 *.pfx
 *.pem
@@ -31,7 +31,7 @@ csc-*.json
 
 # ==============================================================================
 # 3. Build Outputs, Packaging & Installers (electron-builder / electron-vite)
-# Note: Do NOT ignore 'build/' as it contains static packaging icons and macOS entitlements.
+# Note: Do NOT ignore 'build/' — it holds packaging icons & macOS entitlements.
 # ==============================================================================
 out/
 dist/
@@ -44,6 +44,7 @@ dev-app-update.yml
 # Installer packages & distribution artifacts
 *.exe
 *.msi
+*.appx
 *.dmg
 *.pkg
 *.AppImage
@@ -64,17 +65,15 @@ latest*.yaml
 # ==============================================================================
 .vite/
 .cache/
-.turbo/
-.parcel-cache/
 *.tsbuildinfo
 
-# Temporary bundled config files left behind when a dev/build run is interrupted
+# Temporary bundled config files left behind by interrupted dev/build runs
 electron.vite.config.*.mjs
 vite.config.*.timestamp-*.mjs
 vite.config.*.timestamp-*.js
 
 # ==============================================================================
-# 5. Database, SQLite & Local Storage Files (Prisma / JSON Storage)
+# 5. Database & SQLite Files
 # ==============================================================================
 *.db
 *.db-journal
@@ -82,12 +81,9 @@ vite.config.*.timestamp-*.js
 *.db-shm
 *.sqlite
 *.sqlite3
-*.sqlite-journal
-*.sqlite3-journal
-*.sqlite-wal
-*.sqlite-shm
-*.sqlite3-wal
-*.sqlite3-shm
+*.sqlite*-journal
+*.sqlite*-wal
+*.sqlite*-shm
 
 # ==============================================================================
 # 6. Electron Runtime, Crash Dumps & Development User Data
@@ -99,13 +95,14 @@ minidumps/
 *.dump
 userData/
 User Data/
-# Anchored to the repo root so source files with the same name are never silently ignored
+# Anchored to repo root so source files with the same name are never ignored
 /tct-orbit-data.json
 /state.json
 /history.json
 /privacy-shield-prefs.json
 /adblocker-cache.bin
-orbit.db*
+/adblocker-cache-full.bin
+/orbit.db*
 # Atomic-write temp files (*.tmp written before rename)
 *.tmp
 
@@ -133,7 +130,6 @@ coverage/
 # 9. Linter & Formatter Caches
 # ==============================================================================
 .eslintcache
-.stylelintcache
 .prettiercache
 
 # ==============================================================================
@@ -148,13 +144,12 @@ coverage/
 *.sublime-workspace
 *.sublime-project
 
-# Visual Studio Code: retain team workspace configurations, ignore local user state
+# Visual Studio Code: retain team configs, ignore local user state
 .vscode/*
 !.vscode/settings.json
 !.vscode/launch.json
 !.vscode/extensions.json
 !.vscode/tasks.json
-.vscode/*.log
 
 # ==============================================================================
 # 11. AI Assistants, Agents & Scratch Directories

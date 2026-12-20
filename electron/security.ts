@@ -220,6 +220,7 @@ export const Schemas = {
     newTabPage: z.enum(['command-bar', 'start-page']).optional(),
     tabLayout: z.enum(['sidebar', 'topbar']).optional(),
     newTabsOnTop: z.boolean().optional(),
+    autoMiniPlayer: z.boolean().optional(),
     favoritesBar: z.enum(['always', 'never', 'new-tab']).optional(),
     spellcheck: z.boolean().optional(),
     spellcheckLanguages: z.array(z.string().regex(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)).max(10).optional(),

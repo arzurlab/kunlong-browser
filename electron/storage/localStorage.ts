@@ -76,7 +76,7 @@ const DEFAULT_DATA: LocalBrowserData = {
     theme: 'dark',
     sidebarCollapsed: false,
     accentColor: '#6366f1',
-    accentPreset: 'orbit-blue',
+    accentPreset: 'kunlong-blue',
     webColorScheme: 'match-browser',
     smoothScrolling: true,
     startupBehavior: 'previous-session',
@@ -86,6 +86,7 @@ const DEFAULT_DATA: LocalBrowserData = {
     openFolderOnDownload: true,
     defaultZoom: 100,
     autoArchiveDuration: 'off',
+    newTabsOnTop: false,
     updatedAt: new Date().toISOString()
   },
   spaces: [
@@ -540,14 +541,31 @@ class LocalStorageService {
 
   public createTab(data: CreateTabData): Tab {
     const spaceTabs = this.data.tabs.filter((t) => t.spaceId === data.spaceId).sort((a, b) => a.order - b.order)
-    const insertOrder = data.order !== undefined ? data.order : spaceTabs.length
+    let insertOrder: number
 
-    // If inserting in the middle, shift all subsequent tabs' orders by 1
+    // If inserting at a specific position, shift all subsequent tabs' orders by 1
     if (data.order !== undefined) {
+      insertOrder = data.order
       for (const t of spaceTabs) {
         if (t.order >= insertOrder) {
           t.order += 1
         }
+      }
+    } else {
+      // Normalize existing orders so sparse indices after closing tabs never sort after a newly appended tab
+      spaceTabs.forEach((t, idx) => {
+        t.order = idx
+      })
+      if (this.data.settings?.newTabsOnTop && !data.isPinned) {
+        const firstUnpinned = spaceTabs.findIndex((t) => !t.isPinned)
+        insertOrder = firstUnpinned === -1 ? spaceTabs.length : firstUnpinned
+        for (const t of spaceTabs) {
+          if (t.order >= insertOrder) {
+            t.order += 1
+          }
+        }
+      } else {
+        insertOrder = spaceTabs.length
       }
     }
 
@@ -632,12 +650,24 @@ class LocalStorageService {
   }
 
   public reorderTabs(spaceId: string, orderedIds: string[]): Tab[] {
-    orderedIds.forEach((tabId, newOrder) => {
-      const tab = this.data.tabs.find((t) => t.id === tabId && t.spaceId === spaceId)
-      if (tab) {
-        tab.order = newOrder
+    const indexById = new Map(orderedIds.map((id, idx) => [id, idx]))
+    const unlisted: Tab[] = []
+    for (const tab of this.data.tabs) {
+      if (tab.spaceId !== spaceId) continue
+      const nextOrder = indexById.get(tab.id)
+      if (nextOrder !== undefined) {
+        tab.order = nextOrder
+      } else {
+        unlisted.push(tab)
       }
-    })
+    }
+    if (unlisted.length > 0) {
+      unlisted.sort((a, b) => a.order - b.order)
+      let nextOrder = orderedIds.length
+      for (const tab of unlisted) {
+        tab.order = nextOrder++
+      }
+    }
     this.save()
     return this.listTabs(spaceId)
   }

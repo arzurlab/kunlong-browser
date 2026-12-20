@@ -7,7 +7,7 @@
  */
 
 export const LEGAL_LAST_UPDATED = 'November 25, 2026'
-export const LEGAL_PUBLISHER = 'TCT'
+export const LEGAL_PUBLISHER = 'The Capy Team - TCT'
 /** No support address until the project owns a domain. Issues are public: the texts say so. */
 export const LEGAL_CONTACT = 'github.com/arzurlab/kunlong-browser/issues'
 
@@ -79,7 +79,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             'Updates: the installed version asks GitHub Releases for a new version every few hours and downloads it (on by default, Settings → About). GitHub can see your IP address and the version requested. The Microsoft Store version is updated by the Store instead.',
             'Spelling dictionaries: downloaded once per language from Google servers when spell checking is on (the default, except on macOS, which uses its own dictionaries). What you type is checked on your computer.',
             '"Translate page" and "Translate selection": open Google Translate, only when you choose them. Google receives the page address or the selected text.',
-            '"Create QR Code": sends the address to api.qrserver.com to draw the code, only when you choose it.',
+            '"Create QR Code": generated locally on your computer. The address is never sent anywhere.',
             '"Ask this page": sends the page text to an Ollama model running on your own computer (127.0.0.1), only when you ask. It does not leave your computer through Kunlong.',
             'Encrypted DNS (DNS over HTTPS): when enabled (on by default), the names of the sites you visit are resolved through the provider you choose (Cloudflare by default, or Mullvad, Quad9 or AdGuard) instead of your internet provider. That provider handles those lookups under its own privacy policy.',
             'Your search engine: searches typed in the address bar or command bar are sent to the search engine you choose (DuckDuckGo by default). When search suggestions are on (Settings → Search Engine), what you type is also sent to that search engine; they are never used in private tabs.',

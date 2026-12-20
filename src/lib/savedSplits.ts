@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { placeNewTab } from '@/lib/tabPlacement'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { api } from '@/lib/ipc'
 import type { SavedSplit, Tab } from '@/types/api'
@@ -14,7 +15,7 @@ async function ensureTab(spaceId: string, url: string, title: string, exclude?: 
     return existing
   }
   const tab = await api.tabs.create({ spaceId, url, title: title || 'Loading...' })
-  store.addTabToStore(spaceId, tab, null, false)
+  placeNewTab(spaceId, tab, false)
   return tab
 }
 
