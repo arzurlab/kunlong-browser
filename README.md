@@ -44,8 +44,16 @@ Download the file for your computer from the [latest release](https://github.com
 
 **Easiest (one command in Terminal — no Gatekeeper warning):**
 
+Install the latest stable release:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/arzurlab/kunlong-browser/main/scripts/install-mac.sh | bash
+```
+
+Or install a specific / beta release (pass any release tag from [Releases](https://github.com/arzurlab/kunlong-browser/releases), e.g. `v0.1.18-beta.2`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arzurlab/kunlong-browser/main/scripts/install-mac.sh | bash -s -- v0.1.18-beta.2
 ```
 
 **Or install from the `.dmg` manually:**
