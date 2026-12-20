@@ -42,10 +42,24 @@ Download the file for your computer from the [latest release](https://github.com
 
 ### First start on a Mac
 
-The Mac app is not notarized by Apple, so macOS asks once for each version:
+**Easiest (one command in Terminal — no Gatekeeper warning):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arzurlab/kunlong-browser/main/scripts/install-mac.sh | bash
+```
+
+**Or install from the `.dmg` manually:**
+
+The `.dmg` is not notarized by Apple, so macOS asks once for each version:
 
 1. Drag **Kunlong** into Applications and open it. macOS shows a warning; close it.
 2. Open **System Settings → Privacy & Security** and choose **Open Anyway**.
+
+Or in Terminal after dragging **Kunlong** into Applications:
+
+```bash
+xattr -cr /Applications/Kunlong.app
+```
 
 Versions up to 0.1.8 were not signed, so macOS calls them "damaged". Install a newer version.
 
