@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { alignNavigatorUserAgentData, buildChromeIdentity, isSignInHostname } from '../src/chrome-identity'
+import { isSignInHostname } from '../src/chrome-identity'
 
 /**
  * Runs in every web page before the page's own scripts (registered per session in
@@ -8,7 +8,7 @@ import { alignNavigatorUserAgentData, buildChromeIdentity, isSignInHostname } fr
  */
 
 /**
- * Sites like Google start a *silent* passkey request on their sign-in page. Chrome offers those
+ * Some pages start a *silent* passkey request. Chrome offers those
  * passkeys inside autofill; Electron has no such UI and opens the operating system's passkey
  * dialog over the page instead, without the user asking. So silent requests are reported as
  * unsupported. Passkey buttons the user clicks (normal requests) are untouched.
@@ -165,19 +165,9 @@ function addDialogs(ask: (kind: string, message: string) => boolean): void {
 
 try {
   reportKeys()
-  if (/^(https?|about|blob):$/.test(location.protocol)) {
-    const identity = buildChromeIdentity()
-    contextBridge.executeInMainWorld({
-      func: alignNavigatorUserAgentData,
-      args: [identity.brands, identity.fullVersionList, identity.chromeFull]
-    })
-  }
-  if (/^https?:$/.test(location.protocol)) {
-    // Keep silent/conditional passkey requests quiet on all pages (including Google sign-in),
-    // because Electron has no autofill passkey UI and otherwise pops up Windows Security while typing.
-    contextBridge.executeInMainWorld({ func: quietSilentPasskeys })
-  }
+  // Preserve native WebAuthn and browser dialogs on sign-in pages.
   if (/^https?:$/.test(location.protocol) && !isSignInHostname(location.hostname)) {
+    contextBridge.executeInMainWorld({ func: quietSilentPasskeys })
     contextBridge.executeInMainWorld({
       func: addDialogs,
       args: [(kind: string, message: string): boolean => ipcRenderer.sendSync('page:dialog', String(kind), String(message).slice(0, 5000)) === true]

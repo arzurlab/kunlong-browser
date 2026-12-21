@@ -194,6 +194,7 @@ describe('googleOAuth', () => {
   })
 
   it('refuses to store plain-text tokens if safeStorage encryption is unavailable', async () => {
+    let callback!: Promise<Response>
     process.env.GOOGLE_CLIENT_ID = 'desktop-client.apps.googleusercontent.com'
     encryptionAvailable = false
 
@@ -201,7 +202,8 @@ describe('googleOAuth', () => {
       const authUrl = new URL(authUrlStr)
       const redirectUri = authUrl.searchParams.get('redirect_uri')!
       const state = authUrl.searchParams.get('state')!
-      await originalFetch(`${redirectUri}?code=code-123&state=${encodeURIComponent(state)}`)
+      callback = originalFetch(`${redirectUri}?code=code-123&state=${encodeURIComponent(state)}`)
+      await callback
     })
 
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -213,6 +215,9 @@ describe('googleOAuth', () => {
     }) as any
 
     await expect(signInWithGoogle(5000)).rejects.toThrow(/safeStorage/)
+    const response = await callback
+    expect(response.status).toBe(500)
+    expect(await response.text()).toContain('Sign-in failed')
     expect(fs.existsSync(path.join(mockUserDataDir, 'google-account.json'))).toBe(false)
   })
 })

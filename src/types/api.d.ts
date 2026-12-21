@@ -904,6 +904,8 @@ export interface ElectronAPI {
     arcImport: () => Promise<ArcImportResult>;
   };
   auth: {
+    hasChrome: () => Promise<boolean>;
+    openGmailInChrome: () => Promise<void>;
     googleStatus: () => Promise<GoogleAuthStatus>;
     googleSignIn: () => Promise<GoogleAuthStatus>;
     googleSignOut: () => Promise<{ ok: true }>;

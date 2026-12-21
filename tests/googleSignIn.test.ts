@@ -1,5 +1,39 @@
 import { describe, expect, it } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { GoogleSignInBanner } from '../src/components/AppNotices/GoogleSignInBanner'
 import { buildExternalGoogleSignInUrl, isGoogleSignInRejectedUrl } from '../src/lib/googleSignIn'
+
+describe('GoogleSignInBanner', () => {
+  const render = (url: string): string => renderToStaticMarkup(createElement(GoogleSignInBanner, { url }))
+
+  it.each([
+    '/', '/ServiceLogin', '/signin/chooser', '/AccountChooser/signinchooser',
+    '/v3/signin/identifier?continue=https://mail.google.com/mail/u/0/',
+    '/v3/signin/challenge/pwd', '/v3/signin/challenge/totp', '/o/oauth2/v2/auth',
+    '/signin?continue=https://accounts.google.com/v3/signin/rejected'
+  ])('stays hidden on %s', path => {
+    expect(render('https://accounts.google.com' + path)).toBe('')
+  })
+
+  it('shows recovery actions only after rejection and hides them on retry', () => {
+    const error = render('https://accounts.google.com/v3/signin/rejected?service=mail')
+    expect(error).toContain('Google rejected sign-in')
+    expect(error).toContain('Copy Gmail link')
+    expect(render('https://accounts.google.com/v3/signin/identifier')).toBe('')
+    expect(render('https://mail.google.com/mail/u/0/#inbox')).toBe('')
+  })
+})
+
+describe('Google destination validation', () => {
+  it.each(['http://mail.google.com/', 'https://mail.google.com.evil.test/', 'https://user@mail.google.com/',
+    'https://accounts.google.com/signin/rejected', 'https://accounts.google.com/o/oauth2/auth'])(
+    'does not forward %s', destination => {
+      const url = 'https://accounts.google.com/signin?continue=' + encodeURIComponent(destination)
+      expect(buildExternalGoogleSignInUrl(url)).toBe('https://accounts.google.com/')
+    }
+  )
+})
 
 describe('isGoogleSignInRejectedUrl', () => {
   it('matches Google sign-in rejected URLs across .com and ccTLDs', () => {
@@ -27,15 +61,34 @@ describe('isGoogleSignInRejectedUrl', () => {
 })
 
 describe('buildExternalGoogleSignInUrl', () => {
+  const rejected = 'https://accounts.google.com/v3/signin/rejected?'
+  const nested = 'https://accounts.google.com/AccountChooser/signinchooser?continue=' +
+    encodeURIComponent('https://mail.google.com/mail/u/1/?authuser=1')
+
+  it.each([
+    'service=mail',
+    'continue=' + encodeURIComponent(nested),
+    'continue=' + encodeURIComponent('https://accounts.google.com/ServiceLogin?service=mail'),
+    'continue=' + encodeURIComponent('https://accounts.google.com/AccountChooser?continue=' + encodeURIComponent(nested)),
+    'continue=' + encodeURIComponent('https://mail.google.com/mail/?x=' + 'a'.repeat(2500))
+  ])('opens Gmail directly without replaying Google sign-in parameters (%#)', query => {
+    expect(buildExternalGoogleSignInUrl(rejected + query)).toBe('https://mail.google.com/mail/')
+  })
+
+  it('ignores Gmail hints behind a third-party wrapper', () => {
+    const fake = 'https://accounts.google.com.example.org/?service=mail'
+    expect(buildExternalGoogleSignInUrl(rejected + 'continue=' + encodeURIComponent(fake))).toBe('https://accounts.google.com/')
+  })
+
   it('replaces /signin/rejected with a clean ServiceLogin URL preserving continue & service', () => {
     const out = buildExternalGoogleSignInUrl(
-      'https://accounts.google.com/v3/signin/rejected?continue=https%3A%2F%2Fmail.google.com%2Fmail%2F&service=mail&dsh=S-123456&ifkv=huge-token'
+      'https://accounts.google.com/v3/signin/rejected?continue=https%3A%2F%2Fdrive.google.com%2F&service=wise&dsh=S-123456&ifkv=huge-token'
     )
     const parsed = new URL(out)
     expect(parsed.origin).toBe('https://accounts.google.com')
     expect(parsed.pathname).toBe('/ServiceLogin')
-    expect(parsed.searchParams.get('continue')).toBe('https://mail.google.com/mail/')
-    expect(parsed.searchParams.get('service')).toBe('mail')
+    expect(parsed.searchParams.get('continue')).toBe('https://drive.google.com/')
+    expect(parsed.searchParams.get('service')).toBe('wise')
     expect(parsed.searchParams.has('dsh')).toBe(false)
     expect(parsed.searchParams.has('ifkv')).toBe(false)
   })
@@ -45,7 +98,7 @@ describe('buildExternalGoogleSignInUrl', () => {
     expect(buildExternalGoogleSignInUrl('https://accounts.google.com/v3/signin/rejected?continue=javascript:alert(1)')).toBe(
       'https://accounts.google.com/'
     )
-    const hugeContinue = 'https://mail.google.com/?x=' + 'a'.repeat(2500)
+    const hugeContinue = 'https://drive.google.com/?x=' + 'a'.repeat(2500)
     expect(
       buildExternalGoogleSignInUrl(`https://accounts.google.com/v3/signin/rejected?continue=${encodeURIComponent(hugeContinue)}`)
     ).toBe('https://accounts.google.com/')

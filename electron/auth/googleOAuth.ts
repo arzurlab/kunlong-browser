@@ -397,7 +397,11 @@ export async function signInWithGoogle(timeoutMs = DEFAULT_TIMEOUT_MS): Promise<
   const state = crypto.randomBytes(24).toString('base64url')
   const pkce = buildPkcePair()
 
-  const { code, redirectUri } = await new Promise<{ code: string; redirectUri: string }>((resolve, reject) => {
+  const { code, redirectUri, response } = await new Promise<{
+    code: string
+    redirectUri: string
+    response: http.ServerResponse
+  }>((resolve, reject) => {
     let settled = false
     let port = 0
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -424,14 +428,19 @@ export async function signInWithGoogle(timeoutMs = DEFAULT_TIMEOUT_MS): Promise<
       reject(err)
     }
 
-    const finishOk = (authCode: string) => {
+    const finishOk = (authCode: string, response: http.ServerResponse) => {
       if (settled) return
       settled = true
       cleanup()
-      resolve({ code: authCode, redirectUri: `http://127.0.0.1:${port}/callback` })
+      resolve({ code: authCode, redirectUri: `http://127.0.0.1:${port}/callback`, response })
     }
 
     const server = http.createServer((req, res) => {
+      res.setHeader('Cache-Control', 'no-store')
+      if (settled) {
+        res.writeHead(410).end()
+        return
+      }
       const reqUrl = new URL(req.url || '/', `http://127.0.0.1:${port}`)
       if (reqUrl.pathname !== '/callback') {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
@@ -479,14 +488,7 @@ export async function signInWithGoogle(timeoutMs = DEFAULT_TIMEOUT_MS): Promise<
         return
       }
 
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-      res.end(
-        renderCallbackHtml(
-          'Signed in to Kunlong',
-          'You can close this tab and return to Kunlong.'
-        )
-      )
-      finishOk(codeParam)
+      finishOk(codeParam, res)
     })
 
     activeServer = server
@@ -519,17 +521,20 @@ export async function signInWithGoogle(timeoutMs = DEFAULT_TIMEOUT_MS): Promise<
     })
   })
 
-  const tokens = await exchangeCodeForTokens({
-    code,
-    codeVerifier: pkce.codeVerifier,
-    redirectUri,
-    config
-  })
-  const user = await fetchUserProfile(tokens.access_token)
-  saveStoredAccount(user, tokens)
-
-  return {
-    configured: true,
-    user
+  response.setHeader('Content-Type', 'text/html; charset=utf-8')
+  try {
+    const tokens = await exchangeCodeForTokens({
+      code,
+      codeVerifier: pkce.codeVerifier,
+      redirectUri,
+      config
+    })
+    const user = await fetchUserProfile(tokens.access_token)
+    saveStoredAccount(user, tokens)
+    response.end(renderCallbackHtml('Signed in to Kunlong', 'Return to Kunlong. Gmail and other websites use separate sign-ins.'))
+    return { configured: true, user }
+  } catch (error) {
+    response.writeHead(500).end(renderCallbackHtml('Sign-in failed', 'Return to Kunlong for details and try again.'))
+    throw error
   }
 }

@@ -61,11 +61,6 @@ import {
   DANGEROUS_PROTOCOLS
 } from './security'
 import { isAppUiUrl } from './appUi'
-import {
-  initChromeUserAgent,
-  applyIdentityToSession,
-  applyIdentityToWebContents
-} from './userAgent'
 
 // Development only. dotenv reads .env from the CURRENT FOLDER: an installed browser started by
 // opening a file in Downloads would otherwise load a .env planted there (proxy, TLS, data folder).
@@ -78,8 +73,8 @@ app.name = appPaths.channelMeta.displayName
 app.setName(appPaths.channelMeta.displayName)
 runStartupMigration()
 
-// Standard Chrome User-Agent configuration (paired with matching Sec-CH-UA Client Hints in src/chrome-identity.js)
-initChromeUserAgent()
+// Keep Electron's native app identity across tabs, redirects, workers and popups.
+// A session-wide Chrome override also affects sign-in requests.
 
 // Remove non-browser automation & remote-debugging flags from production builds (allowed only behind DEV env flag)
 const allowDevAutomation = process.env.DEV === '1' || process.env.KUNLONG_DEV_AUTOMATION === '1'
@@ -90,7 +85,6 @@ if (!allowDevAutomation) {
     }
   }
 }
-app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled')
 
 // Untrusted certificates: blocked, unless the user continues from the error page
 initCertificateErrors()
@@ -612,8 +606,6 @@ if (!gotSingleInstanceLock) {
 
     // Initialize dedicated persistent browsing partition ('persist:main')
     const tabSession = setupIsolatedTabSession(SHARED_TAB_PARTITION)
-    applyIdentityToSession(tabSession, { app })
-    applyIdentityToSession(session.defaultSession, { app })
     try {
       session.defaultSession.setSpellCheckerEnabled(false)
     } catch {}
@@ -705,16 +697,12 @@ if (!gotSingleInstanceLock) {
 
     // Space profiles: only spaces marked "isolated" get their own session
     setProfileValidator((spaceId) => localStorageService.isSpaceIsolated(spaceId))
-    onTabSessionCreated((ses) => {
-      applyIdentityToSession(ses, { app })
-    })
 
     // Initialize Privacy Engine before window creation
     await privacyEngine.init()
 
     // Screen sharing picker and spellcheck for every tab session (shared, private, space profiles)
     const privateSession = session.fromPartition(PRIVATE_PARTITION)
-    applyIdentityToSession(privateSession, { app })
     for (const ses of [tabSession, privateSession]) {
       attachPagePreload(ses)
       screenShareService.attach(ses)
@@ -726,9 +714,8 @@ if (!gotSingleInstanceLock) {
       applySpellcheck(ses, localStorageService.getSettings())
     })
 
-    // Apply shared Chrome identity and session hardening to any new session created later at runtime
+    // Apply session hardening to any new session created later at runtime
     app.on('session-created', (ses) => {
-      applyIdentityToSession(ses, { app })
       if (ses !== session.defaultSession) {
         attachPagePreload(ses)
         lockDownSessionPermissions(ses)
@@ -753,9 +740,8 @@ if (!gotSingleInstanceLock) {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('focus:blocked', info)
     }
 
-    // Webview & window security rules: apply User-Agent, sanitize webPreferences and block dangerous protocols
+    // Webview & window security rules: sanitize webPreferences and block dangerous protocols
     app.on('web-contents-created', (_, contents) => {
-      applyIdentityToWebContents(contents)
       setupWebRTCLeakProtection(contents, privacyEngine.getWebRTCPolicy())
 
       // Intercept and sanitize any attached webview preferences

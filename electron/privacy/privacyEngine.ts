@@ -24,7 +24,6 @@ import { downloadsService } from '../storage/downloadsService'
 import { sitePermissions } from '../permissions/sitePermissions'
 import { cookieAccess } from '../permissions/cookieAccess'
 import { SHARED_TAB_PARTITION, getProfileSessions, onTabSessionCreated } from '../sessions'
-import { applyClientHintHeaders, recordAcceptChResponse } from '../../src/chrome-identity'
 
 // Tracking query parameters stripped from top-level navigations
 const TRACKING_QUERY_PARAMS = new Set([
@@ -802,16 +801,13 @@ export class PrivacyEngine {
     ses.webRequest.onBeforeSendHeaders({ urls: ['*://*/*'] }, (details, callback) => {
       const requestHeaders = details.requestHeaders
 
-      // Always strip Chromium client telemetry identifiers
-      delete requestHeaders['X-Client-Data']
-      delete requestHeaders['x-client-data']
-
       try {
         const parsed = new URL(details.url)
+        // Preserve the browser's unmodified request on Google account pages.
+        if (parsed.origin === 'https://accounts.google.com') return callback({})
 
-        // Restore Sec-CH-UA Client Hints matching our desktop Chrome User-Agent
-        // (Electron strips Sec-CH-UA when setUserAgent() is called)
-        applyClientHintHeaders(requestHeaders, parsed)
+        delete requestHeaders['X-Client-Data']
+        delete requestHeaders['x-client-data']
 
         const pageUrl = getPageUrl(details)
         if (!this.isPageWhitelisted(pageUrl)) {
@@ -884,10 +880,8 @@ export class PrivacyEngine {
       } catch {}
     })
 
-    // 3. onHeadersReceived: record Accept-CH client hint negotiation & block third-party Set-Cookie
+    // 3. onHeadersReceived: block third-party Set-Cookie
     ses.webRequest.onHeadersReceived({ urls: ['*://*/*'] }, (details, callback) => {
-      recordAcceptChResponse(details.url, details.responseHeaders)
-
       const isFrameNav = details.resourceType === 'mainFrame' || details.resourceType === 'subFrame'
       if (!this.prefs.blockThirdPartyCookies || isFrameNav || !details.responseHeaders) {
         return callback({})

@@ -1,60 +1,126 @@
 import React, { useEffect, useState } from 'react'
-import { AlertCircle, ExternalLink, X } from 'lucide-react'
+import { AlertCircle, Copy, ExternalLink, X } from 'lucide-react'
 import { api } from '@/lib/ipc'
-import { buildExternalGoogleSignInUrl, isGoogleSignInRejectedUrl } from '@/lib/googleSignIn'
+import {
+  buildExternalGoogleSignInUrl,
+  GMAIL_URL,
+  GOOGLE_ACCOUNT_URL,
+  isGoogleSignInRejectedUrl
+} from '@/lib/googleSignIn'
 
-interface GoogleSignInBannerProps {
-  url?: string
+export const GoogleSignInBanner: React.FC<{ url?: string }> = ({ url }) => {
+  if (!isGoogleSignInRejectedUrl(url)) return null
+
+  const target = buildExternalGoogleSignInUrl(url)
+  return <SignInNotice key={target} target={target} />
 }
 
-/**
- * Compact, dismissible fallback banner shown when the active tab lands on a
- * Google sign-in rejection page. Never modifies the page DOM or auto-launches
- * an external browser without an explicit click.
- */
-export const GoogleSignInBanner: React.FC<GoogleSignInBannerProps> = ({ url }) => {
-  const [dismissedUrl, setDismissedUrl] = useState<string | null>(null)
-  const isRejected = isGoogleSignInRejectedUrl(url)
+function SignInNotice({ target: initialTarget }: { target: string }): React.ReactElement | null {
+  const [target, setTarget] = useState(initialTarget)
+  const gmail = target === GMAIL_URL
+  const [dismissed, setDismissed] = useState(false)
+  const [isDefault, setIsDefault] = useState<boolean>()
+  const [message, setMessage] = useState('')
+  const [opening, setOpening] = useState(false)
+  const [hasChrome, setHasChrome] = useState(false)
 
   useEffect(() => {
-    if (!isRejected) setDismissedUrl(null)
-  }, [isRejected, url])
+    api.defaultBrowser.status().then(status => setIsDefault(status.isDefault)).catch(() => setIsDefault(false))
+    api.auth?.hasChrome?.().then(setHasChrome).catch(() => setHasChrome(false))
+  }, [])
 
-  if (!url || !isRejected || dismissedUrl === url) return null
+  if (dismissed) return null
 
-  const handleOpenExternal = () => {
-    const targetUrl = buildExternalGoogleSignInUrl(url)
-    if (api.navigation?.openExternal) {
-      void api.navigation.openExternal(targetUrl).catch((err) => {
-        console.warn('[GoogleSignInBanner] Failed to open external browser:', err)
-      })
+  async function openBrowser(chrome = false): Promise<void> {
+    setOpening(true)
+    try {
+      if (chrome) {
+        await api.auth.openGmailInChrome()
+        setMessage('Continue in Chrome. Signing in there leaves Kunlong signed out.')
+      } else {
+        await api.navigation.openExternal(target)
+        setMessage('Continue in your default browser. Signing in there leaves Kunlong signed out.')
+      }
+    } catch {
+      setMessage('Could not open your browser. Copy the link and paste it into Chrome, Edge or Firefox.')
+    } finally {
+      setOpening(false)
+    }
+  }
+
+  async function copyLink(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(target)
+      setMessage(gmail
+        ? 'Gmail link copied. Paste it into Chrome, Edge or Firefox. Kunlong will stay signed out.'
+        : 'Link copied. Paste it into Chrome, Edge or Firefox. Kunlong will stay signed out.')
+    } catch {
+      setMessage(`Could not copy the link. Open ${gmail ? 'mail.google.com' : 'accounts.google.com'} in Chrome, Edge or Firefox.`)
     }
   }
 
   return (
     <div
-      role="status"
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-      className="flex items-center justify-between gap-3 px-3 py-1.5 shrink-0 border-b border-amber-500/25 bg-amber-500/10 text-foreground text-xs relative z-20"
+      className="flex flex-wrap items-center justify-between gap-3 px-3 py-1.5 shrink-0 border-b border-amber-500/25 bg-amber-500/10 text-foreground text-xs relative z-20"
     >
-      <div className="flex items-center gap-2 min-w-0">
+      <div role="status" className="flex flex-1 items-center gap-2 min-w-[12rem]">
         <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-        <span className="truncate">
-          Google blocks sign-in in embedded browsers. Opening in your default browser won&apos;t copy session cookies back into Kunlong.
+        <span>
+          {message || (isDefault
+            ? 'Google rejected sign-in. Copy the link to try another browser.'
+            : 'Google rejected sign-in. You can try another browser.')}
         </span>
       </div>
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {initialTarget === GOOGLE_ACCOUNT_URL && (
+          <select
+            aria-label="Destination"
+            className="rounded-md bg-background text-foreground px-2 py-1"
+            value={target}
+            disabled={opening}
+            onChange={event => {
+              setTarget(event.target.value === GMAIL_URL ? GMAIL_URL : GOOGLE_ACCOUNT_URL)
+              setMessage('')
+            }}
+          >
+            <option value={GOOGLE_ACCOUNT_URL}>Google Account</option>
+            <option value={GMAIL_URL}>Gmail</option>
+          </select>
+        )}
+        {hasChrome && (gmail || initialTarget === GOOGLE_ACCOUNT_URL) && (
+          <button
+            type="button"
+            disabled={opening}
+            onClick={() => openBrowser(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-medium"
+          >
+            <ExternalLink className="h-3 w-3" />
+            Open Gmail in Chrome
+          </button>
+        )}
+        {isDefault === false && (
+          <button
+            type="button"
+            disabled={opening}
+            onClick={() => openBrowser()}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-medium transition-colors cursor-pointer"
+          >
+            <ExternalLink className="h-3 w-3" />
+            {gmail ? 'Open Gmail in default browser' : 'Open in default browser'}
+          </button>
+        )}
         <button
           type="button"
-          onClick={handleOpenExternal}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-white font-medium transition-colors cursor-pointer"
+          onClick={copyLink}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-foreground/10 cursor-pointer"
         >
-          <ExternalLink className="h-3 w-3" />
-          Open in default browser
+          <Copy className="h-3 w-3" />
+          {gmail ? 'Copy Gmail link' : 'Copy sign-in link'}
         </button>
         <button
           type="button"
-          onClick={() => setDismissedUrl(url)}
+          onClick={() => setDismissed(true)}
           aria-label="Dismiss"
           title="Dismiss"
           className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors cursor-pointer"

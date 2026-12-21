@@ -642,7 +642,7 @@ export const App: React.FC = () => {
           </div>
 
           <div className="flex flex-col flex-1 min-w-0 min-h-0 relative">
-            {!pageFullscreen && <GoogleSignInBanner url={activeTabUrl} />}
+            {!pageFullscreen && <GoogleSignInBanner key={activeTabId} url={activeTabUrl} />}
             <WebViewContainer spaceId={activeSpaceId} />
           </div>
           <DockedDevToolsPane />
