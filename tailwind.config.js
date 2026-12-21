@@ -2,8 +2,7 @@
 module.exports = {
   darkMode: ["class"],
   content: [
-    "./src/**/*.{ts,tsx,html}",
-    "./index.html"
+    "./src/**/*.{ts,tsx,html}"
   ],
   prefix: "",
   theme: {

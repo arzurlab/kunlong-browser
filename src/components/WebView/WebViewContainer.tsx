@@ -48,7 +48,7 @@ import { safeImageUrl } from '@/lib/sanitizeHtml'
 import { describeLoadError, type LoadError } from '@/lib/netErrors'
 import { START_PAGE_URL, START_PAGE_TITLE, PRIVATE_START_URL, PRIVATE_START_TITLE } from '@/lib/startPage'
 import { useT } from '@/lib/i18n'
-import { DEFAULT_WEB_PARTITION, isSignInUrl } from '@/chrome-identity'
+import { DEFAULT_WEB_PARTITION, isSignInUrl } from '@shared/webSession'
 import type { UnsafeSiteInfo } from '@/types/essentials'
 
 // Drag overlays (split-view drop zone, sidebar drop zones) must never get stuck after a drag

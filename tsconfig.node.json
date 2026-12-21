@@ -20,7 +20,6 @@
     "src/preload/**/*",
     "prisma/**/*",
     "shared/**/*",
-    "src/types/**/*",
-    "src/chrome-identity.d.ts"
+    "src/types/**/*"
   ]
 }

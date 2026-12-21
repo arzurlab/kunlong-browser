@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { isSignInHostname } from '../src/chrome-identity'
+import { isSignInHostname } from '../shared/webSession'
 
 /**
  * Runs in every web page before the page's own scripts (registered per session in

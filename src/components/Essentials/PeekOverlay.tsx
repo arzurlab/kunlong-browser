@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { ExternalLink, Globe, X } from 'lucide-react'
 import { peekHostLabel, sanitizePeekUrl } from '@/lib/peekUrl'
-import { DEFAULT_WEB_PARTITION } from '@/chrome-identity'
+import { DEFAULT_WEB_PARTITION } from '@shared/webSession'
 import { isPrivateWindow } from '@/lib/privateWindow'
 import { openInNewTab } from './EssentialsRuntime'
 

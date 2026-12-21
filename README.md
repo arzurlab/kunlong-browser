@@ -13,7 +13,6 @@ A fast, clean, and modern web browser built for smooth navigation and distractio
 - **Spotlight Command Bar**: Instant search (`Cmd/Ctrl+K`) with real-time address detection, search engine switching (DuckDuckGo, Google, Bing), and tab switching.
 - **Vertical Spaces & Sidebar**: Collapsible vertical sidebar dock with custom workspaces (Spaces) including Personal, Work, and Research with custom icons and colors.
 - **100% Private Local Storage**: All browsing history, tabs, spaces, and preferences are stored exclusively on your machine with zero cloud telemetry.
-- **Chromium Native User-Agent**: Sanitized User-Agent string removing Electron signatures for seamless Google Auth and Cloudflare verification.
 - **Multi-Channel Release Isolation**: Run Stable, Nova, Deep, and Canary releases side-by-side with separate `userData` folders.
 
 - **Screen sharing, spellcheck and sign-in prompts**: pick a screen or window for every call, local spellchecking, HTTP and proxy sign-in.
@@ -152,13 +151,11 @@ Other channels use their own folder. Data from older locations is moved once, on
 
 ---
 
-## Chrome Identity & Persistent Session (`src/chrome-identity.js`)
+## Browser identity and persistent sessions
 
-Kunlong uses a single shared identity module (`src/chrome-identity.js`) across the main process, sessions, `<webview>` tabs, OAuth popups, and frame preloads:
+Kunlong uses Electron's native browser identity. The tab preload leaves WebAuthn and browser dialogs unchanged on recognized sign-in hosts.
 
-- **Dynamic Chromium Identity**: Derives the reduced Chrome User-Agent (`Chrome/<major>.0.0.0`), Chromium GREASE brand permutation, and high-entropy Client Hints (`sec-ch-ua*`, negotiated via `Accept-CH`) directly from `process.versions.chrome` with no hardcoded version numbers and no `Electron` or application tokens.
-- **Header / JS Consistency**: Outgoing HTTP Client Hints and JavaScript `navigator.userAgentData` (`brands`, `getHighEntropyValues`, `toJSON`) read from the same identity source so HTTP headers and JS runtime values never disagree.
-- **Unified Persistent Web Session**: All regular browsing tabs and OAuth popups share the `'persist:main'` session partition so cookies, `localStorage`, and `IndexedDB` persist across restarts.
+Regular tabs share the persistent `persist:main` partition. Private tabs and isolated spaces use separate partitions. The shared partition name and sign-in checks live in [shared/webSession.ts](shared/webSession.ts).
 
 ---
 

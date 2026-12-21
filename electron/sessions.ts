@@ -1,6 +1,6 @@
 import { session, type Session } from 'electron'
 import { PRIVATE_PARTITION } from './privacy/types'
-import { DEFAULT_WEB_PARTITION } from '../src/chrome-identity'
+import { DEFAULT_WEB_PARTITION } from '../shared/webSession'
 
 /**
  * Registry of browsing sessions used by web tabs.
