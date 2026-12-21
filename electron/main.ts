@@ -43,7 +43,6 @@ import { z } from 'zod'
 import {
   SHARED_TAB_PARTITION,
   resolveTabPartition,
-  partitionOfSession,
   setProfileValidator,
   onTabSessionCreated,
   ensureProfileSession,
@@ -52,6 +51,7 @@ import {
 import { getAppNativeIcon, getBrowserLogoPath } from './resources'
 import {
   setupIsolatedTabSession,
+  lockDownSessionPermissions,
   setupWebContentsSecurity,
   setupWebRTCLeakProtection,
   trackUserInput,
@@ -61,7 +61,11 @@ import {
   DANGEROUS_PROTOCOLS
 } from './security'
 import { isAppUiUrl } from './appUi'
-import { initChromeUserAgent } from './userAgent'
+import {
+  initChromeUserAgent,
+  applyIdentityToSession,
+  applyIdentityToWebContents
+} from './userAgent'
 
 // Development only. dotenv reads .env from the CURRENT FOLDER: an installed browser started by
 // opening a file in Downloads would otherwise load a .env planted there (proxy, TLS, data folder).
@@ -74,8 +78,20 @@ app.name = appPaths.channelMeta.displayName
 app.setName(appPaths.channelMeta.displayName)
 runStartupMigration()
 
-// Standard Chrome User-Agent configuration (paired with matching Sec-CH-UA Client Hints in userAgent.ts)
-const customUserAgent = initChromeUserAgent()
+// Standard Chrome User-Agent configuration (paired with matching Sec-CH-UA Client Hints in src/chrome-identity.js)
+initChromeUserAgent()
+
+// Remove non-browser automation & remote-debugging flags from production builds (allowed only behind DEV env flag)
+const allowDevAutomation = process.env.DEV === '1' || process.env.KUNLONG_DEV_AUTOMATION === '1'
+if (!allowDevAutomation) {
+  for (const flag of ['enable-automation', 'remote-debugging-port', 'remote-debugging-pipe', 'remote-allow-origins']) {
+    if (app.commandLine.hasSwitch(flag)) {
+      app.commandLine.removeSwitch(flag)
+    }
+  }
+}
+app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled')
+
 // Untrusted certificates: blocked, unless the user continues from the error page
 initCertificateErrors()
 
@@ -454,6 +470,10 @@ const PAGE_KEY_WAIT_MS = 700
 
 // From pagePreload.ts, after the page handled the key press: only settles a press the browser saw itself
 ipcMain.on('page:key', (event, signature: unknown, used: unknown) => {
+  const senderUrl = event.senderFrame?.url || ''
+  if (!event.senderFrame || event.senderFrame.parent !== null || !/^https?:/i.test(senderUrl) || isAppUiUrl(senderUrl)) {
+    return
+  }
   const pending = pendingKeys.get(event.sender)
   if (!pending || pending.signature !== signature) return
   clearTimeout(pending.timer)
@@ -590,10 +610,10 @@ if (!gotSingleInstanceLock) {
     // Initialize Windows Taskbar identity, Start Menu shortcut, and JumpList
     setupWindowsTaskbar(appPaths.channelMeta.appId, appPaths.channelMeta.displayName)
 
-    // Initialize dedicated isolated browsing partition ('persist:browser-tabs')
+    // Initialize dedicated persistent browsing partition ('persist:main')
     const tabSession = setupIsolatedTabSession(SHARED_TAB_PARTITION)
-    tabSession.setUserAgent(customUserAgent)
-    session.defaultSession.setUserAgent(customUserAgent)
+    applyIdentityToSession(tabSession, { app })
+    applyIdentityToSession(session.defaultSession, { app })
     try {
       session.defaultSession.setSpellCheckerEnabled(false)
     } catch {}
@@ -686,7 +706,7 @@ if (!gotSingleInstanceLock) {
     // Space profiles: only spaces marked "isolated" get their own session
     setProfileValidator((spaceId) => localStorageService.isSpaceIsolated(spaceId))
     onTabSessionCreated((ses) => {
-      ses.setUserAgent(customUserAgent)
+      applyIdentityToSession(ses, { app })
     })
 
     // Initialize Privacy Engine before window creation
@@ -694,7 +714,7 @@ if (!gotSingleInstanceLock) {
 
     // Screen sharing picker and spellcheck for every tab session (shared, private, space profiles)
     const privateSession = session.fromPartition(PRIVATE_PARTITION)
-    privateSession.setUserAgent(customUserAgent)
+    applyIdentityToSession(privateSession, { app })
     for (const ses of [tabSession, privateSession]) {
       attachPagePreload(ses)
       screenShareService.attach(ses)
@@ -704,6 +724,16 @@ if (!gotSingleInstanceLock) {
       attachPagePreload(ses)
       screenShareService.attach(ses)
       applySpellcheck(ses, localStorageService.getSettings())
+    })
+
+    // Apply shared Chrome identity and session hardening to any new session created later at runtime
+    app.on('session-created', (ses) => {
+      applyIdentityToSession(ses, { app })
+      if (ses !== session.defaultSession) {
+        attachPagePreload(ses)
+        lockDownSessionPermissions(ses)
+        privacyEngine.setupNetworkFilters(ses)
+      }
     })
 
     // Create every isolated space's profile now, so clear-data, proxy and panic wipe cover all of
@@ -725,7 +755,7 @@ if (!gotSingleInstanceLock) {
 
     // Webview & window security rules: apply User-Agent, sanitize webPreferences and block dangerous protocols
     app.on('web-contents-created', (_, contents) => {
-      contents.setUserAgent(customUserAgent)
+      applyIdentityToWebContents(contents)
       setupWebRTCLeakProtection(contents, privacyEngine.getWebRTCPolicy())
 
       // Intercept and sanitize any attached webview preferences
@@ -776,8 +806,6 @@ if (!gotSingleInstanceLock) {
       if (contents.getType() === 'webview') {
         // Links, popups and context-menu actions from a private tab must stay private
         const isPrivateContents = contents.session === session.fromPartition(PRIVATE_PARTITION)
-        // Popups (OAuth) must stay in the same profile as the tab that opened them
-        const contentsPartition = partitionOfSession(contents.session)
 
         contents.setMaxListeners(50)
         activeWebviewContents.add(contents)
@@ -927,8 +955,18 @@ if (!gotSingleInstanceLock) {
             const isSmallPopup =
               !!details.features &&
               /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
-            const wantsPopupWindow = isSmallPopup || details.disposition === 'new-window'
-            const isAuthFlow = /accounts\.google\.com|accounts\.youtube\.com|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(rawUrl)
+            const hasNamedWindowTarget =
+              !!details.frameName && !/^_(?:blank|self|parent|top)$/i.test(details.frameName)
+            const isAuthFlow =
+              /(?:^|\.)accounts\.google\.|accounts\.youtube\.com|\/o\/oauth2\/|\/gsi\/|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(
+                rawUrl
+              )
+            const isOAuthEndpoint = /\/o\/oauth2\/|\/gsi\/|oauth2\.googleapis\.com/i.test(rawUrl)
+            const wantsPopupWindow =
+              isSmallPopup ||
+              details.disposition === 'new-window' ||
+              (isAuthFlow && hasNamedWindowTarget) ||
+              isOAuthEndpoint
             const userInitiated = hasRecentUserInput(contents)
             // window.open('') and about:blank: the page fills the window itself (receipts, print views, sign-in)
             const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)
@@ -950,7 +988,7 @@ if (!gotSingleInstanceLock) {
                   parent: windowFor(contents) || undefined,
                   autoHideMenuBar: true,
                   webPreferences: {
-                    partition: contentsPartition,
+                    session: contents.session,
                     nodeIntegration: false,
                     nodeIntegrationInWorker: false,
                     contextIsolation: true,

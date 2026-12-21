@@ -43,20 +43,48 @@ interface TokenResponse {
   token_type?: string
 }
 
+export interface StoredGoogleTokens {
+  access_token: string
+  refresh_token?: string
+  id_token?: string
+  expires_in?: number
+  scope?: string
+  token_type?: string
+  saved_at: number
+}
+
 const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth'
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
 const GOOGLE_USERINFO_ENDPOINT = 'https://openidconnect.googleapis.com/v1/userinfo'
 const DEFAULT_SCOPE = 'openid email profile'
 const DEFAULT_TIMEOUT_MS = 3 * 60 * 1000
 const ACCOUNT_FILE_NAME = 'google-account.json'
+const OAUTH_CONFIG_FILE_NAME = 'google-oauth.json'
 
 let activeServer: http.Server | null = null
 
 export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim()
-  if (!clientId) return null
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim()
-  return clientSecret ? { clientId, clientSecret } : { clientId }
+  const envClientId = process.env.GOOGLE_CLIENT_ID?.trim()
+  if (envClientId) {
+    const envClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim()
+    return envClientSecret ? { clientId: envClientId, clientSecret: envClientSecret } : { clientId: envClientId }
+  }
+
+  try {
+    const configPath = path.join(getAppPaths().userDataDir, OAUTH_CONFIG_FILE_NAME)
+    if (fs.existsSync(configPath)) {
+      const parsed = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as Partial<GoogleOAuthConfig>
+      const fileClientId = typeof parsed?.clientId === 'string' ? parsed.clientId.trim() : ''
+      if (fileClientId) {
+        const fileClientSecret = typeof parsed?.clientSecret === 'string' ? parsed.clientSecret.trim() : ''
+        return fileClientSecret ? { clientId: fileClientId, clientSecret: fileClientSecret } : { clientId: fileClientId }
+      }
+    }
+  } catch {
+    // Ignore malformed optional config file
+  }
+
+  return null
 }
 
 export function isGoogleOAuthConfigured(): boolean {
@@ -105,21 +133,42 @@ function isSafeStorageAvailable(): boolean {
   }
 }
 
-function encryptTokensIfAvailable(tokens: TokenResponse): string | undefined {
-  if (!isSafeStorageAvailable()) return undefined
+function encryptTokens(tokens: TokenResponse): string {
+  if (!isSafeStorageAvailable()) {
+    throw new Error('OS credential encryption (safeStorage) is unavailable; refusing to store OAuth tokens in plain text.')
+  }
+  const serialized = JSON.stringify({
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token,
+    id_token: tokens.id_token,
+    expires_in: tokens.expires_in,
+    scope: tokens.scope,
+    token_type: tokens.token_type,
+    saved_at: Date.now()
+  })
+  return `enc:${safeStorage.encryptString(serialized).toString('base64')}`
+}
+
+export function getStoredGoogleTokens(): StoredGoogleTokens | null {
+  if (!isSafeStorageAvailable()) return null
+  const stored = readStoredAccount()
+  if (!stored?.encryptedTokens || !stored.encryptedTokens.startsWith('enc:')) return null
   try {
-    const serialized = JSON.stringify({
-      access_token: tokens.access_token,
-      refresh_token: tokens.refresh_token,
-      id_token: tokens.id_token,
-      expires_in: tokens.expires_in,
-      scope: tokens.scope,
-      token_type: tokens.token_type,
-      saved_at: Date.now()
-    })
-    return `enc:${safeStorage.encryptString(serialized).toString('base64')}`
+    const cipher = Buffer.from(stored.encryptedTokens.slice(4), 'base64')
+    const json = safeStorage.decryptString(cipher)
+    const parsed = JSON.parse(json) as Partial<StoredGoogleTokens>
+    if (!parsed || typeof parsed.access_token !== 'string' || !parsed.access_token) return null
+    return {
+      access_token: parsed.access_token,
+      ...(typeof parsed.refresh_token === 'string' ? { refresh_token: parsed.refresh_token } : {}),
+      ...(typeof parsed.id_token === 'string' ? { id_token: parsed.id_token } : {}),
+      ...(typeof parsed.expires_in === 'number' ? { expires_in: parsed.expires_in } : {}),
+      ...(typeof parsed.scope === 'string' ? { scope: parsed.scope } : {}),
+      ...(typeof parsed.token_type === 'string' ? { token_type: parsed.token_type } : {}),
+      saved_at: typeof parsed.saved_at === 'number' ? parsed.saved_at : 0
+    }
   } catch {
-    return undefined
+    return null
   }
 }
 
@@ -156,15 +205,17 @@ function readStoredAccount(): StoredGoogleAccount | null {
 }
 
 function saveStoredAccount(user: GoogleAccountUser, tokens: TokenResponse): void {
+  const encryptedTokens = encryptTokens(tokens)
   const filePath = getAccountFilePath()
   fs.mkdirSync(path.dirname(filePath), { recursive: true })
-  const encryptedTokens = encryptTokensIfAvailable(tokens)
   const record: StoredGoogleAccount = {
     user,
-    ...(encryptedTokens ? { encryptedTokens } : {}),
+    encryptedTokens,
     updatedAt: new Date().toISOString()
   }
-  fs.writeFileSync(filePath, JSON.stringify(record, null, 2), { encoding: 'utf-8', mode: 0o600 })
+  const tmpPath = `${filePath}.tmp`
+  fs.writeFileSync(tmpPath, JSON.stringify(record, null, 2), { encoding: 'utf-8', mode: 0o600 })
+  fs.renameSync(tmpPath, filePath)
 }
 
 export function getGoogleAuthStatus(): GoogleAuthStatus {
@@ -301,7 +352,9 @@ async function fetchUserProfile(accessToken: string): Promise<GoogleAccountUser>
 export async function signInWithGoogle(timeoutMs = DEFAULT_TIMEOUT_MS): Promise<GoogleAuthStatus> {
   const config = getGoogleOAuthConfig()
   if (!config) {
-    throw new Error('Google OAuth is not configured. Set GOOGLE_CLIENT_ID in the environment.')
+    throw new Error(
+      'Google OAuth is not configured. Set GOOGLE_CLIENT_ID in .env (development) or google-oauth.json in your Kunlong user data folder.'
+    )
   }
 
   if (activeServer) {

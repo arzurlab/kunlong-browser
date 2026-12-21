@@ -1,6 +1,7 @@
 import { dialog, ipcMain, type BrowserWindow, type IpcMainEvent, type Session, type WebContents } from 'electron'
 import crypto from 'crypto'
 import path from 'path'
+import { isAppUiUrl } from '../appUi'
 import { privacyEngine } from '../privacy/privacyEngine'
 import { promptWindowFor } from './windowOf'
 import type { PagePromptRequest } from '../../src/types/essentials'
@@ -27,12 +28,28 @@ class PagePrompts {
   private dialogOpen = new Set<number>()
 
   public init(): void {
-    // The answer is only yes / no, for the page that asks
+    // Validate event.senderFrame.url in every page-preload IPC handler (web http/https frames only, never UI shell)
     ipcMain.on('page:ad-block', (event) => {
-      event.returnValue = isTabMainFrame(event) && privacyEngine.adBlockingOn(event.sender.getURL() || event.senderFrame?.url || '')
+      if (!isTabMainFrame(event)) {
+        event.returnValue = false
+        return
+      }
+      event.returnValue = privacyEngine.adBlockingOn(event.senderFrame?.url || event.sender.getURL() || '')
     })
-    ipcMain.on('page:prompt', (event, message: unknown, value: unknown) => this.ask(event, message, value))
-    ipcMain.on('page:dialog', (event, kind: unknown, message: unknown) => void this.showDialog(event, kind, message))
+    ipcMain.on('page:prompt', (event, message: unknown, value: unknown) => {
+      if (!isTabMainFrame(event)) {
+        event.returnValue = null
+        return
+      }
+      this.ask(event, message, value)
+    })
+    ipcMain.on('page:dialog', (event, kind: unknown, message: unknown) => {
+      if (!isWebFrameSender(event)) {
+        event.returnValue = false
+        return
+      }
+      void this.showDialog(event, kind, message)
+    })
   }
 
   private isMuted(contents: WebContents): boolean {
@@ -166,9 +183,15 @@ function hostOf(url: string): string {
   }
 }
 
+/** Web pages in tabs and sign-in popups, any http(s) frame; never the browser's own interface */
+function isWebFrameSender(event: IpcMainEvent): boolean {
+  const url = event.senderFrame?.url || ''
+  return !!url && /^https?:/i.test(url) && !isAppUiUrl(url)
+}
+
 /** Web pages in tabs and sign-in popups, top frame only; never the browser's own interface */
 function isTabMainFrame(event: IpcMainEvent): boolean {
-  return !!event.senderFrame && event.senderFrame.parent === null && /^https?:/i.test(event.senderFrame.url)
+  return !!event.senderFrame && event.senderFrame.parent === null && isWebFrameSender(event)
 }
 
 export const pagePrompts = new PagePrompts()

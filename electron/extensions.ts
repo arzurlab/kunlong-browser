@@ -272,7 +272,15 @@ class ExtensionManager {
       show: false,
       width: 1,
       height: 1,
-      webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false }
+      webPreferences: {
+        session: ses,
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        nodeIntegrationInWorker: false,
+        webSecurity: true,
+        allowRunningInsecureContent: false
+      }
     })
     const kill = setTimeout(() => {
       if (!helper.isDestroyed()) helper.destroy()

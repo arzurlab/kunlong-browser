@@ -24,7 +24,7 @@ starts() {
   shift 2
   local work
   work=$(mktemp -d)
-  xvfb-run -a dbus-run-session -- "$@" --user-data-dir="$work/profile" --remote-debugging-port="$port" >"$work/app.log" 2>&1 &
+  KUNLONG_DEV_AUTOMATION=1 xvfb-run -a dbus-run-session -- "$@" --user-data-dir="$work/profile" --remote-debugging-port="$port" >"$work/app.log" 2>&1 &
   local pid=$!
   for _ in $(seq 1 60); do
     sleep 1

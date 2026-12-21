@@ -92,9 +92,9 @@ export const GoogleAccountPanel: React.FC<GoogleAccountPanelProps> = ({ open }) 
       {status && !status.configured && !user && (
         <p className="text-xs text-muted-foreground rounded-lg bg-muted/50 border border-border/70 px-3 py-2">
           Google sign-in is not configured yet. Set{' '}
-          <code className="font-mono text-[11px] text-foreground">GOOGLE_CLIENT_ID</code> (and optional{' '}
-          <code className="font-mono text-[11px] text-foreground">GOOGLE_CLIENT_SECRET</code>) in{' '}
-          <code className="font-mono text-[11px] text-foreground">.env</code> and restart Kunlong.
+          <code className="font-mono text-[11px] text-foreground">GOOGLE_CLIENT_ID</code> in{' '}
+          <code className="font-mono text-[11px] text-foreground">.env</code> (dev) or{' '}
+          <code className="font-mono text-[11px] text-foreground">google-oauth.json</code> in your user data folder and restart Kunlong.
         </p>
       )}
 

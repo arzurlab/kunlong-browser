@@ -1,6 +1,6 @@
 import { sitePermissions, toPromptable } from './permissions/sitePermissions'
 import { PRIVATE_PARTITION } from './privacy/types'
-import { getPersistentTabSessions } from './sessions'
+import { SHARED_TAB_PARTITION, getPersistentTabSessions } from './sessions'
 import {
   app,
   session,
@@ -653,10 +653,10 @@ export function lockDownSessionPermissions(ses: Session): void {
 }
 
 /**
- * Configures the dedicated isolated browsing partition ('persist:browser-tabs').
+ * Configures the dedicated isolated browsing partition ('persist:main').
  * Permissions and network filters are attached by PrivacyEngine.init().
  */
-export function setupIsolatedTabSession(partition = 'persist:browser-tabs'): Session {
+export function setupIsolatedTabSession(partition: string = SHARED_TAB_PARTITION): Session {
   const tabSession = session.fromPartition(partition)
   lockDownSessionPermissions(tabSession)
   return tabSession
@@ -847,8 +847,17 @@ export function setupWebContentsSecurity(contents: WebContents, mainWindow?: Bro
       const isSmallPopup =
         !!details.features &&
         /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
-      const wantsPopupWindow = isSmallPopup || details.disposition === 'new-window' || isBlank
-      const isAuthFlow = /accounts\.google\.com|accounts\.youtube\.com|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(rawUrl)
+      const hasNamedWindowTarget =
+        !!details.frameName && !/^_(?:blank|self|parent|top)$/i.test(details.frameName)
+      const isAuthFlow =
+        /(?:^|\.)accounts\.google\.|accounts\.youtube\.com|\/o\/oauth2\/|\/gsi\/|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(rawUrl)
+      const isOAuthEndpoint = /\/o\/oauth2\/|\/gsi\/|oauth2\.googleapis\.com/i.test(rawUrl)
+      const wantsPopupWindow =
+        isSmallPopup ||
+        details.disposition === 'new-window' ||
+        isBlank ||
+        (isAuthFlow && hasNamedWindowTarget) ||
+        isOAuthEndpoint
 
       if (wantsPopupWindow && (isAuthFlow || isBlank || hasRecentUserInput(contents)) && ['http:', 'https:', 'about:', ''].includes(protocol)) {
         return {
@@ -898,7 +907,7 @@ export function setupWebContentsSecurity(contents: WebContents, mainWindow?: Bro
  * Creates a fully sandboxed WebContentsView instance for native tab embedding
  */
 export function createSecureWebContentsView(
-  partition = 'persist:browser-tabs'
+  partition: string = SHARED_TAB_PARTITION
 ): WebContentsView {
   const tabSession = session.fromPartition(partition)
   const view = new WebContentsView({
