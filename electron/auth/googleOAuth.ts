@@ -53,8 +53,11 @@ export interface StoredGoogleTokens {
   saved_at: number
 }
 
+declare const __BUNDLED_GOOGLE_CLIENT_ID__: string | undefined
+
 const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth'
 const GOOGLE_TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
+const GOOGLE_REVOKE_ENDPOINT = 'https://oauth2.googleapis.com/revoke'
 const GOOGLE_USERINFO_ENDPOINT = 'https://openidconnect.googleapis.com/v1/userinfo'
 const DEFAULT_SCOPE = 'openid email profile'
 const DEFAULT_TIMEOUT_MS = 3 * 60 * 1000
@@ -82,6 +85,13 @@ export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
     }
   } catch {
     // Ignore malformed optional config file
+  }
+
+  // Build-time public Desktop App Client ID (never includes a client secret)
+  const bundledClientId =
+    typeof __BUNDLED_GOOGLE_CLIENT_ID__ === 'string' ? __BUNDLED_GOOGLE_CLIENT_ID__.trim() : ''
+  if (bundledClientId) {
+    return { clientId: bundledClientId }
   }
 
   return null
@@ -226,7 +236,25 @@ export function getGoogleAuthStatus(): GoogleAuthStatus {
   }
 }
 
+async function revokeTokenBestEffort(token: string | undefined): Promise<void> {
+  if (!token) return
+  try {
+    await fetch(GOOGLE_REVOKE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token }).toString(),
+      signal: AbortSignal.timeout(5000)
+    })
+  } catch {
+    // Best-effort revocation; local account file is always deleted regardless of network state
+  }
+}
+
 export function signOutGoogle(): { ok: true } {
+  const storedTokens = getStoredGoogleTokens()
+  if (storedTokens) {
+    void revokeTokenBestEffort(storedTokens.refresh_token || storedTokens.access_token)
+  }
   try {
     const filePath = getAccountFilePath()
     if (fs.existsSync(filePath)) {

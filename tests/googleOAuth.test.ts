@@ -157,6 +157,9 @@ describe('googleOAuth', () => {
           { status: 200, headers: { 'content-type': 'application/json' } }
         )
       }
+      if (u === 'https://oauth2.googleapis.com/revoke') {
+        return new Response('', { status: 200 })
+      }
       throw new Error(`Unexpected fetch URL: ${u}`)
     }) as any
 
@@ -182,6 +185,12 @@ describe('googleOAuth', () => {
 
     signOutGoogle()
     expect(getGoogleAuthStatus().user).toBeNull()
+    expect(fs.existsSync(path.join(mockUserDataDir, 'google-account.json'))).toBe(false)
+    // Verify best-effort token revocation request was sent to Google on sign-out
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      'https://oauth2.googleapis.com/revoke',
+      expect.objectContaining({ method: 'POST' })
+    )
   })
 
   it('refuses to store plain-text tokens if safeStorage encryption is unavailable', async () => {

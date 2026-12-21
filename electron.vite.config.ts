@@ -4,6 +4,10 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   main: {
+    // Public Desktop OAuth Client ID only (never bundle GOOGLE_CLIENT_SECRET into packaged builds)
+    define: {
+      __BUNDLED_GOOGLE_CLIENT_ID__: JSON.stringify((process.env.GOOGLE_CLIENT_ID || '').trim())
+    },
     // Bundle and tree-shake all lightweight pure-JS dependencies into out/main/index.js
     plugins: [
       externalizeDepsPlugin({
