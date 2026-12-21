@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { alignNavigatorUserAgentData, buildChromeIdentity, isSignInHostname } from '../src/chrome-identity'
 
 /**
  * Runs in every web page before the page's own scripts (registered per session in
@@ -49,74 +50,6 @@ function quietSilentPasskeys(): void {
   wrap(container, 'create', (fn, self, args) => (isSilent(args[0]) ? Promise.reject(notAllowed()) : Reflect.apply(fn, self, args)))
 }
 
-/**
- * Align navigator.userAgentData with the desktop Chrome User-Agent and Sec-CH-UA headers.
- * Electron omits the "Google Chrome" brand from navigator.userAgentData, which Google Sign-In
- * cross-checks against User-Agent / Sec-CH-UA.
- */
-function alignUserAgentData(major: string, full: string): void {
-  const uad = (navigator as any).userAgentData
-  if (!uad || !Array.isArray(uad.brands)) return
-  if (uad.brands.some((b: any) => b && b.brand === 'Google Chrome')) return
-
-  const proto = Object.getPrototypeOf(uad)
-  if (!proto) return
-
-  const existingGrease = uad.brands.find((b: any) => b && typeof b.brand === 'string' && !/^(Chromium|Google Chrome|Microsoft Edge)$/i.test(b.brand))
-  const greaseBrand = existingGrease?.brand || 'Not_A Brand'
-  const greaseMajor = typeof existingGrease?.version === 'string' && existingGrease.version ? existingGrease.version : '24'
-  const greaseFull = `${greaseMajor}.0.0.0`
-
-  const brands = Object.freeze([
-    Object.freeze({ brand: 'Chromium', version: major }),
-    Object.freeze({ brand: 'Google Chrome', version: major }),
-    Object.freeze({ brand: greaseBrand, version: greaseMajor })
-  ])
-  const fullVersionList = [
-    { brand: 'Chromium', version: full },
-    { brand: 'Google Chrome', version: full },
-    { brand: greaseBrand, version: greaseFull }
-  ]
-  const clone = (list: ReadonlyArray<{ brand: string; version: string }>) => list.map((b) => ({ brand: b.brand, version: b.version }))
-
-  const brandsDesc = Object.getOwnPropertyDescriptor(proto, 'brands')
-  if (brandsDesc && brandsDesc.configurable && typeof brandsDesc.get === 'function') {
-    const proxiedGet = new Proxy(brandsDesc.get, {
-      apply: (fn, self, args) => {
-        Reflect.apply(fn, self, args)
-        return brands
-      }
-    })
-    Object.defineProperty(proto, 'brands', {
-      get: proxiedGet,
-      enumerable: brandsDesc.enumerable,
-      configurable: true
-    })
-  }
-
-  if (typeof proto.getHighEntropyValues === 'function') {
-    proto.getHighEntropyValues = new Proxy(proto.getHighEntropyValues, {
-      apply: (fn, self, args) =>
-        Promise.resolve(Reflect.apply(fn, self, args)).then((res: any) => {
-          if (!res || typeof res !== 'object') return res
-          const out = { ...res }
-          if ('brands' in out) out.brands = clone(brands)
-          if ('fullVersionList' in out) out.fullVersionList = clone(fullVersionList)
-          if ('uaFullVersion' in out) out.uaFullVersion = full
-          return out
-        })
-    })
-  }
-
-  if (typeof proto.toJSON === 'function') {
-    proto.toJSON = new Proxy(proto.toJSON, {
-      apply: (fn, self, args) => {
-        const res = Reflect.apply(fn, self, args)
-        return res && typeof res === 'object' ? { ...res, brands: clone(brands) } : res
-      }
-    })
-  }
-}
 
 /** Electron has no window.prompt(): ask in Kunlong's own dialog (the page waits, as in any browser) */
 function addPrompt(ask: (message: string, value: string) => string | null): void {
@@ -232,10 +165,14 @@ function addDialogs(ask: (kind: string, message: string) => boolean): void {
 
 try {
   reportKeys()
-  if (/^https?:$/.test(location.protocol)) {
-    const chromeFull = (process?.versions?.chrome || '130.0.0.0').trim()
-    const chromeMajor = chromeFull.split('.')[0] || '130'
-    contextBridge.executeInMainWorld({ func: alignUserAgentData, args: [chromeMajor, chromeFull] })
+  if (/^(https?|about|blob):$/.test(location.protocol)) {
+    const identity = buildChromeIdentity()
+    contextBridge.executeInMainWorld({
+      func: alignNavigatorUserAgentData,
+      args: [identity.brands, identity.fullVersionList, identity.chromeFull]
+    })
+  }
+  if (/^https?:$/.test(location.protocol) && !isSignInHostname(location.hostname)) {
     contextBridge.executeInMainWorld({
       func: addDialogs,
       args: [(kind: string, message: string): boolean => ipcRenderer.sendSync('page:dialog', String(kind), String(message).slice(0, 5000)) === true]

@@ -253,7 +253,7 @@ export function setupDownloadManager(getMainWindow: () => BrowserWindow | null):
     const tabSession = session.fromPartition(SHARED_TAB_PARTITION)
     attachListener(tabSession)
   } catch (err) {
-    console.warn('[DownloadManager] Error attaching to persist:browser-tabs session:', err)
+    console.warn(`[DownloadManager] Error attaching to ${SHARED_TAB_PARTITION} session:`, err)
   }
 
   // Space profiles (separate logins) download through the same manager

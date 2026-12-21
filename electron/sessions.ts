@@ -1,10 +1,11 @@
 import { session, type Session } from 'electron'
 import { PRIVATE_PARTITION } from './privacy/types'
+import { DEFAULT_WEB_PARTITION } from '../src/chrome-identity'
 
 /**
  * Registry of browsing sessions used by web tabs.
  *
- * - SHARED_TAB_PARTITION: the normal persistent session shared by every space
+ * - SHARED_TAB_PARTITION: the normal persistent session shared by every space ('persist:main')
  * - PRIVATE_PARTITION:    in-memory session for private tabs
  * - persist:space-<id>:   a separate profile for a space marked "isolated"
  *                         (own cookies, logins, storage and cache)
@@ -14,7 +15,7 @@ import { PRIVATE_PARTITION } from './privacy/types'
  * new profile sessions get exactly the same protection as the shared one.
  */
 
-export const SHARED_TAB_PARTITION = 'persist:browser-tabs'
+export const SHARED_TAB_PARTITION = DEFAULT_WEB_PARTITION
 const PROFILE_PREFIX = 'persist:space-'
 const PROFILE_PARTITION_RE = /^persist:space-[A-Za-z0-9_-]{1,80}$/
 

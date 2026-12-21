@@ -24,7 +24,7 @@ import { downloadsService } from '../storage/downloadsService'
 import { sitePermissions } from '../permissions/sitePermissions'
 import { cookieAccess } from '../permissions/cookieAccess'
 import { SHARED_TAB_PARTITION, getProfileSessions, onTabSessionCreated } from '../sessions'
-import { applyClientHintHeaders } from '../userAgent'
+import { applyClientHintHeaders, recordAcceptChResponse } from '../../src/chrome-identity'
 
 // Tracking query parameters stripped from top-level navigations
 const TRACKING_QUERY_PARAMS = new Set([
@@ -653,10 +653,15 @@ export class PrivacyEngine {
     return true
   }
 
+  private cookieBridgeSessions?: WeakSet<Session>
+  private filteredSessions = new WeakSet<Session>()
+
   /**
-   * Attach network-level privacy filters to an Electron session
+   * Attach network-level privacy filters to an Electron session (idempotent per Session)
    */
   public setupNetworkFilters(ses: Session): void {
+    if (this.filteredSessions.has(ses)) return
+    this.filteredSessions.add(ses)
     // 1. onBeforeRequest: Ad/Tracker blocking, HTTPS upgrade, tracking-parameter stripping
     const isUiSession = ses === session.defaultSession
     const isPrivate = ses === session.fromPartition(PRIVATE_PARTITION)
@@ -879,8 +884,10 @@ export class PrivacyEngine {
       } catch {}
     })
 
-    // 3. onHeadersReceived: block third-party Set-Cookie
+    // 3. onHeadersReceived: record Accept-CH client hint negotiation & block third-party Set-Cookie
     ses.webRequest.onHeadersReceived({ urls: ['*://*/*'] }, (details, callback) => {
+      recordAcceptChResponse(details.url, details.responseHeaders)
+
       const isFrameNav = details.resourceType === 'mainFrame' || details.resourceType === 'subFrame'
       if (!this.prefs.blockThirdPartyCookies || isFrameNav || !details.responseHeaders) {
         return callback({})

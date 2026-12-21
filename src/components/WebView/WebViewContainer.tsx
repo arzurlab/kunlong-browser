@@ -48,6 +48,7 @@ import { safeImageUrl } from '@/lib/sanitizeHtml'
 import { describeLoadError, type LoadError } from '@/lib/netErrors'
 import { START_PAGE_URL, START_PAGE_TITLE, PRIVATE_START_URL, PRIVATE_START_TITLE } from '@/lib/startPage'
 import { useT } from '@/lib/i18n'
+import { DEFAULT_WEB_PARTITION, isSignInUrl } from '@/chrome-identity'
 import type { UnsafeSiteInfo } from '@/types/essentials'
 
 // Drag overlays (split-view drop zone, sidebar drop zones) must never get stuck after a drag
@@ -58,8 +59,9 @@ import type { Tab } from '@/types/api'
 const indexedThisSession = new Map<string, number>()
 const REINDEX_MS = 6 * 3600_000
 
-/** Send the page's readable text to the local full-text index (never for private tabs) */
+/** Send the page's readable text to the local full-text index (never for private tabs or sign-in pages) */
 function indexPageText(el: any, url: string, title: string, favicon: string | null, spaceId: string) {
+  if (isSignInUrl(url)) return
   const last = indexedThisSession.get(url)
   if (last && Date.now() - last < REINDEX_MS) return
   indexedThisSession.set(url, Date.now())
@@ -428,6 +430,8 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
 
     const syncTheme = () => {
       try {
+        const liveUrl = typeof el.getURL === 'function' ? el.getURL() : ''
+        if (isSignInUrl(liveUrl)) return
         if (typeof el.executeJavaScript === 'function') {
           el.executeJavaScript(getThemeSyncScript(isDark)).catch(() => {})
         }
@@ -630,6 +634,8 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     }
 
     const handleDomReady = () => {
+      const liveUrl = typeof el.getURL === 'function' ? el.getURL() : ''
+      if (isSignInUrl(liveUrl)) return
       syncTheme()
       updateBase()
       try {
@@ -1104,7 +1110,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
           // while the bottom is clipped. (h-full also overflowed by the split-pane header height.)
           className="w-full flex-1 min-h-0 min-w-0 bg-background border-none outline-none flex"
           {...({ allowpopups: 'true' } as any)}
-          webpreferences="contextIsolation=yes, javascript=yes, sandbox=yes, backgroundThrottling=yes"
+          webpreferences="contextIsolation=yes, nodeIntegration=no, javascript=yes, sandbox=yes, webSecurity=yes, backgroundThrottling=yes"
         />
       )}
 
@@ -2139,7 +2145,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
               ? 'private-tabs'
               : spaceIsolated
               ? `persist:space-${tab.spaceId}`
-              : 'persist:browser-tabs'
+              : DEFAULT_WEB_PARTITION
 
             return (
               <SingleWebView

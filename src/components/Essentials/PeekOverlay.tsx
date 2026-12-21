@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { ExternalLink, Globe, X } from 'lucide-react'
 import { peekHostLabel, sanitizePeekUrl } from '@/lib/peekUrl'
+import { DEFAULT_WEB_PARTITION } from '@/chrome-identity'
 import { isPrivateWindow } from '@/lib/privateWindow'
 import { openInNewTab } from './EssentialsRuntime'
 
@@ -35,7 +36,7 @@ export const PeekOverlay: React.FC = () => {
 
   if (!url) return null
 
-  const partition = isPrivateWindow ? 'private-tabs' : 'persist:browser-tabs'
+  const partition = isPrivateWindow ? 'private-tabs' : DEFAULT_WEB_PARTITION
 
   const promoteToTab = () => {
     void openInNewTab(url)
@@ -79,6 +80,7 @@ export const PeekOverlay: React.FC = () => {
           partition={partition}
           className="w-full flex-1 bg-background"
           allowpopups={false as any}
+          webpreferences="contextIsolation=yes, nodeIntegration=no, javascript=yes, sandbox=yes, webSecurity=yes, backgroundThrottling=yes"
         />
       </div>
     </div>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TCT-Responsive",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TCT-Responsive is a tool that allows you to simulate responsive layouts on your web app with realistic iPhone, iPad, MacBook, and POS device frames.",
   "action": {
     "default_title": "TCT-Responsive",
@@ -38,6 +38,16 @@
       ],
       "matches": [
         "<all_urls>"
+      ],
+      "exclude_matches": [
+        "*://accounts.google.com/*",
+        "*://accounts.youtube.com/*",
+        "*://myaccount.google.com/*",
+        "*://login.microsoftonline.com/*",
+        "*://login.microsoft.com/*",
+        "*://login.live.com/*",
+        "*://appleid.apple.com/*",
+        "*://idmsa.apple.com/*"
       ],
       "run_at": "document_idle"
     }
