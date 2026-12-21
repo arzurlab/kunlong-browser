@@ -172,12 +172,16 @@ try {
       args: [identity.brands, identity.fullVersionList, identity.chromeFull]
     })
   }
+  if (/^https?:$/.test(location.protocol)) {
+    // Keep silent/conditional passkey requests quiet on all pages (including Google sign-in),
+    // because Electron has no autofill passkey UI and otherwise pops up Windows Security while typing.
+    contextBridge.executeInMainWorld({ func: quietSilentPasskeys })
+  }
   if (/^https?:$/.test(location.protocol) && !isSignInHostname(location.hostname)) {
     contextBridge.executeInMainWorld({
       func: addDialogs,
       args: [(kind: string, message: string): boolean => ipcRenderer.sendSync('page:dialog', String(kind), String(message).slice(0, 5000)) === true]
     })
-    contextBridge.executeInMainWorld({ func: quietSilentPasskeys })
     contextBridge.executeInMainWorld({
       func: addPrompt,
       args: [
