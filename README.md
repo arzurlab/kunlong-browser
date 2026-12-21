@@ -152,13 +152,66 @@ Other channels use their own folder. Data from older locations is moved once, on
 
 ---
 
-## Custom User-Agent
+## Chrome Identity & Persistent Session (`src/chrome-identity.js`)
 
-To ensure seamless compatibility with Google Authentication, Cloudflare Turnstile, and modern web applications, Kunlong configures `app.userAgentFallback` and all `BrowserWindow` / `<webview>` instances to strip out `Electron/<version>` and raw application tokens:
+Kunlong uses a single shared identity module (`src/chrome-identity.js`) across the main process, sessions, `<webview>` tabs, OAuth popups, and frame preloads:
 
-```
-Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/<bundled Chromium version> Safari/537.36
-```
+- **Dynamic Chromium Identity**: Derives the reduced Chrome User-Agent (`Chrome/<major>.0.0.0`), Chromium GREASE brand permutation, and high-entropy Client Hints (`sec-ch-ua*`, negotiated via `Accept-CH`) directly from `process.versions.chrome` with no hardcoded version numbers and no `Electron` or application tokens.
+- **Header / JS Consistency**: Outgoing HTTP Client Hints and JavaScript `navigator.userAgentData` (`brands`, `getHighEntropyValues`, `toJSON`) read from the same identity source so HTTP headers and JS runtime values never disagree.
+- **Unified Persistent Web Session**: All regular browsing tabs and OAuth popups share the `'persist:main'` session partition so cookies, `localStorage`, and `IndexedDB` persist across restarts.
+
+---
+
+## Google Sign-In for App Features (Official OAuth 2.0 Desktop App Setup)
+
+For Kunlong's own app-level Google account integration (**Settings → Kunlong Account**), Kunlong implements Google's officially supported **RFC 8252 OAuth 2.0 for Native Desktop Apps** flow (`electron/auth/googleOAuth.ts`):
+
+- Opens the authorization URL in the user's **system default browser** (`shell.openExternal`), never in an embedded webview.
+- Uses **PKCE (`S256`)**, a cryptographic `state` parameter, and a temporary loopback HTTP server on `http://127.0.0.1:<random free port>/callback` that closes immediately after receiving the authorization code.
+- Encrypts OAuth tokens on disk with Electron `safeStorage` (Windows DPAPI / macOS Keychain / Linux Secret Service) — tokens are **never** stored in plain text.
+
+### Creating a Google Cloud OAuth Client ("Desktop app")
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create or select a project.
+2. Go to **APIs & Services → OAuth consent screen**:
+   - Configure the app name, support email, and scopes (`openid`, `email`, `profile`).
+   - While in testing mode, add test users, or publish the consent screen for external users.
+3. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
+   - Set **Application type** to **Desktop app** (required for `http://127.0.0.1:<random port>` loopback redirects without pre-registering fixed ports).
+   - Click **Create** and copy the **Client ID** (and optional Client Secret if Google provides one for your Desktop client).
+4. Provide the Client ID locally (**never commit secrets or `.env` files to Git**):
+   - **Development**: Copy `.env.example` to `.env` (already gitignored) and set:
+     ```dotenv
+     GOOGLE_CLIENT_ID="your-desktop-client-id.apps.googleusercontent.com"
+     # Optional if issued by Google Cloud Console for Desktop clients:
+     # GOOGLE_CLIENT_SECRET="your-client-secret"
+     ```
+   - **Installed / Packaged App**: Create `google-oauth.json` inside your Kunlong user data folder (e.g. `%LOCALAPPDATA%\Kunlong\User Data\google-oauth.json` on Windows, `~/Library/Application Support/Kunlong/google-oauth.json` on macOS, `~/.config/kunlong/google-oauth.json` on Linux):
+     ```json
+     {
+       "clientId": "your-desktop-client-id.apps.googleusercontent.com"
+     }
+     ```
+
+---
+
+## Keeping Electron & Chromium Updated
+
+Outdated Chromium builds miss critical security patches and are actively flagged by Google Sign-In, Cloudflare, and banking sites. Keep Electron within the current stable major release line:
+
+1. Check your installed version vs. the latest stable Electron release:
+   ```bash
+   npm list electron
+   npm view electron version
+   ```
+2. Close any running Kunlong / `electron` processes (on Windows, an open `electron.exe` locks `node_modules/electron/dist/electron.exe`), then upgrade and verify:
+   ```bash
+   npm install -D electron@latest
+   npm run typecheck
+   npm test
+   npm run build
+   ```
+3. Update `allowScripts` in `package.json` if prompted by npm/pnpm lifecycle script policies, and review the [Electron Releases & Breaking Changes guide](https://www.electronjs.org/docs/latest/breaking-changes) when crossing major versions.
 
 ---
 

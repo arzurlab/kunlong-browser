@@ -155,15 +155,34 @@ describe('load errors', async () => {
 })
 
 describe('chrome user-agent and client hints', async () => {
-  const { buildChromeIdentity, applyClientHintHeaders } = await import('../electron/userAgent')
+  const {
+    DEFAULT_WEB_PARTITION,
+    buildChromeIdentity,
+    computeChromiumBrands,
+    recordAcceptChResponse,
+    clearAcceptChCache,
+    applyClientHintHeaders
+  } = await import('../src/chrome-identity')
 
-  it('builds reduced Chrome UA and matching Sec-CH-UA brands per platform', () => {
+  it('uses persist:main as the shared web session partition', () => {
+    expect(DEFAULT_WEB_PARTITION).toBe('persist:main')
+  })
+
+  it('builds reduced Chrome UA and matching Chromium GREASE Sec-CH-UA brands per platform without Electron tokens', () => {
     const win = buildChromeIdentity('win32', '156.0.8078.100')
     expect(win.userAgent).toBe('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36')
-    expect(win.secChUa).toContain('"Google Chrome";v="156"')
-    expect(win.secChUa).toContain('"Chromium";v="156"')
+    expect(win.userAgent).not.toMatch(/Electron|Kunlong/i)
+    expect(win.secChUa).toBe('"Not:A-Brand";v="8", "Chromium";v="156", "Google Chrome";v="156"')
+    expect(win.secChUaFullVersionList).toBe(
+      '"Not:A-Brand";v="8.0.0.0", "Chromium";v="156.0.8078.100", "Google Chrome";v="156.0.8078.100"'
+    )
+    expect(win.brands.some((b) => /Electron|Kunlong/i.test(b.brand))).toBe(false)
     expect(win.secChUaPlatform).toBe('"Windows"')
     expect(win.secChUaMobile).toBe('?0')
+
+    const expectedBrands = computeChromiumBrands('156', '156.0.8078.100')
+    expect(win.brands).toEqual(expectedBrands.brands)
+    expect(win.fullVersionList).toEqual(expectedBrands.fullVersionList)
 
     const mac = buildChromeIdentity('darwin', '156.0.8078.100')
     expect(mac.userAgent).toContain('Macintosh; Intel Mac OS X 10_15_7')
@@ -174,8 +193,9 @@ describe('chrome user-agent and client hints', async () => {
     expect(linux.secChUaPlatform).toBe('"Linux"')
   })
 
-  it('injects Sec-CH-UA headers on HTTPS and localhost, skips plain HTTP', () => {
-    const id = buildChromeIdentity('win32', '156.0.8078.100')
+  it('injects Sec-CH-UA headers on HTTPS and localhost, honors Accept-CH high-entropy hints, and skips plain HTTP', () => {
+    clearAcceptChCache()
+    const id = buildChromeIdentity('win32', '156.0.8078.100', '', { arch: 'x64', systemVersion: '10.0.26100' })
 
     const httpsHeaders: Record<string, string> = { 'Sec-CH-UA': '"Chromium";v="156"' }
     applyClientHintHeaders(httpsHeaders, new URL('https://accounts.google.com/v3/signin'), id)
@@ -184,6 +204,31 @@ describe('chrome user-agent and client hints', async () => {
     expect(httpsHeaders['sec-ch-ua-mobile']).toBe('?0')
     expect(httpsHeaders['sec-ch-ua-platform']).toBe('"Windows"')
     expect(httpsHeaders['sec-ch-ua-full-version-list']).toBeUndefined()
+
+    // Simulate Google's Accept-CH response header on /v3/signin/identifier
+    recordAcceptChResponse('https://accounts.google.com/v3/signin/identifier', {
+      'accept-ch': [
+        'Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Full-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Model, Sec-CH-UA-WoW64, Sec-CH-UA-Form-Factors, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version'
+      ]
+    })
+
+    const browserInfoHeaders: Record<string, string> = {}
+    applyClientHintHeaders(
+      browserInfoHeaders,
+      new URL('https://accounts.google.com/v3/signin/_/AccountsSignInUi/browserinfo'),
+      id
+    )
+    expect(browserInfoHeaders['sec-ch-ua']).toBe(id.secChUa)
+    expect(browserInfoHeaders['sec-ch-ua-full-version-list']).toBe(id.secChUaFullVersionList)
+    expect(browserInfoHeaders['sec-ch-ua-full-version']).toBe('"156.0.8078.100"')
+    expect(browserInfoHeaders['sec-ch-ua-arch']).toBe('"x86"')
+    expect(browserInfoHeaders['sec-ch-ua-bitness']).toBe('"64"')
+    expect(browserInfoHeaders['sec-ch-ua-platform-version']).toBe('"19.0.0"')
+    expect(browserInfoHeaders['sec-ch-ua-wow64']).toBe('?0')
+    expect(browserInfoHeaders['sec-ch-ua-model']).toBe('""')
+    expect(browserInfoHeaders['sec-ch-ua-form-factors']).toBe('"Desktop"')
+
+    clearAcceptChCache()
 
     const withFull: Record<string, string> = { 'sec-ch-ua-full-version-list': '"Chromium";v="156.0.8078.100"' }
     applyClientHintHeaders(withFull, new URL('https://accounts.google.com/'), id)
