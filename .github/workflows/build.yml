@@ -99,6 +99,8 @@ jobs:
 
       - name: Build Application Bundles
         run: npm run build
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
 
       - name: Build Distributables
         shell: bash
