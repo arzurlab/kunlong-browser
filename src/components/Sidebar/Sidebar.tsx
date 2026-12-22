@@ -110,14 +110,18 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
     return () => window.removeEventListener('tct:new-private-tab', onNewPrivate)
   }, [handleNewPrivateTab])
 
-  const openSettings = React.useCallback((tab?: string) => {
-    if (api.window.openSettings) {
-      void api.window.openSettings(tab)
-      return
-    }
-    setSettingsInitialTab(tab)
-    setSettingsOpen(true)
-  }, [])
+  const openSettings = React.useCallback(
+    (tab?: string) => {
+      const mode = useBrowserStore.getState().settings?.settingsMode ?? 'window'
+      if (mode !== 'dialog' && api.window.openSettings) {
+        void api.window.openSettings(tab)
+        return
+      }
+      setSettingsInitialTab(tab)
+      setSettingsOpen(true)
+    },
+    []
+  )
 
   const [settingsInitialTab, setSettingsInitialTab] = useState<string | undefined>(undefined)
   React.useEffect(() => {

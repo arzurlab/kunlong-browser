@@ -229,6 +229,7 @@ class LocalStorageService {
       ...(updates.sleepTimeoutMinutes !== undefined ? { sleepTimeoutMinutes: updates.sleepTimeoutMinutes } : {}),
       ...(updates.newTabPage !== undefined ? { newTabPage: updates.newTabPage } : {}),
       ...(updates.tabLayout !== undefined ? { tabLayout: updates.tabLayout } : {}),
+      ...(updates.settingsMode !== undefined ? { settingsMode: updates.settingsMode } : {}),
       ...(updates.newTabsOnTop !== undefined ? { newTabsOnTop: updates.newTabsOnTop } : {}),
       ...(updates.favoritesBar !== undefined ? { favoritesBar: updates.favoritesBar } : {}),
       ...(updates.spellcheck !== undefined ? { spellcheck: updates.spellcheck } : {}),

@@ -222,6 +222,8 @@ export interface Settings {
   newTabPage?: NewTabPage;
   /** Where tabs are shown: vertical sidebar (default) or a horizontal strip under the toolbar */
   tabLayout?: TabLayout;
+  /** How Settings opens: 'window' (separate app window) or 'dialog' (in-app popup dialog) */
+  settingsMode?: SettingsMode;
   /** New tabs go first (after pinned tabs) instead of next to the active tab */
   newTabsOnTop?: boolean;
   /** Automatically float playing videos into a mini-player when switching tabs or minimizing (default: false) */
@@ -250,6 +252,7 @@ export interface Settings {
 export type FavoritesBarMode = 'always' | 'never' | 'new-tab';
 
 export type TabLayout = 'sidebar' | 'topbar';
+export type SettingsMode = 'window' | 'dialog';
 
 export type NewTabPage = 'command-bar' | 'start-page';
 
@@ -312,6 +315,7 @@ export interface UpdateSettingsData {
   sleepTimeoutMinutes?: number;
   newTabPage?: NewTabPage;
   tabLayout?: TabLayout;
+  settingsMode?: SettingsMode;
   newTabsOnTop?: boolean;
   autoMiniPlayer?: boolean;
   favoritesBar?: FavoritesBarMode;

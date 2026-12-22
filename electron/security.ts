@@ -219,6 +219,7 @@ export const Schemas = {
     sleepTimeoutMinutes: z.number().int().min(1).max(1440).optional(),
     newTabPage: z.enum(['command-bar', 'start-page']).optional(),
     tabLayout: z.enum(['sidebar', 'topbar']).optional(),
+    settingsMode: z.enum(['window', 'dialog']).optional(),
     newTabsOnTop: z.boolean().optional(),
     autoMiniPlayer: z.boolean().optional(),
     favoritesBar: z.enum(['always', 'never', 'new-tab']).optional(),

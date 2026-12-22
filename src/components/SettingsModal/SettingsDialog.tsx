@@ -885,6 +885,48 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     />
                   </div>
                 </div>
+
+                {/* Settings Display Mode: Separate Window vs In-App Dialog */}
+                <div className="space-y-2.5 pt-3 border-t border-border">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Open Settings as
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {([
+                      {
+                        id: 'window',
+                        label: 'Separate window',
+                        desc: 'Opens like its own app window so you can keep browsing side by side.'
+                      },
+                      {
+                        id: 'dialog',
+                        label: 'Popup dialog',
+                        desc: 'Opens as an overlay dialog centered inside the browser window.'
+                      }
+                    ] as const).map((opt) => {
+                      const currentMode = settings?.settingsMode ?? 'window'
+                      const selected = currentMode === opt.id
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => void updateSettings({ settingsMode: opt.id })}
+                          className={`flex flex-col p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            selected
+                              ? 'border-primary ring-2 ring-primary/40 bg-primary/5 shadow-xs'
+                              : 'border-border bg-card hover:bg-muted/60'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-xs font-semibold text-foreground">{opt.label}</span>
+                            {selected && <Check className="w-3.5 h-3.5 text-primary" />}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">{opt.desc}</p>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               </div>
             )}
 
