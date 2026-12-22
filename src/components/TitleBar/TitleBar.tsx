@@ -684,36 +684,54 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
         {/* MS Edge Style Search Suggestions Dropdown */}
         {isFocused && inputValue.trim() && (
           <div className="absolute top-full left-1 right-1 mt-1.5 py-1.5 rounded-2xl bg-popover text-popover-foreground border border-border shadow-2xl z-50 overflow-hidden text-xs">
-            {/* Suggestion 1: Search */}
-            <div
-              onMouseDown={(e) => {
-                e.preventDefault()
-                const isDark = resolveIsDark(settings?.theme)
-                handleNavigateTo(buildSearchUrl(inputValue.trim(), currentEngine, isDark), inputValue.trim())
-              }}
-              className="flex items-center gap-2.5 px-3.5 py-2 cursor-pointer hover:bg-accent transition-colors"
-            >
-              <Search className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span className="truncate flex-1">
-                Search with {engineMeta.name} for <strong className="font-semibold text-primary">{inputValue.trim()}</strong>
-              </span>
-              <span className="text-[11.5px] text-muted-foreground shrink-0">Press Enter</span>
-            </div>
+            {isUrl(inputValue.trim()) ? (
+              <>
+                {/* Primary: Direct URL when input looks like a URL (matches Enter behavior) */}
+                <div
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    handleNavigateTo(normalizeUrl(inputValue.trim()), inputValue.trim())
+                  }}
+                  className="flex items-center gap-2.5 px-3.5 py-2 cursor-pointer hover:bg-accent transition-colors"
+                >
+                  <Globe className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span className="truncate flex-1 font-mono text-emerald-600 dark:text-emerald-400">
+                    Go to {normalizeUrl(inputValue.trim())}
+                  </span>
+                  <span className="text-[11.5px] text-muted-foreground shrink-0">Press Enter</span>
+                </div>
 
-            {/* Suggestion 2: Direct URL if formatted like one */}
-            {isUrl(inputValue.trim()) && (
+                {/* Secondary: Search web anyway */}
+                <div
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    const isDark = resolveIsDark(settings?.theme)
+                    handleNavigateTo(buildSearchUrl(inputValue.trim(), currentEngine, isDark), inputValue.trim())
+                  }}
+                  className="flex items-center gap-2.5 px-3.5 py-2 cursor-pointer hover:bg-accent transition-colors border-t border-border"
+                >
+                  <Search className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <span className="truncate flex-1">
+                    Search with {engineMeta.name} for <strong className="font-semibold text-primary">{inputValue.trim()}</strong>
+                  </span>
+                  <span className="text-[10px] text-muted-foreground shrink-0">Search</span>
+                </div>
+              </>
+            ) : (
+              /* Primary: Search */
               <div
                 onMouseDown={(e) => {
                   e.preventDefault()
-                  handleNavigateTo(normalizeUrl(inputValue.trim()), inputValue.trim())
+                  const isDark = resolveIsDark(settings?.theme)
+                  handleNavigateTo(buildSearchUrl(inputValue.trim(), currentEngine, isDark), inputValue.trim())
                 }}
-                className="flex items-center gap-2.5 px-3.5 py-2 cursor-pointer hover:bg-accent transition-colors border-t border-border"
+                className="flex items-center gap-2.5 px-3.5 py-2 cursor-pointer hover:bg-accent transition-colors"
               >
-                <Globe className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span className="truncate flex-1 font-mono text-emerald-600 dark:text-emerald-400">
-                  Go to {normalizeUrl(inputValue.trim())}
+                <Search className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="truncate flex-1">
+                  Search with {engineMeta.name} for <strong className="font-semibold text-primary">{inputValue.trim()}</strong>
                 </span>
-                <span className="text-[10px] text-muted-foreground shrink-0">Direct URL</span>
+                <span className="text-[11.5px] text-muted-foreground shrink-0">Press Enter</span>
               </div>
             )}
 

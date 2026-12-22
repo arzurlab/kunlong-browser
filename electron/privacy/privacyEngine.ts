@@ -95,6 +95,7 @@ function isLocalOrPrivateHost(hostname: string): boolean {
   const a = Number(m[1])
   const b = Number(m[2])
   return (
+    a === 0 ||
     a === 10 ||
     a === 127 ||
     (a === 169 && b === 254) ||

@@ -261,4 +261,64 @@ describe('navigateFromStartPage & openStartSearchInNewTab', async () => {
     expect(tabs.map((t) => t.id)).toEqual(['t1', 't2', 'new-search-tab'])
     expect(useBrowserStore.getState().activeTabId).toBe('new-search-tab')
   })
+
+  it('navigateFromStartPage opens localhost ports over http:// instead of https://', async () => {
+    await navigateFromStartPage('t1', 'localhost:3000')
+    expect(updateTabMock).toHaveBeenLastCalledWith('t1', {
+      url: 'http://localhost:3000',
+      title: 'localhost:3000'
+    })
+  })
+})
+
+describe('isUrl & normalizeUrl localhost / private address handling', async () => {
+  const { isUrl, normalizeUrl } = await import('../src/lib/searchEngines')
+
+  it.each([
+    ['localhost', 'http://localhost'],
+    ['localhost:3000', 'http://localhost:3000'],
+    ['localhost:5173/app', 'http://localhost:5173/app'],
+    ['localhost:3000?tab=home', 'http://localhost:3000?tab=home'],
+    ['localhost:3000#section', 'http://localhost:3000#section'],
+    ['LOCALHOST:8080', 'http://LOCALHOST:8080'],
+    ['app.localhost:3000', 'http://app.localhost:3000'],
+    ['127.0.0.1', 'http://127.0.0.1'],
+    ['127.0.0.1:3000/api', 'http://127.0.0.1:3000/api'],
+    ['0.0.0.0:8000', 'http://0.0.0.0:8000'],
+    ['[::1]:3000', 'http://[::1]:3000'],
+    ['[::1]:3000/health', 'http://[::1]:3000/health'],
+    ['192.168.1.1:8080', 'http://192.168.1.1:8080'],
+    ['10.0.0.5:3000', 'http://10.0.0.5:3000'],
+    ['172.16.0.1:3000', 'http://172.16.0.1:3000'],
+    ['169.254.1.2:9000', 'http://169.254.1.2:9000'],
+    ['printer.local', 'http://printer.local'],
+    ['dev.local:4000/docs', 'http://dev.local:4000/docs'],
+    ['server.lan:8080', 'http://server.lan:8080'],
+    ['https://localhost:3000', 'https://localhost:3000'],
+    ['http://localhost:3000', 'http://localhost:3000'],
+    ['http://example.com', 'http://example.com'],
+    ['example.com', 'https://example.com'],
+    ['example.com:8443/path', 'https://example.com:8443/path'],
+    ['github.com/org/repo', 'https://github.com/org/repo']
+  ])('treats %s as a URL and normalizes to %s', (input, expected) => {
+    expect(isUrl(input)).toBe(true)
+    expect(normalizeUrl(input)).toBe(expected)
+  })
+
+  it.each([
+    '',
+    '   ',
+    'localhost 3000 error',
+    'how to run localhost:3000',
+    'react hooks',
+    '172.32.0.1'
+  ])('handles %j edge case properly', (input) => {
+    if (input === '172.32.0.1') {
+      // Public IP outside RFC1918 172.16.0.0/12 stays https://
+      expect(isUrl(input)).toBe(true)
+      expect(normalizeUrl(input)).toBe('https://172.32.0.1')
+    } else {
+      expect(isUrl(input)).toBe(false)
+    }
+  })
 })

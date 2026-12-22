@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Cookie, Search, Puzzle, Globe, Plus, Trash2, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/ipc'
+import { normalizeUrl } from '@/lib/searchEngines'
 import { Select } from '@/components/ui/select'
 import type { CookieAccessList, CookieAccessRecord, CookieCapableExtension } from '@/types/api'
 
@@ -9,7 +10,7 @@ function normalizeOrigin(input: string): string | null {
   const raw = input.trim()
   if (!raw) return null
   try {
-    const withProto = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
+    const withProto = normalizeUrl(raw)
     const u = new URL(withProto)
     return u.protocol === 'http:' || u.protocol === 'https:' ? u.origin : null
   } catch {

@@ -49,6 +49,7 @@ import {
   DEFAULT_ENGINE,
   isSearchEngineId,
   isUrl,
+  normalizeUrl,
   parseSearchBang,
   evaluateQuickAnswer,
   type SearchEngineId
@@ -447,7 +448,7 @@ function formatBytes(bytes: number | undefined): string {
 function normalizeShortcutInputUrl(raw: string): URL | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
-  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  const withProto = normalizeUrl(trimmed)
   try {
     const parsed = new URL(withProto)
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null

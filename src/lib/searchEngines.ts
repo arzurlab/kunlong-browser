@@ -660,6 +660,57 @@ export function evaluateQuickAnswer(raw: string): QuickAnswer | null {
 }
 
 /**
+ * Checks whether a bare host (with optional port/path/query/hash) refers to a
+ * local dev server or private-network address that should default to http://.
+ */
+function isLocalOrPrivateAddress(input: string): boolean {
+  const withoutPath = input.split(/[/?#]/, 1)[0] || ''
+  let host = withoutPath.toLowerCase()
+
+  if (host.startsWith('[')) {
+    // IPv6 literal, e.g. [::1]:3000
+    const endBracket = host.indexOf(']')
+    if (endBracket === -1) return false
+    host = host.slice(1, endBracket)
+    return host === '::1' || host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')
+  }
+
+  // Strip optional :port for IPv4 / hostname
+  const colonIdx = host.lastIndexOf(':')
+  if (colonIdx !== -1 && /^\d+$/.test(host.slice(colonIdx + 1))) {
+    host = host.slice(0, colonIdx)
+  }
+
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.lan') ||
+    host.endsWith('.internal') ||
+    host.endsWith('.home.arpa')
+  ) {
+    return true
+  }
+
+  const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+  if (!m) return false
+  const a = Number(m[1])
+  const b = Number(m[2])
+  const c = Number(m[3])
+  const d = Number(m[4])
+  if (a > 255 || b > 255 || c > 255 || d > 255) return false
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127)
+  )
+}
+
+/**
  * Checks if input is a valid URL or looks like a web address (with or without protocol)
  */
 export function isUrl(input: string): boolean {
@@ -678,18 +729,28 @@ export function isUrl(input: string): boolean {
     }
   }
 
-  // Localhost with optional port
-  if (/^localhost(:\d+)?(\/.*)?$/i.test(trimmed)) {
+  // Localhost (and *.localhost) with optional port, path, query, or hash
+  if (/^([a-z0-9-]+\.)*localhost(:\d+)?([/?#].*)?$/i.test(trimmed)) {
     return true;
   }
 
-  // IP address with optional port
-  if (/^(\d{1,3}\.){3}\d{1,3}(:\d+)?(\/.*)?$/.test(trimmed)) {
+  // IPv6 loopback with optional port, path, query, or hash (e.g. [::1]:3000)
+  if (/^\[::1\](:\d+)?([/?#].*)?$/i.test(trimmed)) {
+    return true;
+  }
+
+  // IPv4 address with optional port, path, query, or hash
+  if (/^(\d{1,3}\.){3}\d{1,3}(:\d+)?([/?#].*)?$/.test(trimmed)) {
+    return true;
+  }
+
+  // Local dev mDNS/LAN hostnames with optional port (e.g. app.local:3000)
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.(local|lan|internal|home\.arpa)(:\d+)?([/?#].*)?$/i.test(trimmed)) {
     return true;
   }
 
   // Domain name with valid TLD structure: e.g. example.com, sub.domain.org/path
-  const domainPattern = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z]{2,})+(\/.*)?$/;
+  const domainPattern = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z]{2,})+(:\d+)?([/?#].*)?$/;
   if (domainPattern.test(trimmed)) {
     try {
       new URL(`https://${trimmed}`);
@@ -703,14 +764,16 @@ export function isUrl(input: string): boolean {
 }
 
 /**
- * Normalizes input by prepending https:// if protocol is missing
+ * Normalizes input by prepending http:// for localhost / private addresses
+ * and https:// for everything else when protocol is missing.
  */
 export function normalizeUrl(input: string): string {
   const trimmed = input.trim();
   if (/^https?:\/\//i.test(trimmed)) {
     return trimmed;
   }
-  return `https://${trimmed}`;
+  const protocol = isLocalOrPrivateAddress(trimmed) ? 'http' : 'https';
+  return `${protocol}://${trimmed}`;
 }
 
 /**

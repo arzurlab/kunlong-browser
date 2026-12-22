@@ -18,7 +18,7 @@ import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
 import { ACCENT_PRESETS } from '@/lib/theme'
 import type { ThemeMode, AccentPreset, WebColorScheme, StartupBehavior, AutoArchiveDuration } from '@/types/api'
-import { SEARCH_ENGINES, isSearchEngineId, DEFAULT_ENGINE, type SearchEngineId } from '@/lib/searchEngines'
+import { SEARCH_ENGINES, isSearchEngineId, normalizeUrl, DEFAULT_ENGINE, type SearchEngineId } from '@/lib/searchEngines'
 import { modKey, getPlatformDescription } from '@/lib/platform'
 import browserLogo from '@/assets/logo.png'
 import { usePrivacyShield } from '@/hooks/usePrivacyShield'
@@ -356,9 +356,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const handleAddCustomUrl = async () => {
     let trimmed = newCustomUrl.trim()
     if (!trimmed) return
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
-      trimmed = `https://${trimmed}`
-    }
+    trimmed = normalizeUrl(trimmed)
     const current = settings?.startupCustomUrls || []
     if (current.includes(trimmed)) {
       toast.error('This URL is already added')
