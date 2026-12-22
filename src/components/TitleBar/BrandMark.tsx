@@ -1,6 +1,8 @@
 import React from 'react'
 import browserLogo from '@/assets/logo-sm.png'
 import { useBrowserStore } from '@/store/useBrowserStore'
+import { openStartPageTab } from '@/lib/startPage'
+import { useT } from '@/lib/i18n'
 
 const CHANNEL_CLS: Record<string, string> = {
   nova: 'bg-purple-500/15 text-purple-400 border border-purple-500/25',
@@ -14,8 +16,16 @@ export const BrandMark: React.FC<{ className?: string; nameClassName?: string }>
   nameClassName = 'hidden xl:inline'
 }) => {
   const channel = useBrowserStore((s) => s.appInfo?.channel)
+  const t = useT()
   return (
-    <div className={`flex items-center gap-1.5 font-semibold text-foreground shrink-0 ${className}`}>
+    <button
+      type="button"
+      onClick={() => void openStartPageTab()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      title={t('New Tab')}
+      aria-label={t('New Tab')}
+      className={`app-no-drag flex items-center gap-1.5 px-1.5 py-1 rounded-lg font-semibold text-foreground shrink-0 hover:bg-muted/80 active:scale-95 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${className}`}
+    >
       <img src={browserLogo} alt="Kunlong" className="w-4 h-4 object-contain" draggable={false} />
       <span className={`tracking-wide text-[13px] font-semibold ${nameClassName}`}>Kunlong</span>
       {channel && channel !== 'stable' && (
@@ -27,6 +37,6 @@ export const BrandMark: React.FC<{ className?: string; nameClassName?: string }>
           {channel}
         </span>
       )}
-    </div>
+    </button>
   )
 }

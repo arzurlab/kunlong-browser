@@ -134,13 +134,9 @@ export function startPageEnabled(): boolean {
   return useBrowserStore.getState().settings?.newTabPage !== 'command-bar'
 }
 
-/** New Tab (Ctrl+T, + buttons): the start page, or the command bar if the user chose it */
-export async function openNewTab(): Promise<void> {
+/** Always open a new tab on the default Kunlong start page (normal or private) */
+export async function openStartPageTab(): Promise<void> {
   const store = useBrowserStore.getState()
-  if (!startPageEnabled()) {
-    store.setCommandBarOpen(true, '', 'new-tab')
-    return
-  }
   const spaceId = store.activeSpaceId || store.spaces[0]?.id
   if (!spaceId) return
   try {
@@ -152,4 +148,13 @@ export async function openNewTab(): Promise<void> {
     console.error('[StartPage] Could not open start page:', err)
     store.setCommandBarOpen(true, '', 'new-tab')
   }
+}
+
+/** New Tab (Ctrl+T, + buttons): the start page, or the command bar if the user chose it */
+export async function openNewTab(): Promise<void> {
+  if (!startPageEnabled()) {
+    useBrowserStore.getState().setCommandBarOpen(true, '', 'new-tab')
+    return
+  }
+  await openStartPageTab()
 }
