@@ -3,7 +3,7 @@ import { api } from '@/lib/ipc'
 
 /** Open Radix menus / popovers / selects (tooltips are ignored so hovering doesn't flicker DevTools) */
 const OVERLAY_SELECTOR =
-  '[data-radix-popper-content-wrapper] [role="menu"], [data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper-content-wrapper] [role="listbox"]'
+  '[data-radix-popper-content-wrapper] [role="menu"], [data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper-content-wrapper] [role="listbox"], [data-privacy-shield="true"]'
 
 /**
  * The docked DevTools is a native view drawn above the app, so menus opened near it (Tools,

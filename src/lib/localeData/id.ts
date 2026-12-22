@@ -16,6 +16,7 @@ export const ID: Record<string, string> = {
   'Zen Mode': 'Mode Zen',
   'Zen mode': 'Mode zen',
   'Blur links': 'Buramkan tautan',
+  'Blur browser': 'Buramkan seluruh browser',
   'Space Notes': 'Catatan Ruang',
   'Space notes': 'Catatan ruang',
   'Watch this page for changes': 'Pantau perubahan halaman ini',

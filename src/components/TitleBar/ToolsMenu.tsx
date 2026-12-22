@@ -52,6 +52,7 @@ import {
   KeyRound,
   Wrench,
   EyeOff,
+  MonitorOff,
   Settings as SettingsIcon,
   Pin,
   PinOff,
@@ -229,6 +230,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
   const setZenMode = useBrowserStore((s) => s.setZenMode)
   const zenMode = useBrowserStore((s) => s.zenMode)
   const blurLinks = useBrowserStore((s) => !!s.settings?.blurLinks)
+  const browserBlurred = useBrowserStore((s) => s.browserBlurred)
 
   // Split View state from store
   const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
@@ -470,6 +472,15 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
               kbd={shortcutLabel('toggle-blur-links')}
               right={blurLinks ? <Badge cls="bg-primary/20 text-primary">On</Badge> : undefined}
               onSelect={() => emit('tct:toggle-blur-links')}
+            />
+            <MenuRow
+              icon={MonitorOff}
+              iconCls={browserBlurred ? 'text-primary' : undefined}
+              pinId="blur-browser"
+              label="Blur browser"
+              kbd={shortcutLabel('toggle-blur-browser')}
+              right={browserBlurred ? <Badge cls="bg-primary/20 text-primary">On</Badge> : undefined}
+              onSelect={() => emit('tct:toggle-blur-browser')}
             />
             <SubItem icon={Code2} label="Developer tools" kbd="F12" onSelect={() => runAction('toggle-devtools')} />
           </DropdownMenuSubContent>

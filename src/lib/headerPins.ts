@@ -21,7 +21,8 @@ import {
   Languages,
   Camera,
   Highlighter,
-  EyeOff
+  EyeOff,
+  MonitorOff
 } from 'lucide-react'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { usePomodoroStore } from '@/store/usePomodoroStore'
@@ -75,7 +76,8 @@ export const HEADER_FEATURES = {
   capture: { label: 'Web capture', icon: Camera, iconCls: 'text-amber-500', run: () => emit('tct:web-capture') },
   highlights: { label: 'Highlights', icon: Highlighter, iconCls: 'text-yellow-500', run: () => emit('tct:open-highlights') },
   privacy: { label: 'Privacy Report', icon: ShieldCheck, iconCls: 'text-emerald-500', run: () => emit('tct:open-privacy-report') },
-  'blur-links': { label: 'Blur links', icon: EyeOff, run: () => emit('tct:toggle-blur-links') }
+  'blur-links': { label: 'Blur links', icon: EyeOff, run: () => emit('tct:toggle-blur-links') },
+  'blur-browser': { label: 'Blur browser', icon: MonitorOff, run: () => emit('tct:toggle-blur-browser') }
 } satisfies Record<string, HeaderFeature>
 
 export type HeaderFeatureId = keyof typeof HEADER_FEATURES
@@ -102,3 +104,15 @@ export const useHeaderPins = create<HeaderPinsState>()(
     }
   )
 )
+
+// Keep toolbar pins synced when toggled from the standalone Settings window
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== 'tct-header-pins' || !e.newValue) return
+    try {
+      const parsed = JSON.parse(e.newValue)
+      const next = (parsed?.state?.pinned ?? []).filter((id: unknown): id is HeaderFeatureId => typeof id === 'string' && id in HEADER_FEATURES)
+      useHeaderPins.setState({ pinned: next })
+    } catch {}
+  })
+}

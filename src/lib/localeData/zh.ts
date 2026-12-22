@@ -16,6 +16,7 @@ export const ZH: Record<string, string> = {
   'Zen Mode': '禅模式',
   'Zen mode': '禅模式',
   'Blur links': '模糊链接',
+  'Blur browser': '模糊整个浏览器',
   'Space Notes': '空间笔记',
   'Space notes': '空间笔记',
   'Watch this page for changes': '监控此页面变化',

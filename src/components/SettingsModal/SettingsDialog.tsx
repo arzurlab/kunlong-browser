@@ -23,6 +23,8 @@ import { ThemeScene } from '@/components/ThemeScene'
 import type { ThemeMode, AccentPreset, WebColorScheme, StartupBehavior, AutoArchiveDuration } from '@/types/api'
 import { SEARCH_ENGINES, isSearchEngineId, normalizeUrl, DEFAULT_ENGINE, type SearchEngineId } from '@/lib/searchEngines'
 import { modKey, getPlatformDescription, isMac } from '@/lib/platform'
+import { shortcutLabel } from '@/lib/shortcuts'
+import { useHeaderPins } from '@/lib/headerPins'
 import { WindowControls } from '@/components/TitleBar/WindowControls'
 import browserLogo from '@/assets/logo.png'
 import { usePrivacyShield } from '@/hooks/usePrivacyShield'
@@ -45,6 +47,7 @@ import {
   Moon,
   Sun,
   Monitor,
+  MonitorOff,
   Trash2,
   RefreshCw,
   Globe,
@@ -53,6 +56,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Pin,
+  PinOff,
   Plus,
   X,
   Download,
@@ -169,6 +173,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   } = useSettings()
 
   const { activeSpace, updateSpace } = useSpaces()
+  const headerPinned = useHeaderPins((s) => s.pinned)
+  const toggleHeaderPin = useHeaderPins((s) => s.toggle)
+  const isBlurLinksPinned = headerPinned.includes('blur-links')
+  const isBlurBrowserPinned = headerPinned.includes('blur-browser')
   const appInfo = useBrowserStore((s) => s.appInfo)
   const tabsBySpace = useBrowserStore((s) => s.tabsBySpace)
   const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
@@ -1821,8 +1829,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   </div>
 
                   {/* 11. Blur Links & Routes (Shoulder-Surfing Protection) */}
-                  <div className="flex items-center justify-between">
-                    <div className="pr-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="pr-2 min-w-0">
                       <p className="text-xs font-semibold text-foreground">
                         Blur Links &amp; Routes (Shoulder-Surfing Protection)
                       </p>
@@ -1830,10 +1838,68 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                         Blurs URLs, routes, and tab titles when idle. Hover to reveal them, and they blur again when you move away
                       </p>
                     </div>
-                    <Switch
-                      checked={!!settings?.blurLinks}
-                      onCheckedChange={(checked) => void updateSettings({ blurLinks: checked })}
-                    />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant={isBlurLinksPinned ? 'secondary' : 'outline'}
+                        size="sm"
+                        onClick={() => toggleHeaderPin('blur-links')}
+                        title={isBlurLinksPinned ? 'Unpin Blur links button from toolbar' : 'Pin Blur links button to toolbar'}
+                        className="h-7 px-2 text-[11px] gap-1 cursor-pointer"
+                      >
+                        {isBlurLinksPinned ? <PinOff className="w-3 h-3 text-primary" /> : <Pin className="w-3 h-3" />}
+                        <span>{isBlurLinksPinned ? 'Pinned' : 'Pin'}</span>
+                      </Button>
+                      <Switch
+                        checked={!!settings?.blurLinks}
+                        onCheckedChange={(checked) => void updateSettings({ blurLinks: checked })}
+                      />
+                    </div>
+                  </div>
+
+                  {/* 12. Blur Entire Browser (Step-Away Privacy Screen) */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="pr-2 min-w-0">
+                      <p className="text-xs font-semibold text-foreground">
+                        Blur Entire Browser (Step-Away Screen)
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Hides your entire browser behind a frosted privacy screen when you step away ({shortcutLabel('toggle-blur-browser')})
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        variant={isBlurBrowserPinned ? 'secondary' : 'outline'}
+                        size="sm"
+                        onClick={() => toggleHeaderPin('blur-browser')}
+                        title={isBlurBrowserPinned ? 'Unpin Blur browser button from toolbar' : 'Pin Blur browser button to toolbar'}
+                        className="h-7 px-2 text-[11px] gap-1 cursor-pointer"
+                      >
+                        {isBlurBrowserPinned ? <PinOff className="w-3 h-3 text-primary" /> : <Pin className="w-3 h-3" />}
+                        <span>{isBlurBrowserPinned ? 'Pinned' : 'Pin'}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          if (standalone) {
+                            try {
+                              localStorage.setItem('tct-blur-browser-ping', String(Date.now()))
+                            } catch {}
+                            toast.success('Browser screen blurred')
+                          } else {
+                            useBrowserStore.getState().setBrowserBlurred(true)
+                            onOpenChange(false)
+                          }
+                        }}
+                        className="h-7 px-2.5 text-[11px] gap-1 cursor-pointer"
+                      >
+                        <MonitorOff className="w-3 h-3" />
+                        <span>Blur now</span>
+                      </Button>
+                    </div>
                   </div>
                 </div>
 

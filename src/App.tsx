@@ -31,8 +31,9 @@ import { TabStrip } from '@/components/TabStrip/TabStrip'
 import { FavoritesBar } from '@/components/Favorites/FavoritesBar'
 import { isStartPageUrl } from '@/lib/startPage'
 import { matchShortcut } from '@shared/shortcuts'
-import { currentKeymap, shortcutRecording } from '@/lib/shortcuts'
+import { currentKeymap, shortcutLabel, shortcutRecording } from '@/lib/shortcuts'
 import { webviewRegistry } from '@/lib/webviewRegistry'
+import { MonitorOff } from 'lucide-react'
 import { EXTRA_SPACE_ID, isExtraWindow, isMainWindow } from '@/lib/extraWindow'
 import { spaceForLink, switchToSpace } from '@/lib/routes'
 import { EssentialsRuntime } from '@/components/Essentials/EssentialsRuntime'
@@ -105,6 +106,8 @@ export const App: React.FC = () => {
   const appInfo = useBrowserStore((s) => s.appInfo)
   const setAppInfo = useBrowserStore((s) => s.setAppInfo)
   const zenMode = useBrowserStore((s) => s.zenMode)
+  const browserBlurred = useBrowserStore((s) => s.browserBlurred)
+  const setBrowserBlurred = useBrowserStore((s) => s.setBrowserBlurred)
   // A page is showing something in full screen: nothing else may be visible
   const pageFullscreen = useBrowserStore((s) => s.htmlFullscreenTabId !== null)
   const [topHovered, setTopHovered] = useState(false)
@@ -448,6 +451,11 @@ export const App: React.FC = () => {
           toast(next ? 'Blur links enabled' : 'Blur links disabled', { id: 'blur-links-toggle', duration: 1600 })
           break
         }
+        case 'toggle-blur-browser': {
+          const store = useBrowserStore.getState()
+          store.setBrowserBlurred(!store.browserBlurred)
+          break
+        }
         case 'open-settings':
           window.dispatchEvent(new CustomEvent('open-settings'))
           break
@@ -550,8 +558,20 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onToggleBlur = () => executeShortcutAction('toggle-blur-links')
+    const onToggleBrowserBlur = () => executeShortcutAction('toggle-blur-browser')
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'tct-blur-browser-ping' && e.newValue) {
+        useBrowserStore.getState().setBrowserBlurred(true)
+      }
+    }
     window.addEventListener('tct:toggle-blur-links', onToggleBlur)
-    return () => window.removeEventListener('tct:toggle-blur-links', onToggleBlur)
+    window.addEventListener('tct:toggle-blur-browser', onToggleBrowserBlur)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('tct:toggle-blur-links', onToggleBlur)
+      window.removeEventListener('tct:toggle-blur-browser', onToggleBrowserBlur)
+      window.removeEventListener('storage', onStorage)
+    }
   }, [executeShortcutAction])
 
   // Menus (View, Help ...) run the same actions as keyboard shortcuts
@@ -600,6 +620,11 @@ export const App: React.FC = () => {
         data-theme-motion={settings && settings.themeAnimations !== false ? 'on' : 'off'}
         className="flex flex-col h-full w-full overflow-hidden bg-background text-foreground select-none relative"
       >
+        <div
+          className={`flex flex-col h-full w-full overflow-hidden transition-[filter,transform] duration-200 ${
+            browserBlurred ? 'blur-[24px] scale-[1.01] pointer-events-none select-none' : ''
+          }`}
+        >
         {/* Zen Mode Edge-Hover Gliding Triggers */}
         {zenMode && (
           <>
@@ -717,6 +742,40 @@ export const App: React.FC = () => {
 
         {/* Session restore, HTTPS fallback & focus-block notices */}
         <AppNotices />
+        </div>
+
+        {/* Full-browser privacy blur lock screen */}
+        {browserBlurred && (
+          <div
+            data-privacy-shield="true"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Browser screen hidden"
+            className="fixed inset-0 z-[9990] flex flex-col items-center justify-center bg-background/65 backdrop-blur-2xl select-none"
+          >
+            <div className="fixed top-0 left-0 right-0 h-10 app-drag" />
+            <div className="flex flex-col items-center text-center px-7 py-6 rounded-2xl border border-border/80 bg-card/90 shadow-2xl max-w-xs w-[88vw] app-no-drag">
+              <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/25 text-primary flex items-center justify-center mb-3.5">
+                <MonitorOff className="w-6 h-6" />
+              </div>
+              <h2 className="text-sm font-semibold text-foreground">Browser screen hidden</h2>
+              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                Your tabs and pages are blurred while you are away.
+              </p>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setBrowserBlurred(false)}
+                className="mt-4 w-full h-9 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Reveal browser
+              </button>
+              <p className="mt-2.5 text-[11px] text-muted-foreground font-mono">
+                {shortcutLabel('toggle-blur-browser')}
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Sonner toast alerts */}
         <Toaster theme={resolvedTheme} />

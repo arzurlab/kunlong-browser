@@ -8,6 +8,7 @@ export const PinnedHeaderTools: React.FC = () => {
   const pinned = useHeaderPins((s) => s.pinned)
   const toggle = useHeaderPins((s) => s.toggle)
   const blurLinks = useBrowserStore((s) => !!s.settings?.blurLinks)
+  const browserBlurred = useBrowserStore((s) => s.browserBlurred)
   const visible = isPrivateWindow ? pinned.filter((id) => id !== 'history') : pinned
   if (visible.length === 0) return null
   return (
@@ -15,7 +16,7 @@ export const PinnedHeaderTools: React.FC = () => {
       {visible.map((id) => {
         const f = HEADER_FEATURES[id]
         const Icon = f.icon
-        const isActive = id === 'blur-links' && blurLinks
+        const isActive = (id === 'blur-links' && blurLinks) || (id === 'blur-browser' && browserBlurred)
         return (
           <button
             key={id}

@@ -18,12 +18,16 @@ describe('blur links privacy feature', async () => {
 
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }))
 
-  it('registers a non-conflicting Mod+Shift+L toggle shortcut', () => {
-    const action = SHORTCUT_ACTIONS.find((a) => a.id === 'toggle-blur-links')
-    expect(action).toBeDefined()
-    expect(action?.defaults).toEqual(['Mod+Shift+L'])
-    const others = SHORTCUT_ACTIONS.filter((a) => a.id !== 'toggle-blur-links').flatMap((a) => a.defaults)
-    expect(others).not.toContain('Mod+Shift+L')
+  it('registers non-conflicting Mod+Shift+L and Mod+Shift+P blur shortcuts', () => {
+    const blurLinks = SHORTCUT_ACTIONS.find((a) => a.id === 'toggle-blur-links')
+    expect(blurLinks?.defaults).toEqual(['Mod+Shift+L'])
+    const otherLinks = SHORTCUT_ACTIONS.filter((a) => a.id !== 'toggle-blur-links').flatMap((a) => a.defaults)
+    expect(otherLinks).not.toContain('Mod+Shift+L')
+
+    const blurBrowser = SHORTCUT_ACTIONS.find((a) => a.id === 'toggle-blur-browser')
+    expect(blurBrowser?.defaults).toEqual(['Mod+Shift+P'])
+    const otherBrowser = SHORTCUT_ACTIONS.filter((a) => a.id !== 'toggle-blur-browser').flatMap((a) => a.defaults)
+    expect(otherBrowser).not.toContain('Mod+Shift+P')
   })
 
   it('validates and persists blurLinks toggle in settings', () => {

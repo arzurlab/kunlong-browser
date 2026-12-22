@@ -48,6 +48,9 @@ interface BrowserState {
   // Zen / Pure Focus Mode State
   zenMode: boolean
   zenSoundscape: SoundscapeType
+  // Full-window privacy blur when stepping away from computer
+  browserBlurred: boolean
+  setBrowserBlurred: (blurred: boolean) => void
 
   // Kunlong Task Manager & RAM Monitor State
   taskManagerOpen: boolean
@@ -191,6 +194,8 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
   setBookmarksDialogOpen: (bookmarksDialogOpen) => set({ bookmarksDialogOpen }),
   zenMode: false,
   zenSoundscape: 'none',
+  browserBlurred: false,
+  setBrowserBlurred: (browserBlurred) => set({ browserBlurred }),
   taskManagerOpen: false,
   setZenMode: (enabled) => {
     const nextVal = typeof enabled === 'function' ? enabled(get().zenMode) : enabled

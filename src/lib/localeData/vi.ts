@@ -16,6 +16,7 @@ export const VI: Record<string, string> = {
   'Zen Mode': 'Chế độ Zen',
   'Zen mode': 'Chế độ Zen',
   'Blur links': 'Làm mờ liên kết',
+  'Blur browser': 'Làm mờ toàn bộ trình duyệt',
   'Space Notes': 'Ghi chú không gian',
   'Space notes': 'Ghi chú không gian',
   'Watch this page for changes': 'Theo dõi thay đổi trang này',

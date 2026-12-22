@@ -62,6 +62,7 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
 
   { id: 'toggle-sidebar', group: 'Browser', label: 'Toggle sidebar', defaults: ['Mod+Shift+,'] },
   { id: 'toggle-blur-links', group: 'Browser', label: 'Blur links', defaults: ['Mod+Shift+L'] },
+  { id: 'toggle-blur-browser', group: 'Browser', label: 'Blur browser', defaults: ['Mod+Shift+P'] },
   { id: 'open-favorites', group: 'Browser', label: 'Favorites', defaults: ['Mod+Shift+O'] },
   { id: 'toggle-favorites-bar', group: 'Browser', label: 'Show / hide favorites bar', defaults: ['Mod+Shift+B'] },
   { id: 'toggle-notes', group: 'Browser', label: 'Space notes', defaults: ['Mod+Shift+M'] },
