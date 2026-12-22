@@ -422,7 +422,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   {t('Browser Settings')}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  Customize theme, search engine, spaces dock, and security
+                  {t('Customize theme, search engine, spaces dock, and security')}
                 </DialogDescription>
               </div>
             </div>
@@ -462,7 +462,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                 {/* Theme Mode Visual Previews */}
                 <div>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
-                    Theme Mode
+                    {t('Theme Mode')}
                   </h4>
                   <div className="grid grid-cols-3 gap-2.5">
                     {/* Light Mode Preview Card */}
@@ -499,7 +499,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-1.5">
                           <Sun className="w-3.5 h-3.5 text-amber-500" />
-                          <span className="text-xs font-semibold text-foreground">Light</span>
+                          <span className="text-xs font-semibold text-foreground">{t('Light')}</span>
                         </div>
                         {themeMode === 'light' && (
                           <span className="flex items-center gap-0.5 text-[11.5px] text-primary font-semibold">
@@ -507,7 +507,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                           </span>
                         )}
                       </div>
-                      <p className="text-[11.5px] text-muted-foreground mt-0.5">Clean porcelain bright</p>
+                      <p className="text-[11.5px] text-muted-foreground mt-0.5">{t('Clean porcelain bright')}</p>
                     </button>
 
                     {/* Dark Mode Preview Card */}
@@ -544,7 +544,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-1.5">
                           <Moon className="w-3.5 h-3.5 text-blue-400" />
-                          <span className="text-xs font-semibold text-foreground">Dark</span>
+                          <span className="text-xs font-semibold text-foreground">{t('Dark')}</span>
                         </div>
                         {themeMode === 'dark' && (
                           <span className="flex items-center gap-0.5 text-[11.5px] text-primary font-semibold">
@@ -552,7 +552,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                           </span>
                         )}
                       </div>
-                      <p className="text-[11.5px] text-muted-foreground mt-0.5">Midnight dark aesthetic</p>
+                      <p className="text-[11.5px] text-muted-foreground mt-0.5">{t('Midnight dark aesthetic')}</p>
                     </button>
 
                     {/* System Mode Split Preview Card */}
@@ -595,7 +595,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-1.5">
                           <Monitor className="w-3.5 h-3.5 text-primary" />
-                          <span className="text-xs font-semibold text-foreground">System</span>
+                          <span className="text-xs font-semibold text-foreground">{t('System')}</span>
                         </div>
                         {themeMode === 'system' && (
                           <span className="flex items-center gap-0.5 text-[11.5px] text-primary font-semibold">
@@ -604,7 +604,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                         )}
                       </div>
                       <p className="text-[11.5px] text-muted-foreground mt-0.5">
-                        Follows OS ({resolvedTheme === 'dark' ? 'Dark' : 'Light'})
+                        {t('Follows OS')} ({t(resolvedTheme === 'dark' ? 'Dark' : 'Light')})
                       </p>
                     </button>
                   </div>
@@ -613,7 +613,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                 {/* Accent Color Presets */}
                 <div>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
-                    Accent Color Presets
+                    {t('Accent Color Presets')}
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {ACCENT_OPTIONS.map((opt) => {
@@ -635,7 +635,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                           >
                             {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
                           </span>
-                          <span className="truncate">{opt.name}</span>
+                          <span className="truncate">{t(opt.name)}</span>
                         </button>
                       )
                     })}
@@ -646,14 +646,14 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Website Original Color Scheme
+                      {t('Website Original Color Scheme')}
                     </h4>
                     <span className="text-[11.5px] text-emerald-600 dark:text-emerald-400 font-medium bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                      Native CSS Engine
+                      {t('Native CSS Engine')}
                     </span>
                   </div>
                   <p className="text-[11px] text-muted-foreground mb-2.5">
-                    Websites render using their author&apos;s native Light and Dark CSS stylesheets via @media (prefers-color-scheme).
+                    {t('Websites render using their author’s native Light and Dark CSS stylesheets via @media (prefers-color-scheme).')}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {WEB_COLOR_SCHEME_OPTIONS.map((opt) => {
@@ -672,17 +672,17 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                           <div className="flex items-center justify-between mb-1">
                             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                               <Globe className="w-3.5 h-3.5 text-primary" />
-                              {opt.name}
+                              {t(opt.name)}
                             </span>
                             {opt.badge ? (
                               <span className="text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
-                                {opt.badge}
+                                {t(opt.badge)}
                               </span>
                             ) : isSelected ? (
                               <Check className="w-3.5 h-3.5 text-primary" />
                             ) : null}
                           </div>
-                          <p className="text-[11.5px] text-muted-foreground leading-relaxed">{opt.desc}</p>
+                          <p className="text-[11.5px] text-muted-foreground leading-relaxed">{t(opt.desc)}</p>
                         </button>
                       )
                     })}
@@ -694,14 +694,14 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   <div className="flex items-center justify-between mb-1">
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                       <ZoomIn className="w-3.5 h-3.5 text-primary" />
-                      Default Page Zoom Level
+                      {t('Default Page Zoom Level')}
                     </h4>
                     <span className="text-[11.5px] font-semibold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
                       {currentZoom}%
                     </span>
                   </div>
                   <p className="text-[11px] text-muted-foreground mb-2.5">
-                    Scale web content across all tabs and spaces to your preferred reading comfort.
+                    {t('Scale web content across all tabs and spaces to your preferred reading comfort.')}
                   </p>
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                     {[80, 90, 100, 110, 125, 150].map((zoom) => {
@@ -729,10 +729,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-foreground">
-                        Glassmorphism & Transparency
+                        {t('Glassmorphism & Transparency')}
                       </p>
                       <p className="text-[11px] text-muted-foreground">
-                        Render frosted glass blurs across sidebar and command bar
+                        {t('Render frosted glass blurs across sidebar and command bar')}
                       </p>
                     </div>
                     <Switch
@@ -747,10 +747,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-foreground">
-                        Smooth Tab Transitions
+                        {t('Smooth Tab Transitions')}
                       </p>
                       <p className="text-[11px] text-muted-foreground">
-                        Animate tab switching and sidebar collapse transitions
+                        {t('Animate tab switching and sidebar collapse transitions')}
                       </p>
                     </div>
                     <Switch
@@ -770,10 +770,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
               <div className="space-y-6">
                 <div>
                   <h3 className="text-sm font-bold text-foreground">
-                    Start, home, and new tab page
+                    {t('Start, home, and new tab page')}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Customize what pages appear when you open Kunlong or start a new browsing session.
+                    {t('Customize what pages appear when you open Kunlong or start a new browsing session.')}
                   </p>
                 </div>
 
@@ -781,7 +781,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
 
                 <div className="space-y-2.5">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    New tab opens
+                    {t('New tab opens')}
                   </h4>
                   <div className="rounded-2xl border border-border bg-muted/20 p-3 space-y-2">
                     {([
@@ -813,7 +813,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                             className="mt-0.5 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                           />
                           <div className="flex-1 select-none">
-                            <div className="text-xs font-medium text-foreground">{opt.label}</div>
+                            <div className="text-xs font-medium text-foreground">{t(opt.label)}</div>
                             <div className="text-[11px] text-muted-foreground mt-0.5">{opt.hint}</div>
                           </div>
                         </div>
@@ -824,7 +824,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
 
                 <div className="space-y-2.5">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    On startup
+                    {t('On startup')}
                   </h4>
 
                   <div className="rounded-2xl border border-border bg-muted/20 p-3 space-y-2">
@@ -845,7 +845,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                         className="mt-0.5 text-primary focus:ring-primary h-4 w-4 cursor-pointer"
                       />
                       <div className="flex-1 select-none">
-                        <div className="text-xs font-medium text-foreground">Open the new tab page</div>
+                        <div className="text-xs font-medium text-foreground">{t('Open the new tab page')}</div>
                         <div className="text-[11px] text-muted-foreground mt-0.5">
                           Starts clean with a fresh search page. Pinned tabs remain safely preserved.
                         </div>
@@ -1861,15 +1861,15 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
 
                 <div className="p-3 rounded-xl bg-muted/40 border border-border flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold text-foreground">Legal</p>
+                    <p className="text-xs font-semibold text-foreground">{t('Legal')}</p>
                     <p className="text-[11px] text-muted-foreground">Last updated {LEGAL_LAST_UPDATED}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={() => openLegal('terms')} className="text-xs h-8">
-                      Terms of Use
+                      {t('Terms of Use')}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => openLegal('privacy')} className="text-xs h-8">
-                      Privacy Policy
+                      {t('Privacy Policy')}
                     </Button>
                   </div>
                 </div>
@@ -1883,7 +1883,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     className="text-xs text-red-500 hover:text-red-600 hover:bg-red-500/10 flex items-center gap-1.5 h-8"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reset Defaults</span>
+                    <span>{t('Reset Defaults')}</span>
                   </Button>
                 </div>
               </div>
@@ -1894,14 +1894,14 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
         {/* Footer */}
         <DialogFooter className="px-5 py-3 border-t border-border flex items-center justify-between sm:justify-between bg-muted/20">
           <span className="text-[11px] text-muted-foreground">
-            Preferences auto-save instantly
+            {t('Preferences auto-save instantly')}
           </span>
           <Button
             variant="default"
             onClick={() => onOpenChange(false)}
             className="rounded-xl px-5 text-xs h-8"
           >
-            Done
+            {t('Done')}
           </Button>
         </DialogFooter>
       </DialogContent>

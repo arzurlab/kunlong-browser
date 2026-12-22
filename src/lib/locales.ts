@@ -279,7 +279,210 @@ const BASE_TRANSLATIONS: Record<string, BaseRow> = {
   'Copied to clipboard': ['Copiado al portapapeles', 'Copié dans le presse-papiers', 'In die Zwischenablage kopiert'],
   Summarize: ['Resumir', 'Résumer', 'Zusammenfassen'],
   'Key points': ['Puntos clave', 'Points clés', 'Kernpunkte'],
-  'Explain simply': ['Explicar de forma sencilla', 'Expliquer simplement', 'Einfach erklären']
+  'Explain simply': ['Explicar de forma sencilla', 'Expliquer simplement', 'Einfach erklären'],
+
+  // Sidebar, tabs & spaces
+  'New Tab': ['Nueva pestaña', 'Nouvel onglet', 'Neuer Tab'],
+  'New Group': ['Nuevo grupo', 'Nouveau groupe', 'Neue Gruppe'],
+  'New tab group (drag tabs onto it)': ['Nuevo grupo de pestañas (arrastra pestañas aquí)', 'Nouveau groupe d’onglets (glissez des onglets dessus)', 'Neue Tab-Gruppe (Tabs darauf ziehen)'],
+  'Drop to open in a new tab': ['Suelta para abrir en una pestaña nueva', 'Déposez pour ouvrir dans un nouvel onglet', 'Loslassen, um in neuem Tab zu öffnen'],
+  'Drop to remove from group': ['Suelta para quitar del grupo', 'Déposez pour retirer du groupe', 'Loslassen, um aus Gruppe zu entfernen'],
+  'Separate profile': ['Perfil independiente', 'Profil séparé', 'Eigenes Profil'],
+  'Separate profile: own logins and cookies': ['Perfil independiente: sesiones y cookies propias', 'Profil séparé : connexions et cookies propres', 'Eigenes Profil: eigene Anmeldungen und Cookies'],
+  tab: ['pestaña', 'onglet', 'Tab'],
+  tabs: ['pestañas', 'onglets', 'Tabs'],
+  'tabs open': ['pestañas abiertas', 'onglets ouverts', 'Tabs geöffnet'],
+  'tab open': ['pestaña abierta', 'onglet ouvert', 'Tab geöffnet'],
+  Active: ['Activo', 'Actif', 'Aktiv'],
+  'Right-click to edit or delete': ['Clic derecho para editar o eliminar', 'Clic droit pour modifier ou supprimer', 'Rechtsklick zum Bearbeiten oder Löschen'],
+  'Spaces Hub': ['Centro de espacios', 'Centre des espaces', 'Bereiche-Übersicht'],
+  'New Space': ['Nuevo espacio', 'Nouvel espace', 'Neuer Bereich'],
+  'Create New Space': ['Crear nuevo espacio', 'Créer un nouvel espace', 'Neuen Bereich erstellen'],
+  'Create Space': ['Crear espacio', 'Créer l’espace', 'Bereich erstellen'],
+  'Edit Space': ['Editar espacio', 'Modifier l’espace', 'Bereich bearbeiten'],
+  'Delete Space': ['Eliminar espacio', 'Supprimer l’espace', 'Bereich löschen'],
+  'Space Name': ['Nombre del espacio', 'Nom de l’espace', 'Bereichsname'],
+  'Theme Color': ['Color del tema', 'Couleur du thème', 'Designfarbe'],
+  Icon: ['Icono', 'Icône', 'Symbol'],
+  Done: ['Listo', 'Terminé', 'Fertig'],
+  General: ['General', 'Général', 'Allgemein'],
+  On: ['Activado', 'Activé', 'Ein'],
+  Off: ['Desactivado', 'Désactivé', 'Aus'],
+  Allow: ['Permitir', 'Autoriser', 'Erlauben'],
+  Block: ['Bloquear', 'Bloquer', 'Blockieren'],
+  Ask: ['Preguntar', 'Demander', 'Fragen'],
+  Remove: ['Quitar', 'Retirer', 'Entfernen'],
+  Always: ['Siempre', 'Toujours', 'Immer'],
+  Never: ['Nunca', 'Jamais', 'Nie'],
+
+  // Settings chrome & sections
+  'Customize theme, search engine, spaces dock, and security': [
+    'Personaliza tema, motor de búsqueda, barra de espacios y seguridad',
+    'Personnalisez le thème, le moteur de recherche, les espaces et la sécurité',
+    'Design, Suchmaschine, Bereiche und Sicherheit anpassen'
+  ],
+  'Cookie Access': ['Acceso a cookies', 'Accès aux cookies', 'Cookie-Zugriff'],
+  'Cookie access': ['Acceso a cookies', 'Accès aux cookies', 'Cookie-Zugriff'],
+  'Preferences auto-save instantly': [
+    'Las preferencias se guardan automáticamente al instante',
+    'Les préférences sont enregistrées instantanément',
+    'Einstellungen werden sofort automatisch gespeichert'
+  ],
+
+  // Settings > Appearance
+  'Theme Mode': ['Modo de tema', 'Mode de thème', 'Designmodus'],
+  Light: ['Claro', 'Clair', 'Hell'],
+  'Clean porcelain bright': ['Porcelana limpia y luminosa', 'Clair et épuré', 'Helles Porzellan'],
+  Dark: ['Oscuro', 'Sombre', 'Dunkel'],
+  'Midnight dark aesthetic': ['Estética oscura nocturna', 'Esthétique sombre nocturne', 'Dunkles Mitternachtsdesign'],
+  System: ['Sistema', 'Système', 'System'],
+  'Follows OS': ['Sigue al sistema', 'Suit le système', 'Folgt dem System'],
+  'Accent Color Presets': ['Colores de acento', 'Couleurs d’accentuation', 'Akzentfarben'],
+  'Kunlong Blue': ['Azul Kunlong', 'Bleu Kunlong', 'Kunlong-Blau'],
+  'Nebula Violet': ['Violeta Nébula', 'Violet Nébuleuse', 'Nebula-Violett'],
+  Emerald: ['Esmeralda', 'Émeraude', 'Smaragd'],
+  Amber: ['Ámbar', 'Ambre', 'Bernstein'],
+  Rose: ['Rosa', 'Rose', 'Rosé'],
+  Monochrome: ['Monocromo', 'Monochrome', 'Monochrom'],
+  'Website Original Color Scheme': ['Esquema de color original del sitio', 'Thème de couleur natif des sites', 'Originales Farbschema der Website'],
+  'Native CSS Engine': ['Motor CSS nativo', 'Moteur CSS natif', 'Native CSS-Engine'],
+  'Websites render using their author’s native Light and Dark CSS stylesheets via @media (prefers-color-scheme).': [
+    'Los sitios usan sus hojas de estilo CSS claras y oscuras mediante @media (prefers-color-scheme).',
+    'Les sites utilisent leurs feuilles de style CSS claires et sombres via @media (prefers-color-scheme).',
+    'Websites nutzen ihre nativen hellen und dunklen CSS-Stylesheets über @media (prefers-color-scheme).'
+  ],
+  'Match Browser Theme': ['Coincidir con el navegador', 'Suivre le thème du navigateur', 'Browser-Design übernehmen'],
+  Default: ['Predeterminado', 'Par défaut', 'Standard'],
+  'Websites follow Kunlong’s active theme (Light or Dark).': [
+    'Los sitios siguen el tema activo de Kunlong (claro u oscuro).',
+    'Les sites suivent le thème actif de Kunlong (clair ou sombre).',
+    'Websites folgen dem aktiven Design von Kunlong (Hell oder Dunkel).'
+  ],
+  'Always Dark': ['Siempre oscuro', 'Toujours sombre', 'Immer dunkel'],
+  'Requests dark mode stylesheets from all websites supporting dark themes.': [
+    'Solicita estilos oscuros a los sitios compatibles.',
+    'Demande les styles sombres à tous les sites compatibles.',
+    'Fordert dunkle Stylesheets von allen unterstützten Websites an.'
+  ],
+  'Always Light': ['Siempre claro', 'Toujours clair', 'Immer hell'],
+  'Requests standard light mode stylesheets from all websites.': [
+    'Solicita estilos claros estándar a todos los sitios.',
+    'Demande les styles clairs standard à tous les sites.',
+    'Fordert helle Standard-Stylesheets von allen Websites an.'
+  ],
+  'Follow OS Setting': ['Seguir ajuste del sistema', 'Suivre le système', 'Systemeinstellung folgen'],
+  'Websites synchronize directly with your Windows / macOS theme.': [
+    'Los sitios se sincronizan directamente con el tema de Windows / macOS.',
+    'Les sites se synchronisent directement avec votre thème Windows / macOS.',
+    'Websites synchronisieren sich direkt mit deinem Windows-/macOS-Design.'
+  ],
+  'Default Page Zoom Level': ['Zoom de página predeterminado', 'Zoom de page par défaut', 'Standard-Seitenzoom'],
+  'Scale web content across all tabs and spaces to your preferred reading comfort.': [
+    'Ajusta el tamaño del contenido web en todas las pestañas y espacios.',
+    'Ajustez la taille du contenu web dans tous les onglets et espaces.',
+    'Skaliert Webinhalte in allen Tabs und Bereichen.'
+  ],
+  'Glassmorphism & Transparency': ['Transparencia y efecto cristal', 'Transparence et verre dépoli', 'Glasoptik & Transparenz'],
+  'Render frosted glass blurs across sidebar and command bar': [
+    'Aplica desenfoque de cristal en la barra lateral y de comandos',
+    'Applique un flou dépoli à la barre latérale et à la barre de commandes',
+    'Zeigt Milchglas-Unschärfe in Seiten- und Befehlsleiste'
+  ],
+  'Smooth Tab Transitions': ['Transiciones suaves de pestañas', 'Transitions fluides des onglets', 'Sanfte Tab-Übergänge'],
+  'Animate tab switching and sidebar collapse transitions': [
+    'Anima el cambio de pestañas y el plegado de la barra lateral',
+    'Anime le changement d’onglet et la rétractation de la barre latérale',
+    'Animiert Tab-Wechsel und das Einklappen der Seitenleiste'
+  ],
+
+  // Settings > Languages & Essentials
+  'Menus, settings and prompts.': ['Menús, configuración y avisos.', 'Menus, paramètres et invites.', 'Menüs, Einstellungen und Hinweise.'],
+  'uses Google Translate, which sees the page address.': [
+    'usa Google Translate, que ve la dirección de la página.',
+    'utilise Google Traduction, qui voit l’adresse de la page.',
+    'nutzt Google Translate, das die Seitenadresse sieht.'
+  ],
+  'translates on this computer.': ['traduce en este equipo.', 'traduit sur cet ordinateur.', 'übersetzt auf diesem Computer.'],
+  'Link routing': ['Enrutamiento de enlaces', 'Routage des liens', 'Link-Weiterleitung'],
+  'Open certain sites in a Space': ['Abrir ciertos sitios en un espacio', 'Ouvrir certains sites dans un espace', 'Bestimmte Websites in einem Bereich öffnen'],
+  'Links from other apps and new tabs on these sites open in the Space you choose, whichever Space you are in. Links opened inside a Space with its own profile stay there.': [
+    'Los enlaces de otras apps y pestañas nuevas de estos sitios se abren en el espacio elegido. Los enlaces dentro de un espacio con perfil propio se quedan allí.',
+    'Les liens d’autres applications et les nouveaux onglets de ces sites s’ouvrent dans l’espace choisi. Les liens dans un espace à profil séparé y restent.',
+    'Links aus anderen Apps und neue Tabs dieser Websites öffnen im gewählten Bereich. Links in einem Bereich mit eigenem Profil bleiben dort.'
+  ],
+  'Warn about dangerous sites': ['Advertir sobre sitios peligrosos', 'Avertir des sites dangereux', 'Vor gefährlichen Websites warnen'],
+  'Checks addresses against lists of phishing and malware sites on this computer. The sites you visit are never sent anywhere.': [
+    'Comprueba las direcciones con listas locales de phishing y malware. Los sitios que visitas nunca se envían.',
+    'Vérifie les adresses avec des listes locales de phishing et de logiciels malveillants. Vos visites ne sont jamais envoyées.',
+    'Prüft Adressen lokal gegen Phishing- und Malware-Listen. Besuchte Seiten werden nie gesendet.'
+  ],
+  'The lists have not been downloaded yet.': ['Las listas aún no se han descargado.', 'Les listes ne sont pas encore téléchargées.', 'Die Listen wurden noch nicht heruntergeladen.'],
+  'Update now': ['Actualizar ahora', 'Mettre à jour', 'Jetzt aktualisieren'],
+  Updates: ['Actualizaciones', 'Mises à jour', 'Updates'],
+  'Check now': ['Buscar ahora', 'Vérifier maintenant', 'Jetzt prüfen'],
+  'Restart to update': ['Reiniciar para actualizar', 'Redémarrer pour mettre à jour', 'Zum Aktualisieren neu starten'],
+  'Update automatically': ['Actualizar automáticamente', 'Mettre à jour automatiquement', 'Automatisch aktualisieren'],
+  'Looks for a new version on GitHub every few hours and installs it when you restart.': [
+    'Busca una nueva versión en GitHub cada pocas horas y la instala al reiniciar.',
+    'Recherche une nouvelle version sur GitHub toutes les quelques heures et l’installe au redémarrage.',
+    'Sucht alle paar Stunden auf GitHub nach einer neuen Version und installiert sie beim Neustart.'
+  ],
+
+  // Settings > Tabs & Spaces
+  'Tab layout': ['Diseño de pestañas', 'Disposition des onglets', 'Tab-Layout'],
+  'Horizon lines tabs up across the top. Rail stacks them down the side.': [
+    'Horizon alinea las pestañas arriba. Rail las apila en el lateral.',
+    'Horizon aligne les onglets en haut. Rail les empile sur le côté.',
+    'Horizon ordnet Tabs oben an. Rail stapelt sie seitlich.'
+  ],
+  'Add new tabs to the top': ['Añadir nuevas pestañas al principio', 'Ajouter les nouveaux onglets en haut', 'Neue Tabs oben einfügen'],
+  'Add new tabs to the start': ['Añadir nuevas pestañas al inicio', 'Ajouter les nouveaux onglets au début', 'Neue Tabs am Anfang einfügen'],
+  'New tabs open first (after pinned tabs) instead of at the end of the tab list. Links from a page still open next to it.': [
+    'Las pestañas nuevas se abren primero (tras las fijadas) en lugar de al final. Los enlaces siguen abriéndose al lado.',
+    'Les nouveaux onglets s’ouvrent en premier (après ceux épinglés). Les liens d’une page s’ouvrent toujours à côté.',
+    'Neue Tabs öffnen zuerst (nach angehefteten Tabs). Links öffnen weiterhin daneben.'
+  ],
+  'Auto floating video mini-player': ['Mini reproductor flotante automático', 'Mini-lecteur vidéo flottant automatique', 'Automatischer schwebender Video-Miniplayer'],
+  'Automatically pop playing videos into a floating mini-player when switching tabs or minimizing the browser.': [
+    'Mueve automáticamente los vídeos en reproducción a un mini reproductor flotante al cambiar de pestaña.',
+    'Place automatiquement les vidéos en lecture dans un mini-lecteur flottant lors du changement d’onglet.',
+    'Löst laufende Videos beim Tab-Wechsel oder Minimieren automatisch in einen Miniplayer aus.'
+  ],
+  'Show favorites bar': ['Mostrar barra de favoritos', 'Afficher la barre de favoris', 'Favoritenleiste anzeigen'],
+  'Only on new tabs': ['Solo en pestañas nuevas', 'Uniquement sur les nouveaux onglets', 'Nur auf neuen Tabs'],
+  'Import favorites': ['Importar favoritos', 'Importer les favoris', 'Favoriten importieren'],
+
+  // Settings > Cookie Access
+  'Choose which extensions and web apps you allow to read cookie names. Cookie values are never shared with extensions. Nothing is allowed until you approve it.': [
+    'Elige qué extensiones y apps web pueden leer nombres de cookies. Los valores nunca se comparten.',
+    'Choisissez quelles extensions et applications web peuvent lire les noms des cookies. Les valeurs ne sont jamais partagées.',
+    'Wähle, welche Erweiterungen und Web-Apps Cookie-Namen lesen dürfen. Werte werden nie geteilt.'
+  ],
+  'Search extensions or sites...': ['Buscar extensiones o sitios...', 'Rechercher des extensions ou sites...', 'Erweiterungen oder Websites suchen...'],
+  'Web apps & sites': ['Apps web y sitios', 'Applications web et sites', 'Web-Apps & Websites'],
+  'Add site (e.g. example.com)': ['Añadir sitio (p. ej. example.com)', 'Ajouter un site (ex. example.com)', 'Website hinzufügen (z. B. example.com)'],
+  'No installed extension requests cookie access.': ['Ninguna extensión instalada solicita acceso a cookies.', 'Aucune extension installée ne demande l’accès aux cookies.', 'Keine installierte Erweiterung fordert Cookie-Zugriff an.'],
+  'No site-specific cookie access rules yet.': ['Aún no hay reglas específicas para sitios.', 'Aucune règle spécifique à un site pour le moment.', 'Noch keine websitespezifischen Regeln vorhanden.'],
+  'Built-in': ['Integrado', 'Intégré', 'Integriert'],
+  'Allowed to read cookie names (never values)': ['Puede leer nombres de cookies (nunca valores)', 'Autorisé à lire les noms des cookies (jamais les valeurs)', 'Darf Cookie-Namen lesen (nie Werte)'],
+  'Blocked from reading cookies': ['Bloqueado para leer cookies', 'Lecture des cookies bloquée', 'Lesen von Cookies blockiert'],
+  'Asks you before reading cookie names': ['Pregunta antes de leer nombres de cookies', 'Demande avant de lire les noms des cookies', 'Fragt vor dem Lesen von Cookie-Namen'],
+
+  // Settings > About & Startup
+  'Start, home, and new tab page': ['Inicio, página principal y nueva pestaña', 'Démarrage, accueil et nouvel onglet', 'Start, Startseite und neuer Tab'],
+  'Customize what pages appear when you open Kunlong or start a new browsing session.': [
+    'Personaliza qué páginas aparecen al abrir Kunlong o iniciar una sesión.',
+    'Personnalisez les pages affichées à l’ouverture de Kunlong.',
+    'Lege fest, welche Seiten beim Öffnen von Kunlong erscheinen.'
+  ],
+  'New tab opens': ['Al abrir nueva pestaña', 'Le nouvel onglet ouvre', 'Neuer Tab öffnet'],
+  'Kunlong start page': ['Página de inicio de Kunlong', 'Page de démarrage Kunlong', 'Kunlong-Startseite'],
+  'On startup': ['Al iniciar', 'Au démarrage', 'Beim Start'],
+  'Open the new tab page': ['Abrir la página de nueva pestaña', 'Ouvrir la page nouvel onglet', 'Neue-Tab-Seite öffnen'],
+  Legal: ['Legal', 'Mentions légales', 'Rechtliches'],
+  'Terms of Use': ['Condiciones de uso', 'Conditions d’utilisation', 'Nutzungsbedingungen'],
+  'Privacy Policy': ['Política de privacidad', 'Politique de confidentialité', 'Datenschutzerklärung'],
+  'Reset Defaults': ['Restablecer valores', 'Réinitialiser par défaut', 'Auf Standard zurücksetzen']
 }
 
 export const TRANSLATIONS: Record<string, Row> = Object.fromEntries(

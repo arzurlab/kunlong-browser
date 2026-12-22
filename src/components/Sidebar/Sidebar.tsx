@@ -16,6 +16,7 @@ import { isPrivateWindow, openPrivateWindow } from '@/lib/privateWindow'
 import { isMainWindow } from '@/lib/extraWindow'
 import { useLinkDrop } from '@/lib/linkDrop'
 import { PrivateWindowBadge } from '@/components/PrivateWindow/PrivateWindowBadge'
+import { useT } from '@/lib/i18n'
 import type { Tab } from '@/types/api'
 
 const SIDEBAR_EXPANDED_W = 260
@@ -35,6 +36,7 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
     createTabNextTo
   } = useTabs(activeSpaceId)
   const { settings, setSidebarCollapsed } = useSettings()
+  const t = useT()
   const setCommandBarOpen = useBrowserStore((s) => s.setCommandBarOpen)
 
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -191,14 +193,14 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
                 {activeSpace.name}
               </span>
               {activeSpace.isolated && (
-                <span title="Separate profile: own logins and cookies" className="shrink-0 flex">
+                <span title={t('Separate profile: own logins and cookies')} className="shrink-0 flex">
                   <UserRound className="w-3 h-3 text-primary" />
                 </span>
               )}
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className="text-[11px] tracking-normal font-medium text-muted-foreground">
-                {tabs.length} {tabs.length === 1 ? 'tab' : 'tabs'}
+                {tabs.length} {t(tabs.length === 1 ? 'tab' : 'tabs')}
               </span>
               <TabTidyPopover collapsed={false} />
             </div>
@@ -237,12 +239,12 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
                 }
               >
                 <Settings className="w-4 h-4 shrink-0" />
-                {!isCollapsed && <span>Settings</span>}
+                {!isCollapsed && <span>{t('Settings')}</span>}
               </button>
             </TooltipTrigger>
             {isCollapsed && (
               <TooltipContent side="right" sideOffset={10}>
-                <p>Settings</p>
+                <p>{t('Settings')}</p>
               </TooltipContent>
             )}
           </Tooltip>
@@ -251,7 +253,7 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
       </motion.div>
       {linkOver && (
         <div className="pointer-events-none absolute inset-1 z-40 rounded-xl border-2 border-dashed border-primary bg-primary/10 flex items-end justify-center pb-16">
-          {!isCollapsed && <span className="px-3 py-1.5 rounded-lg bg-popover text-popover-foreground text-[11.5px] font-medium shadow-lg">Drop to open in a new tab</span>}
+          {!isCollapsed && <span className="px-3 py-1.5 rounded-lg bg-popover text-popover-foreground text-[11.5px] font-medium shadow-lg">{t('Drop to open in a new tab')}</span>}
         </div>
       )}
       </motion.aside>

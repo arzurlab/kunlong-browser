@@ -50,6 +50,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useT } from '@/lib/i18n'
 import { toast } from 'sonner'
 import type { Space } from '@/types/api'
 
@@ -87,19 +88,22 @@ const ICONS_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
 }
 
 /** "Separate profile" switch: the space gets its own cookies, logins and site storage */
-const ProfileToggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void }> = ({ checked, onChange }) => (
-  <label className="flex items-start gap-3 p-3 rounded-xl border border-border bg-muted/30 cursor-pointer">
-    <UserRound className="w-4 h-4 mt-0.5 text-primary shrink-0" />
-    <span className="flex-1 min-w-0">
-      <span className="block text-xs font-semibold text-foreground">Separate profile</span>
-      <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">
-        Own logins, cookies and site data, kept apart from your other spaces. Use it to stay signed in to a work and a
-        personal account at the same time.
+const ProfileToggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void }> = ({ checked, onChange }) => {
+  const t = useT()
+  return (
+    <label className="flex items-start gap-3 p-3 rounded-xl border border-border bg-muted/30 cursor-pointer">
+      <UserRound className="w-4 h-4 mt-0.5 text-primary shrink-0" />
+      <span className="flex-1 min-w-0">
+        <span className="block text-xs font-semibold text-foreground">{t('Separate profile')}</span>
+        <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">
+          Own logins, cookies and site data, kept apart from your other spaces. Use it to stay signed in to a work and a
+          personal account at the same time.
+        </span>
       </span>
-    </span>
-    <Switch checked={checked} onCheckedChange={onChange} className="mt-0.5" />
-  </label>
-)
+      <Switch checked={checked} onCheckedChange={onChange} className="mt-0.5" />
+    </label>
+  )
+}
 
 interface SpaceSwitcherProps {
   collapsed?: boolean
@@ -108,6 +112,7 @@ interface SpaceSwitcherProps {
 export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false }) => {
   const { spaces, activeSpaceId, setActive, createSpace, updateSpace, removeSpace } = useSpaces()
   const { settings } = useSettings()
+  const t = useT()
   // A string of counts (stable while counts don't change), not the tab objects themselves
   const tabCountsKey = useBrowserStore((s) => Object.entries(s.tabsBySpace).map(([id, list]) => `${id}:${list.length}`).join('|'))
   const tabCounts = React.useMemo(() => {
@@ -353,12 +358,12 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold text-xs">{space.name}</span>
-                          {isActive && <span className="text-[10px] opacity-70">• Active</span>}
+                          {isActive && <span className="text-[10px] opacity-70">• {t('Active')}</span>}
                         </div>
                         <p className="text-[10px] opacity-60">
-                          {tabCount} {tabCount === 1 ? 'tab' : 'tabs'} open
+                          {tabCount} {t(tabCount === 1 ? 'tab open' : 'tabs open')}
                         </p>
-                        <p className="text-[9px] opacity-40">Right-click to edit or delete</p>
+                        <p className="text-[9px] opacity-40">{t('Right-click to edit or delete')}</p>
                       </div>
                     </TooltipContent>
                   </Tooltip>
@@ -371,7 +376,7 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
                   className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-lg cursor-pointer hover:bg-accent text-foreground"
                 >
                   <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Edit Space</span>
+                  <span>{t('Edit Space')}</span>
                 </ContextMenuItem>
                 <ContextMenuSeparator className="my-1 bg-border" />
                 <ContextMenuItem
@@ -380,7 +385,7 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
                   className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-lg cursor-pointer text-destructive hover:bg-destructive/10 disabled:opacity-40"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete Space</span>
+                  <span>{t('Delete Space')}</span>
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>
@@ -435,13 +440,13 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
                   ? 'w-9 h-9 rounded-xl border border-dashed border-border hover:border-primary/50 text-muted-foreground hover:text-foreground bg-transparent hover:bg-muted/50 transition-colors flex items-center justify-center shrink-0 cursor-pointer hover:scale-105 active:scale-95'
                   : 'flex items-center justify-center w-8 h-8 rounded-xl bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0 border border-border cursor-pointer hover:scale-105 active:scale-95'
               }
-              aria-label="New Space"
+              aria-label={t('New Space')}
             >
               {collapsed ? <FolderPlus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             </button>
           </TooltipTrigger>
           <TooltipContent side={collapsed ? 'right' : 'bottom'} sideOffset={collapsed ? 10 : 4}>
-            <p>New Space</p>
+            <p>{t('New Space')}</p>
           </TooltipContent>
         </Tooltip>
 
@@ -615,7 +620,7 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
                   className="text-xs flex items-center gap-1.5 h-8"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>New Space</span>
+                  <span>{t('New Space')}</span>
                 </Button>
                 <Button
                   type="button"
@@ -623,7 +628,7 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
                   onClick={() => setSpacesHubOpen(false)}
                   className="text-xs h-8"
                 >
-                  Done
+                  {t('Done')}
                 </Button>
               </div>
             </DialogFooter>
@@ -634,12 +639,12 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
         <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle className="text-foreground">Create New Space</DialogTitle>
+              <DialogTitle className="text-foreground">{t('Create New Space')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleCreateSpace} className="space-y-4 pt-2">
               <div>
                 <label className="text-xs font-medium text-foreground block mb-1.5">
-                  Space Name
+                  {t('Space Name')}
                 </label>
                 <Input
                   value={name}
@@ -704,10 +709,10 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
                   variant="ghost"
                   onClick={() => setCreateDialogOpen(false)}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </Button>
                 <Button type="submit" disabled={!name.trim() || isSubmitting}>
-                  Create Space
+                  {t('Create Space')}
                 </Button>
               </DialogFooter>
             </form>
@@ -718,12 +723,12 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
         <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle className="text-foreground">Edit Space</DialogTitle>
+              <DialogTitle className="text-foreground">{t('Edit Space')}</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleUpdateSpace} className="space-y-4 pt-2">
               <div>
                 <label className="text-xs font-medium text-foreground block mb-1.5">
-                  Space Name
+                  {t('Space Name')}
                 </label>
                 <Input
                   value={editName}

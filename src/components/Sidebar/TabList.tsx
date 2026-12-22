@@ -13,6 +13,7 @@ import { TabGroupNode } from './TabGroupNode'
 import { GROUP_DRAG_TYPE, TAB_DRAG_TYPE, TabGroupContext, type TabGroupActions } from './TabGroupContext'
 import { ReorderSlot, useDraggingTabId, useClearOnDragEnd, type DropPosition } from './TabReorder'
 import { api } from '@/lib/ipc'
+import { useT } from '@/lib/i18n'
 import type { Tab } from '@/types/api'
 
 interface TabListProps {
@@ -45,6 +46,7 @@ export const TabList: React.FC<TabListProps> = ({
   onCloseToRight
 }) => {
   const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
+  const t = useT()
   // The other tab of a visible split view is highlighted too
   const splitTabId = useBrowserStore((s) => s.splitTabId)
   const extraSplitTabIds = useBrowserStore((s) => s.extraSplitTabIds)
@@ -131,7 +133,7 @@ export const TabList: React.FC<TabListProps> = ({
   )
 
   const handleNewGroup = async () => {
-    const created = await createGroup({ name: 'New Group' })
+    const created = await createGroup({ name: t('New Group') })
     if (created) setEditingGroupId(created.id)
   }
 
@@ -225,10 +227,10 @@ export const TabList: React.FC<TabListProps> = ({
                 <button
                   onClick={() => void handleNewGroup()}
                   className="flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-md hover:bg-tab-hover transition-colors"
-                  title="New tab group (drag tabs onto it)"
+                  title={t('New tab group (drag tabs onto it)')}
                 >
                   <FolderPlus className="w-3 h-3" />
-                  <span>New group</span>
+                  <span>{t('New group')}</span>
                 </button>
               </div>
             )}
@@ -240,13 +242,13 @@ export const TabList: React.FC<TabListProps> = ({
                     <button
                       onClick={() => void openNewTab()}
                       className="w-9 h-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-tab-hover flex items-center justify-center transition-colors"
-                      aria-label="New tab"
+                      aria-label={t('New Tab')}
                     >
                       <Plus className="w-4 h-4" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" sideOffset={10}>
-                    <p>New Tab ({modKey}+T)</p>
+                    <p>{t('New Tab')} ({modKey}+T)</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -254,14 +256,14 @@ export const TabList: React.FC<TabListProps> = ({
               <button
                 onClick={() => void openNewTab()}
                 className="w-full flex items-center gap-2 h-8 px-2.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-tab-hover transition-colors"
-                title={`New Tab (${modKey}+T)`}
+                title={`${t('New Tab')} (${modKey}+T)`}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>New Tab</span>
+                <span>{t('New Tab')}</span>
               </button>
             )}
             {ungroupDragOver && !collapsed && (
-              <div className="text-center text-[11px] text-primary py-1.5">Drop to remove from group</div>
+              <div className="text-center text-[11px] text-primary py-1.5">{t('Drop to remove from group')}</div>
             )}
           </div>
         </div>

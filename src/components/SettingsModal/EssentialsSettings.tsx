@@ -40,7 +40,7 @@ export const LanguageSettings: React.FC = () => {
       <div className={card}>
         <div className={row}>
           <RowText icon={Globe2} title={t('Interface language')}>
-            Menus, settings and prompts. Some screens are still in English.
+            {t('Menus, settings and prompts.')}
           </RowText>
           <Select
             aria-label={t('Interface language')}
@@ -61,7 +61,7 @@ export const LanguageSettings: React.FC = () => {
         </label>
         <div className={row}>
           <RowText icon={Languages} title={t('Translate pages to')}>
-            “{t('Translate page')}” uses Google Translate, which sees the page address. “{t('Ask this page')}” translates on this computer.
+            “{t('Translate page')}” {t('uses Google Translate, which sees the page address.')} “{t('Ask this page')}” {t('translates on this computer.')}
           </RowText>
           <Select
             aria-label={t('Translate pages to')}
@@ -202,11 +202,11 @@ export const LinkRoutingSettings: React.FC = () => {
 
   return (
     <div className="space-y-2.5">
-      <h4 className={heading}>Link routing</h4>
+      <h4 className={heading}>{t('Link routing')}</h4>
       <div className={card}>
         <div className="p-4">
-          <RowText icon={Route} title="Open certain sites in a Space">
-            Links from other apps and new tabs on these sites open in the Space you choose, whichever Space you are in. Links opened inside a Space with its own profile stay there.
+          <RowText icon={Route} title={t('Open certain sites in a Space')}>
+            {t('Links from other apps and new tabs on these sites open in the Space you choose, whichever Space you are in. Links opened inside a Space with its own profile stay there.')}
           </RowText>
         </div>
         {routes.map((r) => (
@@ -253,6 +253,7 @@ export const LinkRoutingSettings: React.FC = () => {
 
 /** Settings > Privacy: phishing and malware protection */
 export const SafeBrowsingCard: React.FC = () => {
+  const t = useT()
   const { settings, updateSettings } = useSettings()
   const [status, setStatus] = useState<SafeBrowsingStatus | null>(null)
   const [busy, setBusy] = useState(false)
@@ -273,8 +274,8 @@ export const SafeBrowsingCard: React.FC = () => {
   return (
     <div className={card}>
       <label className={`${row} cursor-pointer`}>
-        <RowText icon={ShieldAlert} title="Warn about dangerous sites">
-          Checks addresses against lists of phishing and malware sites on this computer. The sites you visit are never sent anywhere.
+        <RowText icon={ShieldAlert} title={t('Warn about dangerous sites')}>
+          {t('Checks addresses against lists of phishing and malware sites on this computer. The sites you visit are never sent anywhere.')}
         </RowText>
         <Switch checked={settings?.safeBrowsing !== false} onCheckedChange={(v) => void updateSettings({ safeBrowsing: v })} />
       </label>
@@ -283,10 +284,10 @@ export const SafeBrowsingCard: React.FC = () => {
           <span>
             {status && status.entries > 0
               ? `${status.entries.toLocaleString()} sites${status.updatedAt ? `, updated ${new Date(status.updatedAt).toLocaleString()}` : ''}`
-              : 'The lists have not been downloaded yet.'}
+              : t('The lists have not been downloaded yet.')}
           </span>
           <button onClick={() => void refresh()} disabled={busy} className="inline-flex items-center gap-1.5 hover:text-foreground disabled:opacity-50">
-            <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} /> Update now
+            <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} /> {t('Update now')}
           </button>
         </div>
       )}
@@ -317,6 +318,7 @@ function updateText(s: UpdateState | null): string {
 
 /** Settings > About: updates */
 export const UpdateCard: React.FC = () => {
+  const t = useT()
   const { settings, updateSettings } = useSettings()
   const [state, setState] = useState<UpdateState | null>(null)
   useEffect(() => {
@@ -328,25 +330,25 @@ export const UpdateCard: React.FC = () => {
   return (
     <div className={card}>
       <div className={row}>
-        <RowText icon={Download} title="Updates">
+        <RowText icon={Download} title={t('Updates')}>
           <span aria-live="polite">{updateText(state)}</span>
         </RowText>
         {state?.phase === 'ready' ? (
           <Button size="sm" className="h-8 text-xs" onClick={() => void api.essentials.updates.install()}>
-            Restart to update
+            {t('Restart to update')}
           </Button>
         ) : (
           state?.phase !== 'unsupported' && (
             <Button variant="outline" size="sm" className="h-8 text-xs" disabled={busy} onClick={() => void api.essentials.updates.check()}>
-              Check now
+              {t('Check now')}
             </Button>
           )
         )}
       </div>
       {state?.phase !== 'unsupported' && (
         <label className={`${row} cursor-pointer`}>
-          <RowText icon={RefreshCw} title="Update automatically">
-            Looks for a new version on GitHub every few hours and installs it when you restart.
+          <RowText icon={RefreshCw} title={t('Update automatically')}>
+            {t('Looks for a new version on GitHub every few hours and installs it when you restart.')}
           </RowText>
           <Switch checked={settings?.autoUpdate !== false} onCheckedChange={(v) => void updateSettings({ autoUpdate: v })} />
         </label>

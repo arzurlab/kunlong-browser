@@ -219,5 +219,148 @@ export const KM: Record<string, string> = {
   'Copied to clipboard': 'បានចម្លងទៅក្ដារតម្បៀតខ្ទាស់',
   Summarize: 'សង្ខេប',
   'Key points': 'ចំណុចសំខាន់ៗ',
-  'Explain simply': 'ពន្យល់ឱ្យងាយយល់'
+  'Explain simply': 'ពន្យល់ឱ្យងាយយល់',
+
+  // Sidebar, tabs & spaces
+  'New Tab': 'ផ្ទាំងថ្មី',
+  'New Group': 'ក្រុមថ្មី',
+  'New tab group (drag tabs onto it)': 'ក្រុមផ្ទាំងថ្មី (អូសផ្ទាំងដាក់លើវា)',
+  'Drop to open in a new tab': 'ទម្លាក់ដើម្បីបើកក្នុងផ្ទាំងថ្មី',
+  'Drop to remove from group': 'ទម្លាក់ដើម្បីដកចេញពីក្រុម',
+  'Separate profile': 'ប្រវត្តិរូបដាច់ដោយឡែក',
+  'Separate profile: own logins and cookies': 'ប្រវត្តិរូបដាច់ដោយឡែក៖ ការចូល និងខូគីផ្ទាល់ខ្លួន',
+  tab: 'ផ្ទាំង',
+  tabs: 'ផ្ទាំង',
+  'tabs open': 'ផ្ទាំងកំពុងបើក',
+  'tab open': 'ផ្ទាំងកំពុងបើក',
+  Active: 'សកម្ម',
+  'Right-click to edit or delete': 'ចុចកណ្តុរស្តាំដើម្បីកែសម្រួល ឬលុប',
+  'Spaces Hub': 'មជ្ឈមណ្ឌលលំហ',
+  'New Space': 'លំហថ្មី',
+  'Create New Space': 'បង្កើតលំហថ្មី',
+  'Create Space': 'បង្កើតលំហ',
+  'Edit Space': 'កែសម្រួលលំហ',
+  'Delete Space': 'លុបលំហ',
+  'Space Name': 'ឈ្មោះលំហ',
+  'Theme Color': 'ពណ៌រូបរាង',
+  Icon: 'រូបតំណាង',
+  Done: 'រួចរាល់',
+  General: 'ទូទៅ',
+  On: 'បើក',
+  Off: 'បិទ',
+  Allow: 'អនុញ្ញាត',
+  Block: 'ទប់ស្កាត់',
+  Ask: 'សួរ',
+  Remove: 'ដកចេញ',
+  Always: 'ជានិច្ច',
+  Never: 'មិនដែល',
+
+  // Settings chrome & sections
+  'Customize theme, search engine, spaces dock, and security': 'កែសម្រួលរូបរាង ម៉ាស៊ីនស្វែងរក របារលំហ និងសុវត្ថិភាព',
+  'Cookie Access': 'ការចូលប្រើខូគី',
+  'Cookie access': 'ការចូលប្រើខូគី',
+  'Preferences auto-save instantly': 'ការកំណត់ត្រូវបានរក្សាទុកដោយស្វ័យប្រវត្តិភ្លាមៗ',
+
+  // Settings > Appearance
+  'Theme Mode': 'របៀបរូបរាង',
+  Light: 'ភ្លឺ',
+  'Clean porcelain bright': 'ពណ៌សស្អាត និងភ្លឺច្បាស់',
+  Dark: 'ងងឹត',
+  'Midnight dark aesthetic': 'រចនាបថងងឹតពេលរាត្រី',
+  System: 'ប្រព័ន្ធ',
+  'Follows OS': 'តាមប្រព័ន្ធប្រតិបត្តិការ',
+  'Accent Color Presets': 'ពណ៌សង្កត់ដែលបានកំណត់ជាមុន',
+  'Kunlong Blue': 'ខៀវ Kunlong',
+  'Nebula Violet': 'ស្វាយ Nebula',
+  Emerald: 'បៃតងត្បូងមរកត',
+  Amber: 'លឿងទុំ',
+  Rose: 'ផ្កាឈូក',
+  Monochrome: 'ពណ៌តែមួយ',
+  'Website Original Color Scheme': 'ពណ៌ដើមរបស់គេហទំព័រ',
+  'Native CSS Engine': 'ម៉ាស៊ីន CSS ដើម',
+  'Websites render using their author’s native Light and Dark CSS stylesheets via @media (prefers-color-scheme).':
+    'គេហទំព័របង្ហាញដោយប្រើរចនាបថ CSS ភ្លឺ និងងងឹតដើមរបស់អ្នកបង្កើតតាមរយៈ @media (prefers-color-scheme)។',
+  'Match Browser Theme': 'ត្រូវគ្នានឹងរូបរាងកម្មវិធីរុករក',
+  Default: 'លំនាំដើម',
+  'Websites follow Kunlong’s active theme (Light or Dark).':
+    'គេហទំព័រដើរតាមរូបរាងសកម្មរបស់ Kunlong (ភ្លឺ ឬងងឹត)។',
+  'Always Dark': 'ងងឹតជានិច្ច',
+  'Requests dark mode stylesheets from all websites supporting dark themes.':
+    'ស្នើសុំរចនាបថរបៀបងងឹតពីគេហទំព័រទាំងអស់ដែលគាំទ្រ។',
+  'Always Light': 'ភ្លឺជានិច្ច',
+  'Requests standard light mode stylesheets from all websites.':
+    'ស្នើសុំរចនាបថរបៀបភ្លឺស្តង់ដារពីគេហទំព័រទាំងអស់។',
+  'Follow OS Setting': 'តាមការកំណត់ប្រព័ន្ធ',
+  'Websites synchronize directly with your Windows / macOS theme.':
+    'គេហទំព័រធ្វើសមកាលកម្មដោយផ្ទាល់ជាមួយរូបរាង Windows / macOS របស់អ្នក។',
+  'Default Page Zoom Level': 'កម្រិតពង្រីកទំព័រលំនាំដើម',
+  'Scale web content across all tabs and spaces to your preferred reading comfort.':
+    'កែសម្រួលទំហំខ្លឹមសារគេហទំព័រលើផ្ទាំង និងលំហទាំងអស់ឱ្យងាយស្រួលអាន។',
+  'Glassmorphism & Transparency': 'បែបកញ្ចក់ និងភាពថ្លា',
+  'Render frosted glass blurs across sidebar and command bar':
+    'បង្ហាញឥទ្ធិពលកញ្ចក់ព្រិលលើរបារចំហៀង និងរបារពាក្យបញ្ជា',
+  'Smooth Tab Transitions': 'ការផ្លាស់ប្តូរផ្ទាំងរលូន',
+  'Animate tab switching and sidebar collapse transitions':
+    'ដាក់ចលនាពេលប្តូរផ្ទាំង និងពេលបង្រួមរបារចំហៀង',
+
+  // Settings > Languages & Essentials
+  'Menus, settings and prompts.': 'ម៉ឺនុយ ការកំណត់ និងសារជូនដំណឹង។',
+  'uses Google Translate, which sees the page address.': 'ប្រើ Google Translate ដែលមើលឃើញអាសយដ្ឋានទំព័រ។',
+  'translates on this computer.': 'បកប្រែនៅលើកុំព្យូទ័រនេះ។',
+  'Link routing': 'ការបញ្ជូនតំណ',
+  'Open certain sites in a Space': 'បើកគេហទំព័រមួយចំនួនក្នុងលំហ',
+  'Links from other apps and new tabs on these sites open in the Space you choose, whichever Space you are in. Links opened inside a Space with its own profile stay there.':
+    'តំណពីកម្មវិធីផ្សេង និងផ្ទាំងថ្មីលើគេហទំព័រទាំងនេះនឹងបើកក្នុងលំហដែលអ្នកជ្រើសរើស។ តំណដែលបើកក្នុងលំហដែលមានប្រវត្តិរូបផ្ទាល់ខ្លួននឹងនៅទីនោះដដែល។',
+  'Warn about dangerous sites': 'ព្រមានអំពីគេហទំព័រគ្រោះថ្នាក់',
+  'Checks addresses against lists of phishing and malware sites on this computer. The sites you visit are never sent anywhere.':
+    'ពិនិត្យអាសយដ្ឋានធៀបនឹងបញ្ជីគេហទំព័របន្លំ និងមេរោគនៅលើកុំព្យូទ័រនេះ។ គេហទំព័រដែលអ្នកចូលមើលមិនត្រូវបានផ្ញើទៅណាឡើយ។',
+  'The lists have not been downloaded yet.': 'បញ្ជីមិនទាន់ត្រូវបានទាញយកនៅឡើយទេ។',
+  'Update now': 'ធ្វើបច្ចុប្បន្នភាពឥឡូវ',
+  Updates: 'ការធ្វើបច្ចុប្បន្នភាព',
+  'Check now': 'ពិនិត្យឥឡូវ',
+  'Restart to update': 'ចាប់ផ្តើមឡើងវិញដើម្បីធ្វើបច្ចុប្បន្នភាព',
+  'Update automatically': 'ធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ',
+  'Looks for a new version on GitHub every few hours and installs it when you restart.':
+    'ស្វែងរកកំណែថ្មីនៅលើ GitHub រៀងរាល់ពីរបីម៉ោងម្តង ហើយដំឡើងវាពេលអ្នកចាប់ផ្តើមឡើងវិញ។',
+
+  // Settings > Tabs & Spaces
+  'Tab layout': 'ប្លង់ផ្ទាំង',
+  'Horizon lines tabs up across the top. Rail stacks them down the side.':
+    'Horizon តម្រៀបផ្ទាំងនៅខាងលើ។ Rail តម្រៀបផ្ទាំងនៅចំហៀង។',
+  'Add new tabs to the top': 'បន្ថែមផ្ទាំងថ្មីនៅខាងលើ',
+  'Add new tabs to the start': 'បន្ថែមផ្ទាំងថ្មីនៅខាងដើម',
+  'New tabs open first (after pinned tabs) instead of at the end of the tab list. Links from a page still open next to it.':
+    'ផ្ទាំងថ្មីបើកនៅខាងមុខ (បន្ទាប់ពីផ្ទាំងដែលបានខ្ទាស់) ជំនួសឱ្យនៅខាងចុង។ តំណពីទំព័រនៅតែបើកនៅក្បែរវា។',
+  'Auto floating video mini-player': 'កម្មវិធីចាក់វីដេអូតូចអណ្តែតស្វ័យប្រវត្តិ',
+  'Automatically pop playing videos into a floating mini-player when switching tabs or minimizing the browser.':
+    'បើកវីដេអូដែលកំពុងចាក់ជាកម្មវិធីតូចអណ្តែតដោយស្វ័យប្រវត្តិពេលប្តូរផ្ទាំង ឬបង្រួមកម្មវិធីរុករក។',
+  'Show favorites bar': 'បង្ហាញរបារចំណូលចិត្ត',
+  'Only on new tabs': 'តែលើផ្ទាំងថ្មីប៉ុណ្ណោះ',
+  'Import favorites': 'នាំចូលចំណូលចិត្ត',
+
+  // Settings > Cookie Access
+  'Choose which extensions and web apps you allow to read cookie names. Cookie values are never shared with extensions. Nothing is allowed until you approve it.':
+    'ជ្រើសរើសផ្នែកបន្ថែម និងកម្មវិធីគេហទំព័រដែលអ្នកអនុញ្ញាតឱ្យអានឈ្មោះខូគី។ តម្លៃខូគីមិនត្រូវបានចែករំលែកជាមួយផ្នែកបន្ថែមឡើយ។',
+  'Search extensions or sites...': 'ស្វែងរកផ្នែកបន្ថែម ឬគេហទំព័រ...',
+  'Web apps & sites': 'កម្មវិធីគេហទំព័រ និងគេហទំព័រ',
+  'Add site (e.g. example.com)': 'បន្ថែមគេហទំព័រ (ឧ. example.com)',
+  'No installed extension requests cookie access.': 'គ្មានផ្នែកបន្ថែមដែលបានដំឡើងស្នើសុំការចូលប្រើខូគីទេ។',
+  'No site-specific cookie access rules yet.': 'មិនទាន់មានវិធានការចូលប្រើខូគីសម្រាប់គេហទំព័រជាក់លាក់នៅឡើយទេ។',
+  'Built-in': 'ភ្ជាប់មកជាមួយ',
+  'Allowed to read cookie names (never values)': 'អនុញ្ញាតឱ្យអានឈ្មោះខូគី (មិនអានតម្លៃ)',
+  'Blocked from reading cookies': 'ត្រូវបានទប់ស្កាត់មិនឱ្យអានខូគី',
+  'Asks you before reading cookie names': 'សួរអ្នកមុនពេលអានឈ្មោះខូគី',
+
+  // Settings > About & Startup
+  'Start, home, and new tab page': 'ទំព័រចាប់ផ្តើម ទំព័រដើម និងផ្ទាំងថ្មី',
+  'Customize what pages appear when you open Kunlong or start a new browsing session.':
+    'កំណត់ទំព័រដែលបង្ហាញនៅពេលអ្នកបើក Kunlong ឬចាប់ផ្តើមវគ្គរុករកថ្មី។',
+  'New tab opens': 'ផ្ទាំងថ្មីបើក',
+  'Kunlong start page': 'ទំព័រចាប់ផ្តើម Kunlong',
+  'On startup': 'ពេលចាប់ផ្តើម',
+  'Open the new tab page': 'បើកទំព័រផ្ទាំងថ្មី',
+  Legal: 'ផ្នែកច្បាប់',
+  'Terms of Use': 'លក្ខខណ្ឌប្រើប្រាស់',
+  'Privacy Policy': 'គោលការណ៍ឯកជនភាព',
+  'Reset Defaults': 'កំណត់ឡើងវិញតាមលំនាំដើម'
 }

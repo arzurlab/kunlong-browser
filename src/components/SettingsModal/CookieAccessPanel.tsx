@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/ipc'
 import { normalizeUrl } from '@/lib/searchEngines'
 import { Select } from '@/components/ui/select'
+import { useT } from '@/lib/i18n'
 import type { CookieAccessList, CookieAccessRecord, CookieCapableExtension } from '@/types/api'
 
 function normalizeOrigin(input: string): string | null {
@@ -28,6 +29,7 @@ function hostOf(origin: string): string {
 
 /** Settings -> Cookie Access: view and control which extensions and web apps may read cookie names */
 export const CookieAccessPanel: React.FC = () => {
+  const t = useT()
   const [data, setData] = useState<CookieAccessList | null>(null)
   const [query, setQuery] = useState('')
   const [newSite, setNewSite] = useState('')
@@ -123,11 +125,10 @@ export const CookieAccessPanel: React.FC = () => {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-            <Cookie className="w-3.5 h-3.5 text-primary" /> Cookie access
+            <Cookie className="w-3.5 h-3.5 text-primary" /> {t('Cookie access')}
           </h4>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            Choose which extensions and web apps you allow to read cookie names. Cookie values are never shared with
-            extensions. Nothing is allowed until you approve it.
+            {t('Choose which extensions and web apps you allow to read cookie names. Cookie values are never shared with extensions. Nothing is allowed until you approve it.')}
           </p>
         </div>
         {(data?.records.length ?? 0) > 0 && (
@@ -135,7 +136,7 @@ export const CookieAccessPanel: React.FC = () => {
             onClick={() => void clearAll()}
             className="shrink-0 h-7 px-2.5 rounded-lg text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted border border-border flex items-center gap-1 transition-colors"
           >
-            <RotateCcw className="w-3 h-3" /> Reset all
+            <RotateCcw className="w-3 h-3" /> {t('Reset all')}
           </button>
         )}
       </div>
@@ -154,7 +155,7 @@ export const CookieAccessPanel: React.FC = () => {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search extensions or sites..."
+          placeholder={t('Search extensions or sites...')}
           className="flex-1 bg-transparent outline-none text-xs text-foreground placeholder:text-muted-foreground"
         />
       </div>
@@ -162,12 +163,12 @@ export const CookieAccessPanel: React.FC = () => {
       {/* Extensions section */}
       <section className="space-y-2">
         <h5 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
-          <Puzzle className="w-3.5 h-3.5" /> Extensions
+          <Puzzle className="w-3.5 h-3.5" /> {t('Extensions')}
         </h5>
         {extensionRows.length === 0 ? (
           <div className="py-6 text-center rounded-xl border border-dashed border-border">
             <p className="text-xs text-muted-foreground">
-              {query ? `No extension matches "${query}".` : 'No installed extension requests cookie access.'}
+              {query ? `No extension matches "${query}".` : t('No installed extension requests cookie access.')}
             </p>
           </div>
         ) : (
@@ -187,16 +188,18 @@ export const CookieAccessPanel: React.FC = () => {
                     {ext.version && <span className="text-[10px] text-muted-foreground">v{ext.version}</span>}
                     {ext.builtin && (
                       <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-medium">
-                        Built-in
+                        {t('Built-in')}
                       </span>
                     )}
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    {decision === 'allow'
-                      ? 'Allowed to read cookie names (never values)'
-                      : decision === 'block'
-                        ? 'Blocked from reading cookies'
-                        : 'Asks you before reading cookie names'}
+                    {t(
+                      decision === 'allow'
+                        ? 'Allowed to read cookie names (never values)'
+                        : decision === 'block'
+                          ? 'Blocked from reading cookies'
+                          : 'Asks you before reading cookie names'
+                    )}
                   </p>
                 </div>
                 <Select
@@ -214,9 +217,9 @@ export const CookieAccessPanel: React.FC = () => {
                   }
                   contentClassName="min-w-[7.5rem]"
                   options={[
-                    { value: 'allow', label: 'Allow', dotClassName: 'bg-emerald-500' },
-                    { value: 'block', label: 'Block', dotClassName: 'bg-destructive' },
-                    { value: 'ask', label: 'Ask', dotClassName: 'bg-muted-foreground/60' }
+                    { value: 'allow', label: t('Allow'), dotClassName: 'bg-emerald-500' },
+                    { value: 'block', label: t('Block'), dotClassName: 'bg-destructive' },
+                    { value: 'ask', label: t('Ask'), dotClassName: 'bg-muted-foreground/60' }
                   ]}
                 />
               </li>
@@ -228,14 +231,14 @@ export const CookieAccessPanel: React.FC = () => {
       {/* Web apps / Sites section */}
       <section className="space-y-2">
         <h5 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
-          <Globe className="w-3.5 h-3.5" /> Web apps &amp; sites
+          <Globe className="w-3.5 h-3.5" /> {t('Web apps & sites')}
         </h5>
 
         <form onSubmit={(e) => void addSiteRule(e)} className="flex items-center gap-2">
           <input
             value={newSite}
             onChange={(e) => setNewSite(e.target.value)}
-            placeholder="Add site (e.g. example.com)"
+            placeholder={t('Add site (e.g. example.com)')}
             className="flex-1 h-8 px-3 rounded-lg bg-muted border border-border text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/60"
           />
           <Select
@@ -246,22 +249,22 @@ export const CookieAccessPanel: React.FC = () => {
             className="h-8 bg-background min-w-[6rem]"
             contentClassName="min-w-[7rem]"
             options={[
-              { value: 'allow', label: 'Allow', dotClassName: 'bg-emerald-500' },
-              { value: 'block', label: 'Block', dotClassName: 'bg-destructive' }
+              { value: 'allow', label: t('Allow'), dotClassName: 'bg-emerald-500' },
+              { value: 'block', label: t('Block'), dotClassName: 'bg-destructive' }
             ]}
           />
           <button
             type="submit"
             className="h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 flex items-center gap-1 shrink-0 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" /> Add
+            <Plus className="w-3.5 h-3.5" /> {t('Add')}
           </button>
         </form>
 
         {siteRows.length === 0 ? (
           <div className="py-6 text-center rounded-xl border border-dashed border-border">
             <p className="text-xs text-muted-foreground">
-              {query ? `No site matches "${query}".` : 'No site-specific cookie access rules yet.'}
+              {query ? `No site matches "${query}".` : t('No site-specific cookie access rules yet.')}
             </p>
           </div>
         ) : (
@@ -287,9 +290,9 @@ export const CookieAccessPanel: React.FC = () => {
                   valueClassName={row.decision === 'allow' ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}
                   contentClassName="min-w-[7.5rem]"
                   options={[
-                    { value: 'allow', label: 'Allow', dotClassName: 'bg-emerald-500' },
-                    { value: 'block', label: 'Block', dotClassName: 'bg-destructive' },
-                    { value: 'ask', label: 'Remove', dotClassName: 'bg-muted-foreground/60' }
+                    { value: 'allow', label: t('Allow'), dotClassName: 'bg-emerald-500' },
+                    { value: 'block', label: t('Block'), dotClassName: 'bg-destructive' },
+                    { value: 'ask', label: t('Remove'), dotClassName: 'bg-muted-foreground/60' }
                   ]}
                 />
                 <button
