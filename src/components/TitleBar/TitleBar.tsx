@@ -64,7 +64,7 @@ interface TitleBarProps {
 
 export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spaceColor = '#6366f1' }) => {
   const [isMaximized, setIsMaximized] = useState(false)
-  const { settings, setSidebarCollapsed } = useSettings()
+  const { settings, setSidebarCollapsed, updateSettings } = useSettings()
   const sidebarCollapsed = settings?.sidebarCollapsed ?? false
 
   const canGoBack = useBrowserStore((s) => s.canGoBack)
@@ -463,14 +463,28 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
         {/* On macOS: Reserve traffic lights zone so sidebar collapse button doesn't collide */}
         {isMac && !topBarTabs && <div className="w-[74px] h-full shrink-0 app-drag" />}
 
-        {/* Sidebar Collapse Toggle (not used when tabs are in the top bar) */}
-        <div className={`flex items-center justify-center w-7 ${settings?.tabLayout === 'topbar' ? 'hidden' : ''}`}>
+        {/* Sidebar Collapse / Expand Toggle (in Horizon mode, opens the Rail sidebar) */}
+        <div className="flex items-center justify-center w-7">
           <button
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            onClick={() => {
+              if (topBarTabs) {
+                void updateSettings({ tabLayout: 'sidebar', sidebarCollapsed: false })
+              } else {
+                setSidebarCollapsed(!sidebarCollapsed)
+              }
+            }}
             className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted active:scale-95 transition-colors outline-none focus:outline-none"
-            title={`${sidebarCollapsed ? 'Expand' : 'Collapse'} Sidebar (${shortcutLabel('toggle-sidebar')})`}
+            title={
+              topBarTabs
+                ? `Show Sidebar / Rail (${shortcutLabel('toggle-sidebar')})`
+                : `${sidebarCollapsed ? 'Expand' : 'Collapse'} Sidebar (${shortcutLabel('toggle-sidebar')})`
+            }
           >
-            {sidebarCollapsed ? <PanelLeft className="w-3.5 h-3.5" /> : <PanelLeftClose className="w-3.5 h-3.5" />}
+            {topBarTabs || sidebarCollapsed ? (
+              <PanelLeft className="w-3.5 h-3.5" />
+            ) : (
+              <PanelLeftClose className="w-3.5 h-3.5" />
+            )}
           </button>
         </div>
 
