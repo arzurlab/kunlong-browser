@@ -2,11 +2,14 @@ import { app, BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { localStorageService } from '../storage/localStorage'
 import { privacyEngine } from '../privacy/privacyEngine'
+import { MacDmgUpdater, macUpdateUnsupportedReason, resolveMacAppBundlePath } from './macUpdater'
 import type { UpdateState } from '../../src/types/essentials'
 
 /**
  * Auto-update from the project's GitHub Releases (see "publish" in electron-builder.yml).
- * Downloads are checked against the SHA-512 in the release's latest.yml before they run.
+ * - Windows / Linux AppImage: electron-updater checks SHA-512 against latest*.yml before running.
+ * - macOS: MacDmgUpdater fetches latest-mac.yml, verifies SHA-512 + codesign on the downloaded
+ *   .dmg/.app, and swaps the bundle cleanly on restart (works with both ad-hoc & Developer ID builds).
  * The Microsoft Store updates its own package; dev and portable builds can't update themselves.
  */
 
@@ -17,8 +20,7 @@ function unsupportedReason(): string | null {
   if (!app.isPackaged) return 'Development build'
   if (process.windowsStore) return 'The Microsoft Store keeps this app up to date'
   if (process.env.PORTABLE_EXECUTABLE_DIR) return 'The portable version does not update itself'
-  // macOS only installs updates signed with an Apple Developer ID
-  if (process.platform === 'darwin') return 'On Mac, download new versions from the website'
+  if (process.platform === 'darwin') return macUpdateUnsupportedReason(resolveMacAppBundlePath(process.execPath))
   if (process.platform === 'linux' && !process.env.APPIMAGE) return 'Download new versions from the website'
   return null
 }
@@ -26,6 +28,7 @@ function unsupportedReason(): string | null {
 class UpdateService {
   private state: UpdateState = { phase: 'idle' }
   private readonly blocked = unsupportedReason()
+  private macUpdater: MacDmgUpdater | null = null
   /** Asks about unsaved pages before restarting */
   public confirmQuit: () => Promise<boolean> = async () => true
 
@@ -34,19 +37,42 @@ class UpdateService {
       this.state = { phase: 'unsupported', reason: this.blocked }
       return
     }
-    autoUpdater.logger = null
-    autoUpdater.autoDownload = true
-    autoUpdater.autoInstallOnAppQuit = true
-    autoUpdater.allowDowngrade = false
-    autoUpdater.on('checking-for-update', () => this.set({ phase: 'checking' }))
-    autoUpdater.on('update-not-available', () => this.set({ phase: 'none', checkedAt: Date.now() }))
-    autoUpdater.on('update-available', (i) => this.set({ phase: 'available', version: i.version }))
-    autoUpdater.on('download-progress', (p) => this.set({ phase: 'downloading', version: this.state.version, percent: Math.round(p.percent) }))
-    autoUpdater.on('update-downloaded', (i) => this.set({ phase: 'ready', version: i.version }))
-    autoUpdater.on('error', (err) => {
-      console.warn('[Updater]', err?.message)
-      this.set({ phase: 'error', error: this.describe(err), checkedAt: Date.now() })
-    })
+    if (process.platform === 'darwin') {
+      this.macUpdater = new MacDmgUpdater(
+        {
+          onChecking: () => this.set({ phase: 'checking' }),
+          onUpdateAvailable: (version) => this.set({ phase: 'available', version }),
+          onUpdateNotAvailable: () => this.set({ phase: 'none', checkedAt: Date.now() }),
+          onDownloadProgress: (percent) =>
+            this.set({ phase: 'downloading', version: this.state.version, percent }),
+          onUpdateDownloaded: (version) => this.set({ phase: 'ready', version }),
+          onError: (err) => {
+            console.warn('[Updater]', err?.message)
+            this.set({ phase: 'error', error: this.describe(err), checkedAt: Date.now() })
+          }
+        },
+        () => privacyEngine.getProxyConfig()
+      )
+      app.once('will-quit', () => {
+        if (this.macUpdater?.isReady() && !this.macUpdater.hasTriggeredInstall()) {
+          void this.macUpdater.spawnSwapHelper(false)
+        }
+      })
+    } else {
+      autoUpdater.logger = null
+      autoUpdater.autoDownload = true
+      autoUpdater.autoInstallOnAppQuit = true
+      autoUpdater.allowDowngrade = false
+      autoUpdater.on('checking-for-update', () => this.set({ phase: 'checking' }))
+      autoUpdater.on('update-not-available', () => this.set({ phase: 'none', checkedAt: Date.now() }))
+      autoUpdater.on('update-available', (i) => this.set({ phase: 'available', version: i.version }))
+      autoUpdater.on('download-progress', (p) => this.set({ phase: 'downloading', version: this.state.version, percent: Math.round(p.percent) }))
+      autoUpdater.on('update-downloaded', (i) => this.set({ phase: 'ready', version: i.version }))
+      autoUpdater.on('error', (err) => {
+        console.warn('[Updater]', err?.message)
+        this.set({ phase: 'error', error: this.describe(err), checkedAt: Date.now() })
+      })
+    }
     setTimeout(() => void this.autoCheck(), FIRST_CHECK_MS)
     setInterval(() => void this.autoCheck(), CHECK_EVERY_MS)
   }
@@ -54,8 +80,8 @@ class UpdateService {
   private describe(err: Error | undefined): string {
     const msg = err?.message || ''
     if (/404|latest.*\.yml/i.test(msg)) return 'No published update information was found.'
-    if (/net::|ENOTFOUND|ECONN|ETIMEDOUT/i.test(msg)) return 'Could not reach the update server.'
-    if (/code signature|not signed|signed/i.test(msg)) return 'The update is not signed, so it was not installed.'
+    if (/net::|ENOTFOUND|ECONN|ETIMEDOUT|fetch failed/i.test(msg)) return 'Could not reach the update server.'
+    if (/code signature|not signed|signed|SHA-512|team/i.test(msg)) return 'The update failed verification, so it was not installed.'
     return 'The update check failed.'
   }
 
@@ -78,9 +104,13 @@ class UpdateService {
   public async check(): Promise<UpdateState> {
     if (this.blocked || ['checking', 'available', 'downloading', 'ready'].includes(this.state.phase)) return this.state
     try {
-      // Updates go through the same proxy as the browser (Tor users must not expose their address)
-      await autoUpdater.netSession.setProxy(privacyEngine.getProxyConfig())
-      await autoUpdater.checkForUpdates()
+      if (this.macUpdater) {
+        await this.macUpdater.checkAndDownload(true)
+      } else {
+        // Updates go through the same proxy as the browser (Tor users must not expose their address)
+        await autoUpdater.netSession.setProxy(privacyEngine.getProxyConfig())
+        await autoUpdater.checkForUpdates()
+      }
     } catch {
       // Reported through the 'error' event
     }
@@ -90,6 +120,12 @@ class UpdateService {
   /** Restart into the downloaded update. Silent: no setup wizard, same folder and user as before. */
   public async install(): Promise<boolean> {
     if (this.state.phase !== 'ready' || !(await this.confirmQuit())) return false
+    if (this.macUpdater) {
+      const ok = await this.macUpdater.spawnSwapHelper(true)
+      if (!ok) return false
+      setImmediate(() => app.quit())
+      return true
+    }
     setImmediate(() => autoUpdater.quitAndInstall(true, true))
     return true
   }

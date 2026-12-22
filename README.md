@@ -79,8 +79,8 @@ Versions up to 0.1.8 were not signed, so macOS calls them "damaged". Install a n
 
 | Version | Updates |
 |---|---|
-| Windows installer, Linux AppImage | Automatic, from GitHub Releases |
-| macOS, Linux `.deb` | Download the new version |
+| Windows installer, macOS (in Applications), Linux AppImage | Automatic, from GitHub Releases |
+| Linux `.deb` | Download the new version |
 
 ---
 
