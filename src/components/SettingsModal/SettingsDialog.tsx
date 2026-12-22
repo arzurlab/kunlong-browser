@@ -19,7 +19,8 @@ import { useThemeStore } from '@/store/useThemeStore'
 import { ACCENT_PRESETS } from '@/lib/theme'
 import type { ThemeMode, AccentPreset, WebColorScheme, StartupBehavior, AutoArchiveDuration } from '@/types/api'
 import { SEARCH_ENGINES, isSearchEngineId, normalizeUrl, DEFAULT_ENGINE, type SearchEngineId } from '@/lib/searchEngines'
-import { modKey, getPlatformDescription } from '@/lib/platform'
+import { modKey, getPlatformDescription, isMac } from '@/lib/platform'
+import { WindowControls } from '@/components/TitleBar/WindowControls'
 import browserLogo from '@/assets/logo.png'
 import { usePrivacyShield } from '@/hooks/usePrivacyShield'
 import { api } from '@/lib/ipc'
@@ -46,6 +47,8 @@ import {
   Globe,
   RotateCcw,
   Home,
+  ChevronLeft,
+  ChevronRight,
   Pin,
   Plus,
   X,
@@ -75,6 +78,8 @@ interface SettingsDialogProps {
   onOpenChange: (open: boolean) => void
   /** Section to show when opened (e.g. 'backup' from the onboarding "Import now" button) */
   initialTab?: string
+  /** Render as a full standalone OS window (Rex Terminal / macOS System Settings style) */
+  standalone?: boolean
 }
 
 type SettingsTab =
@@ -142,7 +147,7 @@ const setLocalPref = <T,>(key: string, value: T): void => {
   }
 }
 
-export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange, initialTab }) => {
+export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange, initialTab, standalone = false }) => {
   const {
     settings,
     setDefaultSearchEngine,
@@ -164,11 +169,47 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const appInfo = useBrowserStore((s) => s.appInfo)
   const tabsBySpace = useBrowserStore((s) => s.tabsBySpace)
   const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
-  const [activeTab, setActiveTab] = useState<SettingsTab>('appearance')
+  const [activeTab, setActiveTab] = useState<SettingsTab>((initialTab as SettingsTab) || 'appearance')
+  const [navSearch, setNavSearch] = useState('')
+  const [tabHistory, setTabHistory] = useState<SettingsTab[]>([(initialTab as SettingsTab) || 'appearance'])
+  const [historyIndex, setHistoryIndex] = useState(0)
+
+  const navigateToTab = (tab: SettingsTab) => {
+    if (tab === activeTab) return
+    setActiveTab(tab)
+    setTabHistory((prev) => {
+      const next = [...prev.slice(0, historyIndex + 1), tab]
+      setHistoryIndex(next.length - 1)
+      return next
+    })
+  }
+
+  const goBackTab = () => {
+    if (historyIndex <= 0) return
+    const nextIdx = historyIndex - 1
+    setHistoryIndex(nextIdx)
+    setActiveTab(tabHistory[nextIdx])
+  }
+
+  const goForwardTab = () => {
+    if (historyIndex >= tabHistory.length - 1) return
+    const nextIdx = historyIndex + 1
+    setHistoryIndex(nextIdx)
+    setActiveTab(tabHistory[nextIdx])
+  }
 
   // Deep link: open straight to a section
   useEffect(() => {
-    if (open && initialTab) setActiveTab(initialTab as SettingsTab)
+    if (open && initialTab) {
+      setActiveTab(initialTab as SettingsTab)
+      setTabHistory((prev) => {
+        if (prev[historyIndex] === initialTab) return prev
+        const next = [...prev.slice(0, historyIndex + 1), initialTab as SettingsTab]
+        setHistoryIndex(next.length - 1)
+        return next
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialTab])
 
   // Memory Saver (persisted in main-process settings, read by WebViewContainer)
@@ -388,74 +429,156 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   }
 
   const t = useT()
-  const navItems = [
-    { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'languages', label: 'Languages', icon: Languages },
-    { id: 'startup', label: 'Start & New Tab', icon: Home },
-    { id: 'search', label: 'Search Engine', icon: Search },
-    { id: 'tabs', label: 'Tabs & Spaces', icon: Layers },
-    { id: 'downloads', label: 'Downloads', icon: Download },
-    { id: 'privacy', label: 'Privacy & Shield', icon: Shield },
-    { id: 'sites', label: 'Site Settings', icon: Globe },
-    { id: 'cookies', label: 'Cookie Access', icon: Cookie },
-    { id: 'performance', label: 'Performance', icon: Zap },
-    { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard },
-    { id: 'backup', label: 'Data & Backup', icon: Database },
-    { id: 'about', label: 'About', icon: Info }
-  ] as const
+  const navItems: {
+    id: SettingsTab
+    label: string
+    icon: React.ComponentType<{ className?: string }>
+    badgeClass: string
+    group: number
+  }[] = [
+    { id: 'appearance', label: 'Appearance', icon: Palette, badgeClass: 'bg-blue-500/15 text-blue-500', group: 0 },
+    { id: 'languages', label: 'Languages', icon: Languages, badgeClass: 'bg-violet-500/15 text-violet-500', group: 0 },
+    { id: 'startup', label: 'Start & New Tab', icon: Home, badgeClass: 'bg-sky-500/15 text-sky-500', group: 0 },
+    { id: 'search', label: 'Search Engine', icon: Search, badgeClass: 'bg-amber-500/15 text-amber-500', group: 0 },
+    { id: 'tabs', label: 'Tabs & Spaces', icon: Layers, badgeClass: 'bg-indigo-500/15 text-indigo-500', group: 1 },
+    { id: 'downloads', label: 'Downloads', icon: Download, badgeClass: 'bg-emerald-500/15 text-emerald-500', group: 1 },
+    { id: 'privacy', label: 'Privacy & Shield', icon: Shield, badgeClass: 'bg-emerald-600/15 text-emerald-600 dark:text-emerald-400', group: 2 },
+    { id: 'sites', label: 'Site Settings', icon: Globe, badgeClass: 'bg-teal-500/15 text-teal-500', group: 2 },
+    { id: 'cookies', label: 'Cookie Access', icon: Cookie, badgeClass: 'bg-orange-500/15 text-orange-500', group: 2 },
+    { id: 'performance', label: 'Performance', icon: Zap, badgeClass: 'bg-yellow-500/15 text-yellow-600 dark:text-yellow-400', group: 3 },
+    { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, badgeClass: 'bg-slate-500/15 text-slate-600 dark:text-slate-300', group: 3 },
+    { id: 'backup', label: 'Data & Backup', icon: Database, badgeClass: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400', group: 3 },
+    { id: 'about', label: 'About', icon: Info, badgeClass: 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-300', group: 4 }
+  ]
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[92vw] max-w-3xl h-[88vh] max-h-[720px] min-h-[420px] p-0 overflow-hidden bg-card text-card-foreground border border-border shadow-2xl rounded-2xl flex flex-col">
-        {/* Header */}
-        <DialogHeader className="px-5 py-3.5 border-b border-border bg-muted/30 shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <img
-                src={browserLogo}
-                alt="Kunlong"
-                className="w-8 h-8 object-contain shrink-0"
-                draggable={false}
-              />
-              <div>
-                <DialogTitle className="text-base font-bold text-foreground leading-tight">
-                  {t('Browser Settings')}
-                </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                  {t('Customize theme, search engine, spaces dock, and security')}
-                </DialogDescription>
+  const searchLower = navSearch.trim().toLowerCase()
+  const filteredNavItems = searchLower
+    ? navItems.filter(
+        (item) =>
+          item.label.toLowerCase().includes(searchLower) ||
+          t(item.label).toLowerCase().includes(searchLower)
+      )
+    : navItems
+
+  const currentNavItem = navItems.find((i) => i.id === activeTab) ?? navItems[0]
+
+  const settingsBody = (
+        <div className="flex-1 flex overflow-hidden min-h-0">
+          {/* Left Navigation Rail (macOS System Settings / Rex Terminal style) */}
+          <aside className={`${standalone ? 'w-[248px]' : 'w-44 sm:w-56'} border-r border-border bg-sidebar/80 shrink-0 flex flex-col min-h-0`}>
+            {standalone && isMac && <div className="h-10 shrink-0 app-drag" />}
+
+            {/* Search Settings */}
+            <div className={`px-3 ${standalone ? (isMac ? 'pb-2' : 'pt-3 pb-2') : 'pt-3 pb-2'} app-no-drag`}>
+              <div className="relative flex items-center">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 text-muted-foreground pointer-events-none" />
+                <input
+                  value={navSearch}
+                  onChange={(e) => setNavSearch(e.target.value)}
+                  placeholder={`${t('Search Engine').split(' ')[0]} ${t('Settings')}...`}
+                  className="w-full h-8 pl-8 pr-7 rounded-lg bg-muted/70 border border-border/60 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 focus:bg-background transition-colors"
+                />
+                {navSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setNavSearch('')}
+                    className="absolute right-2 p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             </div>
-          </div>
-        </DialogHeader>
 
-        {/* Modal Body: Left Navigation + Right Content */}
-        <div className="flex-1 flex overflow-hidden min-h-0">
-          {/* Left Navigation Rail */}
-          <nav className="w-36 sm:w-48 border-r border-border p-2 space-y-0.5 bg-muted/20 shrink-0 overflow-y-auto" data-lenis-prevent>
-            {navItems.map((item) => {
-              const IconComp = item.icon
-              const isSelected = activeTab === item.id
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  aria-current={isSelected ? 'page' : undefined}
-                  className={`w-full flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium transition-all text-left cursor-pointer ${
-                    isSelected
-                      ? 'bg-primary/15 text-primary font-semibold shadow-xs'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  }`}
-                >
-                  <IconComp className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-primary' : 'opacity-60'}`} />
-                  <span className="truncate">{t(item.label)}</span>
-                </button>
-              )
-            })}
-          </nav>
+            {/* App Identity Status Card (standalone mode) */}
+            {standalone && !searchLower && (
+              <div className="mx-3 mb-2 p-2.5 rounded-xl bg-muted/40 border border-border/60 flex items-center gap-2.5 shrink-0">
+                <img
+                  src={browserLogo}
+                  alt="Kunlong"
+                  className="w-8 h-8 object-contain shrink-0"
+                  draggable={false}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-foreground truncate">{t('Browser Settings')}</div>
+                  <div className="flex items-center gap-1.5 text-[10.5px] text-muted-foreground mt-0.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                    <span className="truncate">{t('Preferences auto-save instantly')}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <nav className="flex-1 px-2.5 pb-3 space-y-0.5 overflow-y-auto" data-lenis-prevent>
+              {filteredNavItems.map((item, idx) => {
+                const IconComp = item.icon
+                const isSelected = activeTab === item.id
+                const prevGroup = idx > 0 ? filteredNavItems[idx - 1].group : item.group
+                const showDivider = !searchLower && idx > 0 && item.group !== prevGroup
+                return (
+                  <React.Fragment key={item.id}>
+                    {showDivider && <div className="my-2 mx-2 border-t border-border/60" />}
+                    <button
+                      onClick={() => navigateToTab(item.id)}
+                      aria-current={isSelected ? 'page' : undefined}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12.5px] transition-all text-left cursor-pointer ${
+                        isSelected
+                          ? 'bg-primary/12 text-foreground font-semibold'
+                          : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground font-medium'
+                      }`}
+                    >
+                      <span className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${item.badgeClass}`}>
+                        <IconComp className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="truncate">{t(item.label)}</span>
+                    </button>
+                  </React.Fragment>
+                )
+              })}
+              {filteredNavItems.length === 0 && (
+                <p className="px-3 py-6 text-center text-[11px] text-muted-foreground">—</p>
+              )}
+            </nav>
+          </aside>
 
           {/* Right Scrollable Content Panel */}
-          <div className="flex-1 p-5 overflow-y-auto space-y-6" data-lenis-prevent>
+          <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-background">
+            {standalone && (
+              <header className="h-12 shrink-0 border-b border-border/80 flex items-center justify-between pl-4 app-drag bg-background/80 backdrop-blur-sm">
+                <div className="flex items-center gap-3 min-w-0">
+                  {/* History Back / Forward Pill */}
+                  <div className="flex items-center rounded-lg border border-border bg-muted/40 overflow-hidden shrink-0 app-no-drag">
+                    <button
+                      type="button"
+                      onClick={goBackTab}
+                      disabled={historyIndex <= 0}
+                      className="w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                      aria-label={t('Back')}
+                      title={t('Back')}
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <div className="w-px h-4 bg-border" />
+                    <button
+                      type="button"
+                      onClick={goForwardTab}
+                      disabled={historyIndex >= tabHistory.length - 1}
+                      className="w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+                      aria-label={t('Forward')}
+                      title={t('Forward')}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <h1 className="text-sm font-bold text-foreground truncate">{t(currentNavItem.label)}</h1>
+                </div>
+                <WindowControls />
+              </header>
+            )}
+
+            <div className={`flex-1 overflow-y-auto ${standalone ? 'px-7 py-6' : 'p-5'}`} data-lenis-prevent>
+              <div className={standalone ? 'max-w-3xl mx-auto space-y-6' : 'space-y-6'}>
             {/* 1. APPEARANCE TAB */}
             {activeTab === 'appearance' && (
               <div className="space-y-6">
@@ -1888,8 +2011,45 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                 </div>
               </div>
             )}
+              </div>
+            </div>
           </div>
         </div>
+  )
+
+  if (standalone) {
+    return (
+      <div className="h-screen w-screen flex flex-col bg-background text-foreground overflow-hidden select-none">
+        {settingsBody}
+      </div>
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[92vw] max-w-4xl h-[88vh] max-h-[740px] min-h-[440px] p-0 overflow-hidden bg-card text-card-foreground border border-border shadow-2xl rounded-2xl flex flex-col">
+        <DialogHeader className="px-5 py-3.5 border-b border-border bg-muted/30 shrink-0">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <img
+                src={browserLogo}
+                alt="Kunlong"
+                className="w-8 h-8 object-contain shrink-0"
+                draggable={false}
+              />
+              <div>
+                <DialogTitle className="text-base font-bold text-foreground leading-tight">
+                  {t('Browser Settings')}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                  {t('Customize theme, search engine, spaces dock, and security')}
+                </DialogDescription>
+              </div>
+            </div>
+          </div>
+        </DialogHeader>
+
+        {settingsBody}
 
         {/* Footer */}
         <DialogFooter className="px-5 py-3 border-t border-border flex items-center justify-between sm:justify-between bg-muted/20">

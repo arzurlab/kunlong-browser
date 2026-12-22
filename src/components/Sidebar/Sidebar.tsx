@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { PRIVATE_START_URL, PRIVATE_START_TITLE } from '@/lib/startPage'
 import { isPrivateWindow, openPrivateWindow } from '@/lib/privateWindow'
 import { isMainWindow } from '@/lib/extraWindow'
+import { api } from '@/lib/ipc'
 import { useLinkDrop } from '@/lib/linkDrop'
 import { PrivateWindowBadge } from '@/components/PrivateWindow/PrivateWindowBadge'
 import { useT } from '@/lib/i18n'
@@ -109,15 +110,23 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
     return () => window.removeEventListener('tct:new-private-tab', onNewPrivate)
   }, [handleNewPrivateTab])
 
+  const openSettings = React.useCallback((tab?: string) => {
+    if (api.window.openSettings) {
+      void api.window.openSettings(tab)
+      return
+    }
+    setSettingsInitialTab(tab)
+    setSettingsOpen(true)
+  }, [])
+
   const [settingsInitialTab, setSettingsInitialTab] = useState<string | undefined>(undefined)
   React.useEffect(() => {
     const handleOpenSettings = (e: Event) => {
-      setSettingsInitialTab((e as CustomEvent).detail?.tab)
-      setSettingsOpen(true)
+      openSettings((e as CustomEvent).detail?.tab)
     }
     window.addEventListener('open-settings', handleOpenSettings)
     return () => window.removeEventListener('open-settings', handleOpenSettings)
-  }, [])
+  }, [openSettings])
 
   const handleTogglePin = async (tab: Tab) => {
     if (tab.isPrivate) {
@@ -231,7 +240,7 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                onClick={() => setSettingsOpen(true)}
+                onClick={() => openSettings()}
                 className={
                   isCollapsed
                     ? 'w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors border border-transparent hover:border-sidebar-border'

@@ -157,6 +157,12 @@ const hardenedApi: ElectronAPI = {
   window: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
     openPrivate: (url?: string) => ipcRenderer.invoke('window:open-private', url),
+    openSettings: (tab?: string) => ipcRenderer.invoke('window:open-settings', tab),
+    onSettingsTab: (callback: (tab: string) => void) => {
+      const listener = (_: unknown, tab: string) => callback(tab)
+      ipcRenderer.on('settings:select-tab', listener)
+      return () => ipcRenderer.removeListener('settings:select-tab', listener)
+    },
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close'),
     isMaximized: () => ipcRenderer.invoke('window:isMaximized'),

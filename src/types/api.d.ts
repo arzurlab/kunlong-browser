@@ -741,6 +741,8 @@ export interface ElectronAPI {
     minimize: () => Promise<void>;
     /** Open a private window (only private tabs, Edge InPrivate style) */
     openPrivate?: (url?: string) => Promise<boolean>;
+    openSettings?: (tab?: string) => Promise<boolean>;
+    onSettingsTab?: (callback: (tab: string) => void) => () => void;
     maximize: () => Promise<void>;
     close: () => Promise<void>;
     isMaximized: () => Promise<boolean>;

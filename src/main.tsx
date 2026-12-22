@@ -1,6 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import { SettingsStandaloneApp } from './components/SettingsModal/SettingsStandaloneApp'
+import { isSettingsWindow } from './lib/settingsWindow'
 import './styles/globals.css'
 
 /**
@@ -43,7 +45,7 @@ if (rootElement) {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <RootErrorBoundary>
-        <App />
+        {isSettingsWindow ? <SettingsStandaloneApp /> : <App />}
       </RootErrorBoundary>
     </React.StrictMode>
   )

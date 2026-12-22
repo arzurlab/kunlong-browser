@@ -9,10 +9,15 @@ import { devServerUrl } from '../appUi'
 import { getInitialWindowState, trackWindowState } from './windowState'
 import { PRIVATE_WINDOW_QUERY } from '../../shared/privateWindow'
 import { EXTRA_WINDOW_QUERY } from '../../shared/extraWindow'
+import { SETTINGS_WINDOW_QUERY } from '../../shared/settingsWindow'
 
 export interface CreateWindowOptions {
   /** Private window: only private tabs, own size, no saved window position */
   private?: boolean
+  /** Standalone Settings window */
+  settings?: boolean
+  /** Initial section to open inside the Settings window */
+  settingsTab?: string
   /** Extra window: id of its virtual space (shared/extraWindow.ts) */
   extraSpaceId?: string
   /** Space whose notes and color an extra window uses */
@@ -21,8 +26,9 @@ export interface CreateWindowOptions {
 
 export function createMainWindow(options: CreateWindowOptions = {}): BrowserWindow {
   const isPrivate = !!options.private
-  // Private and extra windows: not the main window, so no saved size and position
-  const isSecondary = isPrivate || !!options.extraSpaceId
+  const isSettings = !!options.settings
+  // Private, extra, and settings windows: not the main window, so no saved size and position
+  const isSecondary = isPrivate || isSettings || !!options.extraSpaceId
   const isMac = process.platform === 'darwin'
   const paths = getAppPaths()
   const startupTheme = themeManager.getStartupTheme()
@@ -36,31 +42,37 @@ export function createMainWindow(options: CreateWindowOptions = {}): BrowserWind
   // First launch: maximized. Later launches: last size/position/maximized state.
   const initialState = getInitialWindowState()
   const startMaximized = !isSecondary && (initialState.maximize || initialState.fullScreen)
-  // Private windows open a bit smaller, centered (like Edge InPrivate)
-  const bounds = isSecondary
-    ? { width: Math.max(900, Math.round((initialState.bounds.width || 1280) * 0.85)), height: Math.max(640, Math.round((initialState.bounds.height || 800) * 0.85)) }
-    : initialState.bounds
+  // Private/extra windows open a bit smaller, centered; Settings opens as a sleek standalone utility window
+  const bounds = isSettings
+    ? { width: 960, height: 690 }
+    : isSecondary
+      ? { width: Math.max(900, Math.round((initialState.bounds.width || 1280) * 0.85)), height: Math.max(640, Math.round((initialState.bounds.height || 800) * 0.85)) }
+      : initialState.bounds
 
   const mainWindow = new BrowserWindow({
-    title: isPrivate ? `${paths.channelMeta.displayName} — Private` : paths.channelMeta.displayName,
+    title: isSettings
+      ? `${paths.channelMeta.displayName} — Settings`
+      : isPrivate
+        ? `${paths.channelMeta.displayName} — Private`
+        : paths.channelMeta.displayName,
     icon: appIcon,
     ...bounds,
     ...(isSecondary ? { center: true } : {}),
-    minWidth: 480,
-    minHeight: 400,
+    minWidth: isSettings ? 680 : 480,
+    minHeight: isSettings ? 480 : 400,
     show: false,
     autoHideMenuBar: true,
     backgroundColor: startupTheme.backgroundColor,
     frame: false,
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
-    trafficLightPosition: isMac ? { x: 16, y: 13 } : undefined,
+    trafficLightPosition: isMac ? { x: 16, y: isSettings ? 16 : 13 } : undefined,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
       nodeIntegrationInWorker: false,
       sandbox: true,
-      webviewTag: true,
+      webviewTag: !isSettings,
       webSecurity: true,
       allowRunningInsecureContent: false,
       spellcheck: false,
@@ -141,7 +153,10 @@ export function createMainWindow(options: CreateWindowOptions = {}): BrowserWind
 
   // Load renderer via dev server URL (with HMR) or production HTML
   const query: Record<string, string> = {}
-  if (isPrivate) query.window = PRIVATE_WINDOW_QUERY
+  if (isSettings) {
+    query.window = SETTINGS_WINDOW_QUERY
+    if (options.settingsTab) query.tab = options.settingsTab
+  } else if (isPrivate) query.window = PRIVATE_WINDOW_QUERY
   else if (options.extraSpaceId) {
     query.window = EXTRA_WINDOW_QUERY
     query.space = options.extraSpaceId

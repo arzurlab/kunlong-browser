@@ -338,6 +338,24 @@ async function confirmQuit(): Promise<boolean> {
   return true
 }
 
+let settingsWindow: BrowserWindow | null = null
+
+function openSettingsWindow(tab?: string): BrowserWindow {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    if (settingsWindow.isMinimized()) settingsWindow.restore()
+    settingsWindow.focus()
+    if (tab) settingsWindow.webContents.send('settings:select-tab', tab)
+    return settingsWindow
+  }
+  const win = createMainWindow({ settings: true, settingsTab: tab })
+  settingsWindow = win
+  recoverUi(win)
+  win.on('closed', () => {
+    if (settingsWindow === win) settingsWindow = null
+  })
+  return win
+}
+
 function openExtraWindow(spaceId: string = newExtraSpaceId(), url?: string): BrowserWindow {
   const existing = extraWindows.get(spaceId)
   if (existing && !existing.isDestroyed()) {
@@ -651,6 +669,10 @@ if (!gotSingleInstanceLock) {
     registerAllIpc(ipcMain, () => mainWindow, isPrivateSender)
     secureHandle(ipcMain, 'window:open-private', null, async (_event, url?: unknown) => {
       openPrivateWindow(typeof url === 'string' && url.length < 4096 ? url : undefined)
+      return true
+    })
+    secureHandle(ipcMain, 'window:open-settings', null, async (_event, tab?: unknown) => {
+      openSettingsWindow(typeof tab === 'string' && tab.length < 64 ? tab : undefined)
       return true
     })
     secureHandle(ipcMain, 'window:is-private', null, async (event) => {
