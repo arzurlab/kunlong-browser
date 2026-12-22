@@ -216,6 +216,7 @@ class LocalStorageService {
       ...(updates.defaultSearchEngine !== undefined ? { defaultSearchEngine: updates.defaultSearchEngine } : {}),
       ...(updates.theme !== undefined ? { theme: updates.theme } : {}),
       ...(updates.sidebarCollapsed !== undefined ? { sidebarCollapsed: updates.sidebarCollapsed } : {}),
+      ...(updates.sidebarWidth !== undefined ? { sidebarWidth: updates.sidebarWidth } : {}),
       ...(updates.accentColor !== undefined ? { accentColor: updates.accentColor } : {}),
       ...(updates.accentPreset !== undefined ? { accentPreset: updates.accentPreset } : {}),
       ...(updates.webColorScheme !== undefined ? { webColorScheme: updates.webColorScheme } : {}),

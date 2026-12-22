@@ -203,6 +203,7 @@ export class BackupService {
           defaultSearchEngine: s.defaultSearchEngine,
           theme: s.theme,
           sidebarCollapsed: s.sidebarCollapsed,
+          sidebarWidth: s.sidebarWidth,
           accentColor: s.accentColor,
           accentPreset: s.accentPreset,
           webColorScheme: s.webColorScheme,
