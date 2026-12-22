@@ -205,6 +205,8 @@ export interface Settings {
   defaultSearchEngine: "duckduckgo" | "google" | "bing" | string;
   theme: string;
   sidebarCollapsed: boolean;
+  /** Custom expanded sidebar width in px (null/undefined = auto-fit to screen/window) */
+  sidebarWidth?: number | null;
   accentColor?: string;
   accentPreset?: AccentPreset;
   webColorScheme?: WebColorScheme;
@@ -302,6 +304,7 @@ export interface UpdateSettingsData {
   defaultSearchEngine?: string;
   theme?: string;
   sidebarCollapsed?: boolean;
+  sidebarWidth?: number | null;
   accentColor?: string;
   accentPreset?: AccentPreset;
   webColorScheme?: WebColorScheme;

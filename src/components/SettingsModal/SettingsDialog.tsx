@@ -72,6 +72,7 @@ import { BrowserImportPanel, EncryptedSyncPanel } from './DataSyncPanels'
 import { GoogleAccountPanel } from './GoogleAccountPanel'
 import { LanguageSettings, LinkRoutingSettings, SafeBrowsingCard, ShortcutSettings, UpdateCard } from './EssentialsSettings'
 import { useT } from '@/lib/i18n'
+import { clampSidebarWidth, getDefaultSidebarWidth } from '@shared/sidebar'
 import { isMainWindow } from '@/lib/extraWindow'
 import { openLegal } from '@/components/Legal/LegalDialog'
 import { LEGAL_LAST_UPDATED } from '@/lib/legal'
@@ -154,6 +155,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
     setDefaultSearchEngine,
     setTheme,
     setSidebarCollapsed,
+    setSidebarWidth,
     setAccentPreset,
     setWebColorScheme: persistWebColorScheme,
     setStartupBehavior,
@@ -233,6 +235,16 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
     ? (settings?.defaultSearchEngine as SearchEngineId)
     : DEFAULT_ENGINE
   const isSidebarCollapsed = settings?.sidebarCollapsed ?? false
+  const previewViewportW =
+    typeof window !== 'undefined'
+      ? standalone
+        ? window.screen?.availWidth || window.innerWidth
+        : window.innerWidth
+      : 1280
+  const hasCustomSidebarWidth = typeof settings?.sidebarWidth === 'number'
+  const expandedSidebarWidth = hasCustomSidebarWidth
+    ? clampSidebarWidth(settings!.sidebarWidth!, previewViewportW)
+    : getDefaultSidebarWidth(previewViewportW)
 
   // Downloads and Zoom state
   const [defaultOsDownloadPath, setDefaultOsDownloadPath] = useState('')
@@ -1283,9 +1295,20 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-                    Sidebar Rail Mode
-                  </h4>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Sidebar Rail Mode
+                    </h4>
+                    {hasCustomSidebarWidth && (
+                      <button
+                        type="button"
+                        onClick={() => void setSidebarWidth(null)}
+                        className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                      >
+                        Reset width to auto
+                      </button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setSidebarCollapsed(false)}
@@ -1295,8 +1318,10 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                           : 'bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                       }`}
                     >
-                      <p className="font-bold">Expanded (260px)</p>
-                      <p className="text-[11.5px] opacity-70">Shows full tab titles and controls</p>
+                      <p className="font-bold">
+                        Expanded ({hasCustomSidebarWidth ? `${expandedSidebarWidth}px` : `Auto · ${expandedSidebarWidth}px`})
+                      </p>
+                      <p className="text-[11.5px] opacity-70">Shows full tab titles and controls (drag edge to resize)</p>
                     </button>
                     <button
                       onClick={() => setSidebarCollapsed(true)}

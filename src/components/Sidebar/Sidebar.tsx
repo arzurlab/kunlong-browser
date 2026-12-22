@@ -18,10 +18,12 @@ import { api } from '@/lib/ipc'
 import { useLinkDrop } from '@/lib/linkDrop'
 import { PrivateWindowBadge } from '@/components/PrivateWindow/PrivateWindowBadge'
 import { useT } from '@/lib/i18n'
+import {
+  SIDEBAR_COLLAPSED_WIDTH,
+  clampSidebarWidth,
+  getDefaultSidebarWidth
+} from '@shared/sidebar'
 import type { Tab } from '@/types/api'
-
-const SIDEBAR_EXPANDED_W = 260
-const SIDEBAR_COLLAPSED_W = 60
 
 export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) => {
   const { spaces, activeSpace, activeSpaceId } = useSpaces()
@@ -36,12 +38,117 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
     closeTabsToRight,
     createTabNextTo
   } = useTabs(activeSpaceId)
-  const { settings, setSidebarCollapsed } = useSettings()
+  const { settings, setSidebarWidth } = useSettings()
   const t = useT()
   const setCommandBarOpen = useBrowserStore((s) => s.setCommandBarOpen)
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const targetCollapsed = settings?.sidebarCollapsed ?? false
+
+  // Track window width so the default sidebar width adapts cleanly to the screen/window size
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280
+  )
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    let rafId: number | null = null
+    const onResize = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        setViewportWidth(window.innerWidth)
+      })
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      if (rafId !== null) cancelAnimationFrame(rafId)
+    }
+  }, [])
+
+  const customWidth = typeof settings?.sidebarWidth === 'number' ? settings.sidebarWidth : null
+  const expandedWidth =
+    customWidth !== null
+      ? clampSidebarWidth(customWidth, viewportWidth)
+      : getDefaultSidebarWidth(viewportWidth)
+
+  const spacerRef = React.useRef<HTMLDivElement>(null)
+  const asideRef = React.useRef<HTMLElement>(null)
+  const contentRef = React.useRef<HTMLDivElement>(null)
+  const isResizingRef = React.useRef(false)
+  const [isResizing, setIsResizing] = useState(false)
+  const startXRef = React.useRef(0)
+  const startWidthRef = React.useRef(expandedWidth)
+  const currentWidthRef = React.useRef(expandedWidth)
+  if (!isResizingRef.current) {
+    currentWidthRef.current = expandedWidth
+  }
+
+  // Only animate width when collapsing/expanding, never during drag or window resize
+  const [isAnimatingCollapse, setIsAnimatingCollapse] = useState(false)
+  const cleanupDragRef = React.useRef<(() => void) | null>(null)
+  React.useEffect(() => {
+    return () => {
+      cleanupDragRef.current?.()
+    }
+  }, [])
+
+  const handleResizeMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0 || targetCollapsed || isCollapsed) return
+    e.preventDefault()
+    e.stopPropagation()
+
+    isResizingRef.current = true
+    setIsResizing(true)
+    startXRef.current = e.clientX
+    startWidthRef.current = currentWidthRef.current
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+    document.documentElement.classList.add('is-split-resizing')
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      if (!isResizingRef.current) return
+      const delta = moveEvent.clientX - startXRef.current
+      const nextWidth = clampSidebarWidth(startWidthRef.current + delta, window.innerWidth)
+      currentWidthRef.current = nextWidth
+
+      if (spacerRef.current) spacerRef.current.style.width = `${nextWidth}px`
+      if (asideRef.current) asideRef.current.style.width = `${nextWidth}px`
+      if (contentRef.current) contentRef.current.style.width = `${nextWidth - 1}px`
+    }
+
+    const cleanupListeners = () => {
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      document.documentElement.classList.remove('is-split-resizing')
+      window.removeEventListener('mousemove', handleMouseMove)
+      window.removeEventListener('mouseup', finishResize)
+      window.removeEventListener('blur', finishResize)
+      cleanupDragRef.current = null
+    }
+
+    const finishResize = () => {
+      if (!isResizingRef.current) return
+      isResizingRef.current = false
+      cleanupListeners()
+      setIsResizing(false)
+      void setSidebarWidth(currentWidthRef.current)
+    }
+
+    cleanupDragRef.current = () => {
+      isResizingRef.current = false
+      cleanupListeners()
+    }
+
+    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mouseup', finishResize)
+    window.addEventListener('blur', finishResize)
+  }
+
+  const handleResizeDoubleClick = () => {
+    if (targetCollapsed || isCollapsed) return
+    void setSidebarWidth(null)
+  }
 
   // Smooth toggle without resizing the webviews on every frame:
   // - `isCollapsed`      = which content layout is rendered (icons-only vs full)
@@ -61,21 +168,28 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
     // Idempotent: called from onAnimationComplete and from a fallback timer
     setIsCollapsed(targetCollapsed)
     setSpacerCollapsed(targetCollapsed)
+    setIsAnimatingCollapse(false)
   }, [targetCollapsed])
 
+  const isFirstMountRef = React.useRef(true)
+
   React.useLayoutEffect(() => {
+    const isFirstMount = isFirstMountRef.current
+    isFirstMountRef.current = false
     const cameFromTopbar = prevHideTabs.current && !hideTabs
     prevHideTabs.current = hideTabs
 
     // No rail mounted (Horizon layout) or the rail is just appearing: there is no width
     // animation to wait for, so sync both states immediately. Without this, toggling the
     // collapse flag while in Horizon left the rail at 60px with 260px content inside.
-    if (hideTabs || cameFromTopbar) {
+    if (hideTabs || cameFromTopbar || isFirstMount) {
       setIsCollapsed(targetCollapsed)
       setSpacerCollapsed(targetCollapsed)
+      setIsAnimatingCollapse(false)
       return
     }
 
+    setIsAnimatingCollapse(true)
     if (targetCollapsed) {
       // Collapsing: page reclaims the space immediately (hidden under the still-wide sidebar),
       // content keeps its full layout until the shrink animation ends.
@@ -170,12 +284,25 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
 
   return (
     <TooltipProvider delayDuration={200}>
+      {/* Full-screen mouse capture shield active while resizing so webviews cannot hijack pointer events */}
+      {isResizing && (
+        <div className="fixed inset-0 z-[9999] cursor-col-resize select-none pointer-events-auto bg-transparent" />
+      )}
       {/* Layout spacer: the only element whose width affects the webview area */}
-      <div className="relative h-full shrink-0" style={{ width: spacerCollapsed ? SIDEBAR_COLLAPSED_W : SIDEBAR_EXPANDED_W }}>
+      <div
+        ref={spacerRef}
+        className="relative h-full shrink-0"
+        style={{ width: spacerCollapsed ? SIDEBAR_COLLAPSED_WIDTH : expandedWidth }}
+      >
       <motion.aside
+        ref={asideRef}
         initial={false}
-        animate={{ width: targetCollapsed ? SIDEBAR_COLLAPSED_W : SIDEBAR_EXPANDED_W }}
-        transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+        animate={{ width: targetCollapsed ? SIDEBAR_COLLAPSED_WIDTH : expandedWidth }}
+        transition={
+          isResizing || !isAnimatingCollapse
+            ? { duration: 0 }
+            : { duration: 0.2, ease: [0.4, 0, 0.2, 1] }
+        }
         onAnimationComplete={handleWidthAnimationComplete}
         style={{ willChange: 'width', contain: 'strict' }}
         {...linkDropProps}
@@ -184,11 +311,12 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
       <div aria-hidden="true" className="holiday-snow" />
       {/* Fixed-width content: does not re-layout while the aside width animates */}
       <motion.div
+        ref={contentRef}
         initial={enterFromTopbar ? { opacity: 0, x: -12 } : false}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.18, ease: [0.4, 0, 0.2, 1] }}
         className="h-full flex flex-col"
-        style={{ width: (isCollapsed ? SIDEBAR_COLLAPSED_W : SIDEBAR_EXPANDED_W) - 1 }}
+        style={{ width: (isCollapsed ? SIDEBAR_COLLAPSED_WIDTH : expandedWidth) - 1 }}
       >
         {/* Space Switcher Top Header */}
         <div className={`pt-2 ${isCollapsed ? 'px-0 flex flex-col items-center' : 'px-1'}`}>
@@ -271,6 +399,23 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
         </div>
       )}
       </motion.aside>
+      {!targetCollapsed && !isCollapsed && (
+        <div
+          onMouseDown={handleResizeMouseDown}
+          onDoubleClick={handleResizeDoubleClick}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          title="Drag to resize sidebar, double-click to reset"
+          className="absolute -right-1.5 top-0 bottom-0 w-3 cursor-col-resize z-40 group flex items-center justify-center"
+        >
+          <div
+            className={`h-full transition-all duration-150 ${
+              isResizing ? 'w-1 bg-primary' : 'w-0.5 bg-transparent group-hover:w-1 group-hover:bg-primary/80'
+            }`}
+          />
+        </div>
+      )}
       </div>
       {/* Settings Dialog (portaled; kept outside the clipped aside) */}
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} initialTab={settingsInitialTab} />

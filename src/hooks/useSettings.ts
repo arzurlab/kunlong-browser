@@ -55,6 +55,7 @@ const actions = {
   updateSettings,
   setDefaultSearchEngine: (defaultSearchEngine: string) => updateSettings({ defaultSearchEngine }),
   setSidebarCollapsed: (sidebarCollapsed: boolean) => updateSettings({ sidebarCollapsed }),
+  setSidebarWidth: (sidebarWidth: number | null) => updateSettings({ sidebarWidth }),
   setTheme: async (theme: string) => {
     if (['light', 'dark', 'system'].includes(theme)) {
       await useThemeStore.getState().setThemeMode(theme as ThemeMode)

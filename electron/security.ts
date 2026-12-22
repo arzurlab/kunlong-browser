@@ -1,4 +1,5 @@
 import { BROWSER_FONTS } from '../shared/browserFonts'
+import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from '../shared/sidebar'
 import { sitePermissions, toPromptable } from './permissions/sitePermissions'
 import { PRIVATE_PARTITION } from './privacy/types'
 import { SHARED_TAB_PARTITION, getPersistentTabSessions } from './sessions'
@@ -205,6 +206,7 @@ export const Schemas = {
     defaultSearchEngine: z.string().optional(),
     theme: z.enum(['light', 'dark', 'system']).optional(),
     sidebarCollapsed: z.boolean().optional(),
+    sidebarWidth: z.number().int().min(SIDEBAR_MIN_WIDTH).max(SIDEBAR_MAX_WIDTH).nullable().optional(),
     accentColor: z.string().optional(),
     accentPreset: z.string().optional(),
     webColorScheme: z.enum(['match-browser', 'light', 'dark', 'system']).optional(),
