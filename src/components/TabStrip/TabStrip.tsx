@@ -277,6 +277,7 @@ const TabContextMenuContent: React.FC<TabContextMenuContentProps> = ({
 interface HorizonTabProps {
   tab: Tab
   active: boolean
+  collapsed: boolean
   showDivider: boolean
   accent: string
   draggingId: string | null
@@ -298,6 +299,7 @@ const HorizonTab: React.FC<HorizonTabProps> = React.memo(
   ({
     tab,
     active,
+    collapsed,
     showDivider,
     accent,
     draggingId,
@@ -372,7 +374,11 @@ const HorizonTab: React.FC<HorizonTabProps> = React.memo(
                       }
                     }}
                     style={activeStyle}
-                    className={`group relative flex items-center gap-1.5 h-[26px] min-w-[64px] max-w-[210px] flex-1 basis-[190px] pl-2 pr-1 rounded-[8px] border cursor-default select-none transition-[background-color,border-color,color,opacity,box-shadow] duration-150 ${
+                    className={`group relative flex items-center h-[26px] rounded-[8px] border cursor-default select-none transition-[width,background-color,border-color,color,opacity,box-shadow] duration-150 ${
+                      collapsed
+                        ? 'w-[34px] min-w-[34px] max-w-[34px] flex-none px-0 justify-center'
+                        : 'gap-1.5 min-w-[64px] max-w-[210px] flex-1 basis-[190px] pl-2 pr-1'
+                    } ${
                       active
                         ? 'bg-tab-active text-foreground z-10'
                         : isSleeping
@@ -385,83 +391,114 @@ const HorizonTab: React.FC<HorizonTabProps> = React.memo(
                     {/* Active tab bottom accent indicator */}
                     {active && (
                       <span
-                        className="pointer-events-none absolute left-3 right-3 bottom-0 h-[1.5px] rounded-t-full"
+                        className={`pointer-events-none absolute bottom-0 h-[1.5px] rounded-t-full ${
+                          collapsed ? 'left-1.5 right-1.5' : 'left-3 right-3'
+                        }`}
                         style={{ backgroundColor: accent, boxShadow: `0 -1px 5px ${accent}66` }}
                       />
                     )}
 
                     <TabFavicon tab={tab} />
 
-                    <span
-                      className={`flex-1 min-w-0 truncate text-[12px] leading-none tracking-tight ${
-                        active ? 'font-semibold text-foreground' : isSleeping ? 'italic font-normal' : 'font-medium'
-                      }`}
-                    >
-                      {displayTitle || 'New Tab'}
-                    </span>
+                    {collapsed ? (
+                      <>
+                        {unread && (
+                          <span
+                            className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-[3px] rounded-full bg-rose-500 text-white text-[8.5px] font-bold leading-[14px] text-center shadow-sm transition-opacity group-hover:opacity-0"
+                            title={`${unread} unread`}
+                          >
+                            {unread}
+                          </span>
+                        )}
+                        {/* Close button on hover (matches collapsed Rail tabs) */}
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onRemove(tab.id)
+                          }}
+                          className="opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto absolute -top-1 -right-1 z-20 w-4 h-4 rounded-full bg-popover border border-border text-muted-foreground hover:text-destructive-foreground hover:bg-destructive hover:border-destructive shadow-sm flex items-center justify-center transition-all cursor-pointer"
+                          aria-label={t('Close Tab')}
+                          title={`${t('Close Tab')} (${modKey}+W)`}
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <span
+                          className={`flex-1 min-w-0 truncate text-[12px] leading-none tracking-tight ${
+                            active ? 'font-semibold text-foreground' : isSleeping ? 'italic font-normal' : 'font-medium'
+                          }`}
+                        >
+                          {displayTitle || 'New Tab'}
+                        </span>
 
-                    {/* Live Work unread count badge */}
-                    {unread && (
-                      <span
-                        className="shrink-0 min-w-[16px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold leading-[15px] text-center tabular-nums"
-                        title={`${unread} unread`}
-                      >
-                        {unread}
-                      </span>
+                        {/* Live Work unread count badge */}
+                        {unread && (
+                          <span
+                            className="shrink-0 min-w-[16px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold leading-[15px] text-center tabular-nums"
+                            title={`${unread} unread`}
+                          >
+                            {unread}
+                          </span>
+                        )}
+
+                        {/* Private indicator for non-start pages */}
+                        {tab.isPrivate && !isStartPageUrl(tab.url) && (
+                          <EyeOff className="w-3 h-3 shrink-0 text-violet-500" aria-label="Private tab" />
+                        )}
+
+                        {/* Sleeping indicator */}
+                        {isSleeping && (
+                          <span
+                            className="shrink-0 flex items-center justify-center w-4 h-4 rounded-md bg-indigo-500/15 text-indigo-400"
+                            title="Sleeping to save memory"
+                          >
+                            <Moon className="w-2.5 h-2.5" />
+                          </span>
+                        )}
+
+                        {/* Audio / mute toggle */}
+                        {(tab.isAudible || tab.isMuted) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              emit('tct:toggle-mute-tab', { tabId: tab.id })
+                            }}
+                            className={`w-[18px] h-[18px] shrink-0 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
+                              tab.isMuted
+                                ? 'text-destructive hover:bg-destructive/15'
+                                : 'text-primary hover:bg-primary/15 animate-pulse'
+                            }`}
+                            aria-label={tab.isMuted ? 'Unmute tab' : 'Mute tab'}
+                            title={tab.isMuted ? 'Unmute tab' : 'Mute tab'}
+                          >
+                            {tab.isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+                          </button>
+                        )}
+
+                        {/* Close button */}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onRemove(tab.id)
+                          }}
+                          className={`w-[18px] h-[18px] shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 transition-all cursor-pointer ${
+                            active
+                              ? 'opacity-80 hover:opacity-100'
+                              : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+                          }`}
+                          aria-label={t('Close Tab')}
+                          title={`${t('Close Tab')} (${modKey}+W)`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+
+                        <ReadingProgressLine tabId={tab.id} color={accent} active={active} />
+                      </>
                     )}
-
-                    {/* Private indicator for non-start pages */}
-                    {tab.isPrivate && !isStartPageUrl(tab.url) && (
-                      <EyeOff className="w-3 h-3 shrink-0 text-violet-500" aria-label="Private tab" />
-                    )}
-
-                    {/* Sleeping indicator */}
-                    {isSleeping && (
-                      <span
-                        className="shrink-0 flex items-center justify-center w-4 h-4 rounded-md bg-indigo-500/15 text-indigo-400"
-                        title="Sleeping to save memory"
-                      >
-                        <Moon className="w-2.5 h-2.5" />
-                      </span>
-                    )}
-
-                    {/* Audio / mute toggle */}
-                    {(tab.isAudible || tab.isMuted) && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          emit('tct:toggle-mute-tab', { tabId: tab.id })
-                        }}
-                        className={`w-[18px] h-[18px] shrink-0 flex items-center justify-center rounded-md transition-colors cursor-pointer ${
-                          tab.isMuted
-                            ? 'text-destructive hover:bg-destructive/15'
-                            : 'text-primary hover:bg-primary/15 animate-pulse'
-                        }`}
-                        aria-label={tab.isMuted ? 'Unmute tab' : 'Mute tab'}
-                        title={tab.isMuted ? 'Unmute tab' : 'Mute tab'}
-                      >
-                        {tab.isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
-                      </button>
-                    )}
-
-                    {/* Close button */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onRemove(tab.id)
-                      }}
-                      className={`w-[18px] h-[18px] shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20 transition-all cursor-pointer ${
-                        active
-                          ? 'opacity-80 hover:opacity-100'
-                          : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
-                      }`}
-                      aria-label="Close tab"
-                      title={`Close tab (${modKey}+W)`}
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-
-                    <ReadingProgressLine tabId={tab.id} color={accent} active={active} />
 
                     {/* Divider between adjacent inactive tabs */}
                     {showDivider && (
@@ -520,6 +557,7 @@ const HorizonTab: React.FC<HorizonTabProps> = React.memo(
   (prev, next) =>
     prev.tab === next.tab &&
     prev.active === next.active &&
+    prev.collapsed === next.collapsed &&
     prev.showDivider === next.showDivider &&
     prev.accent === next.accent &&
     prev.draggingId === next.draggingId &&
@@ -539,7 +577,8 @@ export const TabStrip: React.FC = () => {
     useTabs(activeSpaceId)
   const splitTabId = useBrowserStore((s) => s.splitTabId)
   const extraSplitTabIds = useBrowserStore((s) => s.extraSplitTabIds)
-  const { updateSettings } = useSettings()
+  const { settings, updateSettings } = useSettings()
+  const collapsed = !!settings?.sidebarCollapsed
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const pinned = tabs.filter((t) => t.isPinned)
@@ -780,6 +819,7 @@ export const TabStrip: React.FC = () => {
               key={tab.id}
               tab={tab}
               active={active}
+              collapsed={collapsed}
               showDivider={showDivider}
               accent={accent}
               draggingId={draggingId}
