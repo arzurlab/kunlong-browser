@@ -212,14 +212,29 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
         )}
       </div>
 
-      {/* Live Work unread badge, else subtle pinned indicator dot */}
+      {/* Live Work unread badge, else subtle pinned indicator dot (hidden on hover so close button replaces it) */}
       {unread ? (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-[3px] rounded-full bg-rose-500 text-white text-[9px] font-bold leading-[15px] text-center shadow-sm">
+        <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-[3px] rounded-full bg-rose-500 text-white text-[9px] font-bold leading-[15px] text-center shadow-sm transition-opacity group-hover:opacity-0">
           {unread}
         </span>
       ) : tab.isPinned ? (
-        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400/80" />
+        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400/80 transition-opacity group-hover:opacity-0" />
       ) : null}
+
+      {/* Close button (visible on hover / focus-within, like top bar tabs) */}
+      <button
+        type="button"
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation()
+          onClose()
+        }}
+        className="opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto absolute -top-0.5 -right-0.5 z-10 w-4 h-4 rounded-full bg-popover border border-border text-muted-foreground hover:text-destructive-foreground hover:bg-destructive hover:border-destructive shadow-sm flex items-center justify-center transition-all cursor-pointer"
+        aria-label={t('Close Tab')}
+        title={`${t('Close Tab')} (${modKey}+W)`}
+      >
+        <X className="w-2.5 h-2.5" />
+      </button>
     </div>
   ) : (
     <div
