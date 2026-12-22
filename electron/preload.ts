@@ -268,6 +268,14 @@ const hardenedApi: ElectronAPI = {
     testProxy: () => ipcRenderer.invoke('privacy:test-proxy'),
     getReport: (days?: number) => ipcRenderer.invoke('privacy:get-report', days),
     resetReport: () => ipcRenderer.invoke('privacy:reset-report'),
+    getPinStatus: () => ipcRenderer.invoke('privacy:pin-status'),
+    setPin: (pin: string) => ipcRenderer.invoke('privacy:pin-set', { pin }),
+    verifyPin: (pin: string) => ipcRenderer.invoke('privacy:pin-verify', { pin }),
+    setPinEnabled: (enabled: boolean, pin?: string) => ipcRenderer.invoke('privacy:pin-set-enabled', { enabled, pin }),
+    changePin: (oldPin: string, newPin: string) => ipcRenderer.invoke('privacy:pin-change', { oldPin, newPin }),
+    removePin: (pin: string) => ipcRenderer.invoke('privacy:pin-remove', { pin }),
+    onPinChanged: (callback: (status: { hasPin: boolean; enabled: boolean; lockedUntil: number; remainingAttempts: number }) => void) =>
+      listen('privacy:pin-changed', callback),
     onHttpsFallback: (callback: (info: { host: string; url: string; webContentsId?: number }) => void) =>
       listen('privacy:https-fallback', callback),
     onStateChanged: (callback: (state: { prefs: PrivacyShieldPrefs; masterStatus: MasterShieldStatus; stats: PrivacyStats }) => void) => {

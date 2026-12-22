@@ -1,7 +1,16 @@
-import type { IpcMain } from 'electron'
+import { BrowserWindow, type IpcMain } from 'electron'
 import { privacyEngine } from '../privacy/privacyEngine'
+import { privacyPinService, type PrivacyPinStatus } from '../privacy/privacyPin'
 import type { PrivacyShieldPrefs } from '../privacy/types'
 import { secureHandle, Schemas } from '../security'
+
+function broadcastPinStatus(status: PrivacyPinStatus): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send('privacy:pin-changed', status)
+    }
+  }
+}
 
 export function register(ipcMain: IpcMain): void {
   secureHandle(ipcMain, 'privacy:get-state', null, async () => {
@@ -39,5 +48,38 @@ export function register(ipcMain: IpcMain): void {
 
   secureHandle(ipcMain, 'privacy:clear-browsing-data', null, async () => {
     return privacyEngine.clearBrowsingData()
+  })
+
+  // Step-Away Browser Blur PIN lock
+  secureHandle(ipcMain, 'privacy:pin-status', null, async () => {
+    return privacyPinService.getStatus()
+  })
+
+  secureHandle(ipcMain, 'privacy:pin-set', Schemas.privacyPinSet, async (_, payload: { pin: string }) => {
+    const res = privacyPinService.setInitialPin(payload.pin)
+    if (res.ok) broadcastPinStatus(res.status)
+    return res
+  })
+
+  secureHandle(ipcMain, 'privacy:pin-verify', Schemas.privacyPinVerify, async (_, payload: { pin: string }) => {
+    return privacyPinService.verifyPin(payload.pin)
+  })
+
+  secureHandle(ipcMain, 'privacy:pin-set-enabled', Schemas.privacyPinSetEnabled, async (_, payload: { enabled: boolean; pin?: string }) => {
+    const res = privacyPinService.setEnabled(payload.enabled, payload.pin)
+    if (res.ok) broadcastPinStatus(res.status)
+    return res
+  })
+
+  secureHandle(ipcMain, 'privacy:pin-change', Schemas.privacyPinChange, async (_, payload: { oldPin: string; newPin: string }) => {
+    const res = privacyPinService.changePin(payload.oldPin, payload.newPin)
+    if (res.ok) broadcastPinStatus(res.status)
+    return res
+  })
+
+  secureHandle(ipcMain, 'privacy:pin-remove', Schemas.privacyPinRemove, async (_, payload: { pin: string }) => {
+    const res = privacyPinService.removePin(payload.pin)
+    if (res.ok) broadcastPinStatus(res.status)
+    return res
   })
 }

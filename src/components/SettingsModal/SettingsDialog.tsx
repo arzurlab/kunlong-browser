@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { PrivacyAdvancedSettings } from './PrivacyAdvancedSettings'
+import { PrivacyPinSection } from './PrivacyPinSection'
 import {
   Dialog,
   DialogContent,
@@ -1901,6 +1902,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       </Button>
                     </div>
                   </div>
+
+                  {/* Privacy Lock PIN Code (enable / disable / reset with old PIN) */}
+                  <PrivacyPinSection />
                 </div>
 
                 {/* Advanced anonymity: proxy/Tor, cookie banners, pings, referrer, locale, presets */}

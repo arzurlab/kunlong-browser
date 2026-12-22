@@ -249,6 +249,12 @@ export const Schemas = {
     deleteDiskFile: z.boolean().optional()
   }),
 
+  privacyPinSet: z.object({ pin: z.string().max(32) }),
+  privacyPinVerify: z.object({ pin: z.string().max(32) }),
+  privacyPinSetEnabled: z.object({ enabled: z.boolean(), pin: z.string().max(32).optional() }),
+  privacyPinChange: z.object({ oldPin: z.string().max(32), newPin: z.string().max(32) }),
+  privacyPinRemove: z.object({ pin: z.string().max(32) }),
+
   // Backup & Restore
   backupExport: z.object({
     categories: z.array(z.enum(['settings', 'spaces', 'tabs', 'privacy', 'history', 'bookmarks', 'notes'])).optional(),

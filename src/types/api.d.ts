@@ -809,6 +809,13 @@ export interface ElectronAPI {
     testProxy: () => Promise<ProxyTestResult>;
     getReport: (days?: number) => Promise<PrivacyReport>;
     resetReport: () => Promise<boolean>;
+    getPinStatus: () => Promise<PrivacyPinStatus>;
+    setPin: (pin: string) => Promise<PrivacyPinActionResult>;
+    verifyPin: (pin: string) => Promise<PrivacyPinActionResult>;
+    setPinEnabled: (enabled: boolean, pin?: string) => Promise<PrivacyPinActionResult>;
+    changePin: (oldPin: string, newPin: string) => Promise<PrivacyPinActionResult>;
+    removePin: (pin: string) => Promise<PrivacyPinActionResult>;
+    onPinChanged: (callback: (status: PrivacyPinStatus) => void) => () => void;
     onHttpsFallback: (callback: (info: { host: string; url: string; webContentsId?: number }) => void) => () => void;
     onStateChanged: (callback: (state: PrivacyEngineState) => void) => () => void;
   };
@@ -983,6 +990,19 @@ export interface PrivacyReport {
   days: Array<{ date: string; ads: number; trackers: number; https: number }>;
   totals: { ads: number; trackers: number; https: number };
   topSites: Array<{ origin: string; ads: number; trackers: number; total: number }>;
+}
+
+export interface PrivacyPinStatus {
+  hasPin: boolean;
+  enabled: boolean;
+  lockedUntil: number;
+  remainingAttempts: number;
+}
+
+export interface PrivacyPinActionResult {
+  ok: boolean;
+  status: PrivacyPinStatus;
+  error?: string;
 }
 
 export interface SyncConfig {

@@ -31,9 +31,10 @@ import { TabStrip } from '@/components/TabStrip/TabStrip'
 import { FavoritesBar } from '@/components/Favorites/FavoritesBar'
 import { isStartPageUrl } from '@/lib/startPage'
 import { matchShortcut } from '@shared/shortcuts'
-import { currentKeymap, shortcutLabel, shortcutRecording } from '@/lib/shortcuts'
+import { currentKeymap, shortcutRecording } from '@/lib/shortcuts'
 import { webviewRegistry } from '@/lib/webviewRegistry'
-import { MonitorOff } from 'lucide-react'
+import { PrivacyBlurShield } from '@/components/PrivacyBlurShield'
+import { usePrivacyPin, usePrivacyPinStore } from '@/hooks/usePrivacyPin'
 import { EXTRA_SPACE_ID, isExtraWindow, isMainWindow } from '@/lib/extraWindow'
 import { spaceForLink, switchToSpace } from '@/lib/routes'
 import { EssentialsRuntime } from '@/components/Essentials/EssentialsRuntime'
@@ -107,7 +108,7 @@ export const App: React.FC = () => {
   const setAppInfo = useBrowserStore((s) => s.setAppInfo)
   const zenMode = useBrowserStore((s) => s.zenMode)
   const browserBlurred = useBrowserStore((s) => s.browserBlurred)
-  const setBrowserBlurred = useBrowserStore((s) => s.setBrowserBlurred)
+  usePrivacyPin()
   // A page is showing something in full screen: nothing else may be visible
   const pageFullscreen = useBrowserStore((s) => s.htmlFullscreenTabId !== null)
   const [topHovered, setTopHovered] = useState(false)
@@ -320,6 +321,19 @@ export const App: React.FC = () => {
   // Unified shortcut executor shared by renderer DOM keydown and main-process webview before-input-event
   const executeShortcutAction = React.useCallback(
     (action: string) => {
+      const blurState = useBrowserStore.getState()
+      // When the privacy blur shield is active, block all background shortcuts and require PIN on unlock
+      if (blurState.browserBlurred) {
+        if (action === 'toggle-blur-browser') {
+          const pin = usePrivacyPinStore.getState().status
+          if (pin.hasPin && pin.enabled) {
+            window.dispatchEvent(new CustomEvent('tct:focus-privacy-pin'))
+          } else {
+            blurState.setBrowserBlurred(false)
+          }
+        }
+        return
+      }
       switch (action) {
         case 'new-tab':
           void openNewTab()
@@ -745,37 +759,7 @@ export const App: React.FC = () => {
         </div>
 
         {/* Full-browser privacy blur lock screen */}
-        {browserBlurred && (
-          <div
-            data-privacy-shield="true"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Browser screen hidden"
-            className="fixed inset-0 z-[9990] flex flex-col items-center justify-center bg-background/65 backdrop-blur-2xl select-none"
-          >
-            <div className="fixed top-0 left-0 right-0 h-10 app-drag" />
-            <div className="flex flex-col items-center text-center px-7 py-6 rounded-2xl border border-border/80 bg-card/90 shadow-2xl max-w-xs w-[88vw] app-no-drag">
-              <div className="w-12 h-12 rounded-2xl bg-primary/15 border border-primary/25 text-primary flex items-center justify-center mb-3.5">
-                <MonitorOff className="w-6 h-6" />
-              </div>
-              <h2 className="text-sm font-semibold text-foreground">Browser screen hidden</h2>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                Your tabs and pages are blurred while you are away.
-              </p>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setBrowserBlurred(false)}
-                className="mt-4 w-full h-9 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                Reveal browser
-              </button>
-              <p className="mt-2.5 text-[11px] text-muted-foreground font-mono">
-                {shortcutLabel('toggle-blur-browser')}
-              </p>
-            </div>
-          </div>
-        )}
+        <PrivacyBlurShield />
 
         {/* Sonner toast alerts */}
         <Toaster theme={resolvedTheme} />
