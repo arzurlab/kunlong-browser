@@ -302,6 +302,8 @@ const BASE_TRANSLATIONS: Record<string, BaseRow> = {
   'Edit Space': ['Editar espacio', 'Modifier l’espace', 'Bereich bearbeiten'],
   'Delete Space': ['Eliminar espacio', 'Supprimer l’espace', 'Bereich löschen'],
   'Space Name': ['Nombre del espacio', 'Nom de l’espace', 'Bereichsname'],
+  'Original': ['Original', 'Original', 'Original'],
+  'Theme animations': ['Animaciones del tema', 'Animations du thème', 'Designanimationen'],
   'Theme Color': ['Color del tema', 'Couleur du thème', 'Designfarbe'],
   Icon: ['Icono', 'Icône', 'Symbol'],
   Done: ['Listo', 'Terminé', 'Fertig'],

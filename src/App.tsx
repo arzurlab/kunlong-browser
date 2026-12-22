@@ -583,7 +583,10 @@ export const App: React.FC = () => {
 
   return (
     <SmoothScroll enabled={settings?.smoothScrolling ?? true}>
-      <div className="flex flex-col h-full w-full overflow-hidden bg-background text-foreground select-none font-sans relative">
+      <div
+        data-theme-motion={settings && settings.themeAnimations !== false ? 'on' : 'off'}
+        className="flex flex-col h-full w-full overflow-hidden bg-background text-foreground select-none font-sans relative"
+      >
         {/* Zen Mode Edge-Hover Gliding Triggers */}
         {zenMode && (
           <>

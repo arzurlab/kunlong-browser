@@ -2,8 +2,103 @@
 @tailwind components;
 @tailwind utilities;
 
+:root[data-accent="ide-gemini"] .app-drag.bg-chrome,
+span[data-accent="ide-gemini"] > .bg-chrome {
+  background-image: linear-gradient(110deg, #4285f51a, transparent 42%, #9455ef1c 78%, #ed70ac17);
+}
+
+:root[data-accent="ide-claude-code"] .bg-chrome input {
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.christmas-lights,
+.holiday-snow {
+  display: none;
+}
+
+:root[data-accent="ide-christmas"] .christmas-lights {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 29px;
+  background: url('../assets/christmas-lights.svg') repeat-x center top;
+  mask-image: linear-gradient(to right, transparent, black 15% 85%, transparent);
+}
+
+/* Independent speeds and scales give the snow depth without a JS render loop. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-accent="ide-christmas"] [data-theme-motion="on"] .holiday-snow {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+    color: #438a89;
+    opacity: 0.45;
+  }
+
+  :root.dark[data-accent="ide-christmas"] .holiday-snow {
+    color: #f3ffff;
+  }
+
+  .holiday-snow-page {
+    height: var(--pane-height);
+    mask-image: linear-gradient(to right, black, #0006 35% 65%, black);
+  }
+
+  .snow-crystals {
+    position: absolute;
+    inset: -480px -40px 0;
+    background: url('../assets/snow-crystals.svg') repeat;
+    animation: crystal-drift 10s linear infinite;
+  }
+
+  .dark .snow-crystals {
+    filter: brightness(1.7);
+  }
+
+  .holiday-snow::before,
+  .holiday-snow::after {
+    content: '';
+    position: absolute;
+    inset: -240px -24px 0;
+    background-image:
+      radial-gradient(circle at 12% 15%, currentColor 1px, transparent 2px),
+      radial-gradient(circle at 67% 32%, currentColor 1.5px, transparent 2.5px),
+      radial-gradient(circle at 36% 70%, currentColor 1px, transparent 2px),
+      radial-gradient(circle at 92% 87%, currentColor 2px, transparent 3px);
+    background-size: 212px 240px;
+    animation: holiday-snowfall 7s linear infinite;
+  }
+
+  .holiday-snow::after {
+    background-size: 137px 120px;
+    opacity: 0.52;
+    animation-duration: 13s;
+    animation-delay: -5s;
+  }
+}
+
+@keyframes holiday-snowfall {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(14px, 60px); }
+  50% { transform: translate(5px, 120px); }
+  75% { transform: translate(-8px, 180px); }
+  100% { transform: translate(0, 240px); }
+}
+
+@keyframes crystal-drift {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-25px, 96px); }
+  40% { transform: translate(-32px, 192px); }
+  60% { transform: translate(-6px, 288px); }
+  80% { transform: translate(12px, 384px); }
+  100% { transform: translate(0, 480px); }
+}
+
 @layer base {
-  :root {
+  :root,
+  [data-accent="kunlong-blue"] {
     color-scheme: light;
 
     /* Core Surfaces */
@@ -25,7 +120,7 @@
     --secondary-foreground: 240 5.9% 10%;
 
     --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    --muted-foreground: 240 5% 36%;
 
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
@@ -58,10 +153,11 @@
     --tab-inactive: 0 0% 0% / 0;
     --tab-hover: 0 0% 93%;
     --omnibox-bg: 0 0% 100%;
-    --omnibox-border: 240 5.9% 83%;
+    --omnibox-border: 240 5.9% 72%;
   }
 
-  .dark {
+  .dark,
+  .dark [data-accent="kunlong-blue"] {
     color-scheme: dark;
 
     /* Core Surfaces */
@@ -167,12 +263,12 @@
 
   /* 3. Emerald */
   :root[data-accent="emerald"] {
-    --primary: 158 64% 39%;
+    --primary: 163 94% 24%;
     --primary-foreground: 0 0% 100%;
-    --ring: 158 64% 39%;
-    --sidebar-primary: 158 64% 39%;
+    --ring: 163 94% 24%;
+    --sidebar-primary: 163 94% 24%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-ring: 158 64% 39%;
+    --sidebar-ring: 163 94% 24%;
   }
   .dark[data-accent="emerald"],
   .dark [data-accent="emerald"] {
@@ -186,12 +282,12 @@
 
   /* 4. Amber */
   :root[data-accent="amber"] {
-    --primary: 38 92% 50%;
-    --primary-foreground: 48 96% 12%;
-    --ring: 38 92% 50%;
-    --sidebar-primary: 38 92% 50%;
-    --sidebar-primary-foreground: 48 96% 12%;
-    --sidebar-ring: 38 92% 50%;
+    --primary: 23 83% 31%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 23 83% 31%;
+    --sidebar-primary: 23 83% 31%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-ring: 23 83% 31%;
   }
   .dark[data-accent="amber"],
   .dark [data-accent="amber"] {
@@ -205,12 +301,12 @@
 
   /* 5. Rose */
   :root[data-accent="rose"] {
-    --primary: 349 89% 60%;
+    --primary: 350 89% 41%;
     --primary-foreground: 0 0% 100%;
-    --ring: 349 89% 60%;
-    --sidebar-primary: 349 89% 60%;
+    --ring: 350 89% 41%;
+    --sidebar-primary: 350 89% 41%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-ring: 349 89% 60%;
+    --sidebar-ring: 350 89% 41%;
   }
   .dark[data-accent="rose"],
   .dark [data-accent="rose"] {
@@ -239,6 +335,23 @@
     --sidebar-primary: 0 0% 98%;
     --sidebar-primary-foreground: 240 5.9% 10%;
     --sidebar-ring: 0 0% 98%;
+  }
+
+  [data-accent^="ide-"] {
+    --ring: var(--primary);
+    --input: var(--border);
+    --chrome-border: var(--border);
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --accent-foreground: var(--foreground);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--primary);
   }
 }
 

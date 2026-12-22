@@ -1,3 +1,5 @@
+import { hexToHsl } from '@shared/color'
+import { BROWSER_THEMES } from '@shared/browserThemes'
 import type { ThemeMode, ResolvedTheme, AccentPreset, WebColorScheme } from '@/types/api'
 
 export interface AccentPresetOption {
@@ -9,7 +11,7 @@ export interface AccentPresetOption {
   description?: string
 }
 
-export const ACCENT_PRESETS: AccentPresetOption[] = [
+export const ACCENT_OPTIONS: AccentPresetOption[] = [
   {
     id: 'kunlong-blue',
     name: 'Kunlong Blue',
@@ -30,7 +32,7 @@ export const ACCENT_PRESETS: AccentPresetOption[] = [
     id: 'emerald',
     name: 'Emerald',
     hex: '#10b981',
-    lightPrimary: '#059669',
+    lightPrimary: '#047857',
     darkPrimary: '#10b981',
     description: 'Lush organic emerald green'
   },
@@ -38,7 +40,7 @@ export const ACCENT_PRESETS: AccentPresetOption[] = [
     id: 'amber',
     name: 'Amber',
     hex: '#f59e0b',
-    lightPrimary: '#d97706',
+    lightPrimary: '#92400e',
     darkPrimary: '#f59e0b',
     description: 'Warm solar amber gold'
   },
@@ -46,7 +48,7 @@ export const ACCENT_PRESETS: AccentPresetOption[] = [
     id: 'rose',
     name: 'Rose',
     hex: '#f43f5e',
-    lightPrimary: '#e11d48',
+    lightPrimary: '#be123c',
     darkPrimary: '#f43f5e',
     description: 'Vibrant neon crimson rose'
   },
@@ -60,49 +62,9 @@ export const ACCENT_PRESETS: AccentPresetOption[] = [
   }
 ]
 
-/**
- * Convert HEX color (e.g. #ec4899 or #6366f1) to HSL values formatted for Tailwind CSS variables:
- * "H S% L%" (e.g. "330 81% 60%")
- */
-export function hexToHsl(hex: string): string {
-  if (!hex) return '221.2 83.2% 53.3%'
-  let cleanHex = hex.replace('#', '').trim()
-  if (cleanHex.length === 3) {
-    cleanHex = cleanHex.split('').map((c) => c + c).join('')
-  }
-  if (cleanHex.length !== 6) {
-    return '221.2 83.2% 53.3%'
-  }
+export const ACCENT_PRESETS = [...ACCENT_OPTIONS, ...BROWSER_THEMES]
 
-  const r = parseInt(cleanHex.substring(0, 2), 16) / 255
-  const g = parseInt(cleanHex.substring(2, 4), 16) / 255
-  const b = parseInt(cleanHex.substring(4, 6), 16) / 255
-
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  let h = 0
-  let s = 0
-  const l = (max + min) / 2
-
-  if (max !== min) {
-    const d = max - min
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-    switch (max) {
-      case r:
-        h = (g - b) / d + (g < b ? 6 : 0)
-        break
-      case g:
-        h = (b - r) / d + 2
-        break
-      case b:
-        h = (r - g) / d + 4
-        break
-    }
-    h = Math.round(h * 60)
-  }
-
-  return `${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`
-}
+export { hexToHsl }
 
 /**
  * Apply the accent highlight color to document root CSS variables:
@@ -121,7 +83,7 @@ export function applyAccentColor(accentOrHex: string): void {
       root.style.removeProperty('--ring')
       root.style.removeProperty('--sidebar-primary')
       root.style.removeProperty('--sidebar-ring')
-      root.style.setProperty('--accent-color', preset.hex)
+      root.style.setProperty('--accent-color', root.classList.contains('dark') ? preset.hex : preset.lightPrimary)
     } else {
       root.setAttribute('data-accent', 'custom')
       const hsl = hexToHsl(accentOrHex)

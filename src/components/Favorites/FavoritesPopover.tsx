@@ -282,7 +282,7 @@ ${b.url}`}
         align="end"
         sideOffset={6}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className="w-80 p-1.5 rounded-2xl bg-popover/95 dark:bg-[#121316]/95 backdrop-blur-2xl border border-border/80 shadow-2xl z-50 select-none"
+        className="w-80 p-1.5 rounded-2xl bg-popover/95 backdrop-blur-2xl border border-border/80 shadow-2xl z-50 select-none"
       >
         <div className="flex items-center justify-between pl-2.5 pr-1 pt-1 pb-1.5">
           <span className="text-sm font-semibold text-foreground">Favorites</span>

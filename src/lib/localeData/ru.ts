@@ -240,6 +240,8 @@ export const RU: Record<string, string> = {
   'Edit Space': 'Изменить пространство',
   'Delete Space': 'Удалить пространство',
   'Space Name': 'Название пространства',
+  'Original': 'Исходная',
+  'Theme animations': 'Анимации темы',
   'Theme Color': 'Цвет темы',
   Icon: 'Значок',
   Done: 'Готово',

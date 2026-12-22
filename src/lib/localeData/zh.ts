@@ -240,6 +240,8 @@ export const ZH: Record<string, string> = {
   'Edit Space': '编辑空间',
   'Delete Space': '删除空间',
   'Space Name': '空间名称',
+  'Original': '原始',
+  'Theme animations': '主题动画',
   'Theme Color': '主题颜色',
   Icon: '图标',
   Done: '完成',

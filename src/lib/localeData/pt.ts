@@ -240,6 +240,8 @@ export const PT: Record<string, string> = {
   'Edit Space': 'Editar espaço',
   'Delete Space': 'Excluir espaço',
   'Space Name': 'Nome do espaço',
+  'Original': 'Original',
+  'Theme animations': 'Animações do tema',
   'Theme Color': 'Cor do tema',
   Icon: 'Ícone',
   Done: 'Concluído',

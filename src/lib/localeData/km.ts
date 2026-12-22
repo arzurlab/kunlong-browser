@@ -242,6 +242,8 @@ export const KM: Record<string, string> = {
   'Edit Space': 'កែសម្រួលលំហ',
   'Delete Space': 'លុបលំហ',
   'Space Name': 'ឈ្មោះលំហ',
+  'Original': 'ដើម',
+  'Theme animations': 'ចលនារូបរាង',
   'Theme Color': 'ពណ៌រូបរាង',
   Icon: 'រូបតំណាង',
   Done: 'រួចរាល់',

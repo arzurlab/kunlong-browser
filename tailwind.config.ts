@@ -1,5 +1,8 @@
-/** @type {import('tailwindcss').Config} */
-module.exports = {
+import type { Config } from 'tailwindcss'
+import animate from 'tailwindcss-animate'
+import { browserThemePlugin } from './shared/browserThemePlugin'
+
+export default {
   darkMode: ["class"],
   content: [
     "./src/**/*.{ts,tsx,html}"
@@ -108,5 +111,5 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
-}
+  plugins: [animate, browserThemePlugin],
+} satisfies Config

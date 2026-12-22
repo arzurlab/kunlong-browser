@@ -117,7 +117,7 @@ const Label: React.FC<{ text: string }> = ({ text }) => <span>{useT()(text)}</sp
 const subItemCls = 'flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-xl cursor-pointer hover:bg-accent transition-colors'
 const kbdCls = 'text-[10px] font-mono text-muted-foreground bg-accent/60 px-1.5 py-0.5 rounded border border-border/40'
 const subContentCls =
-  'w-60 bg-popover/95 dark:bg-[#121316]/95 backdrop-blur-2xl border border-border/80 text-foreground shadow-2xl rounded-2xl p-1.5 z-50 text-xs font-medium'
+  'w-60 bg-popover/95 backdrop-blur-2xl border border-border/80 text-foreground shadow-2xl rounded-2xl p-1.5 z-50 text-xs font-medium'
 const subTriggerCls = 'flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer hover:bg-accent transition-colors'
 
 const SubItem: React.FC<{ icon: React.ComponentType<{ className?: string }>; label: string; kbd?: string; onSelect: () => void }> = ({
@@ -289,7 +289,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
         align="end"
         sideOffset={6}
         collisionPadding={8}
-        className="w-64 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto bg-popover/95 dark:bg-[#121316]/95 backdrop-blur-2xl border border-border/80 text-foreground shadow-2xl rounded-2xl p-1.5 z-50 text-xs font-medium select-none"
+        className="w-64 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto bg-popover/95 backdrop-blur-2xl border border-border/80 text-foreground shadow-2xl rounded-2xl p-1.5 z-50 text-xs font-medium select-none"
       >
         {/* Everyday actions stay at the top level */}
         <MenuRow icon={Plus} iconCls="text-primary" label="New tab" kbd={`${modKey}+T`} onSelect={() => void openNewTab()} />

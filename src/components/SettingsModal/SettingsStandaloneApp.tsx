@@ -21,6 +21,7 @@ export const SettingsStandaloneApp: React.FC = () => {
   useEffect(() => {
     document.title = 'Kunlong — Settings'
     void initTheme()
+    const unsubscribeSettings = api.settings.onChanged((next) => useBrowserStore.getState().setSettings(next))
     api.app?.getInfo?.().then((info) => {
       if (info) setAppInfo(info)
     }).catch(() => {})
@@ -29,6 +30,7 @@ export const SettingsStandaloneApp: React.FC = () => {
     })
     return () => {
       unsub?.()
+      unsubscribeSettings()
     }
   }, [initTheme, setAppInfo])
 

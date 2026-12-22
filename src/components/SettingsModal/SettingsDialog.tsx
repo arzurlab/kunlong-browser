@@ -17,6 +17,8 @@ import { useSpaces } from '@/hooks/useSpaces'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
 import { ACCENT_PRESETS } from '@/lib/theme'
+import { ThemePicker } from './ThemePicker'
+import { ThemeScene } from '@/components/ThemeScene'
 import type { ThemeMode, AccentPreset, WebColorScheme, StartupBehavior, AutoArchiveDuration } from '@/types/api'
 import { SEARCH_ENGINES, isSearchEngineId, normalizeUrl, DEFAULT_ENGINE, type SearchEngineId } from '@/lib/searchEngines'
 import { modKey, getPlatformDescription, isMac } from '@/lib/platform'
@@ -96,8 +98,6 @@ type SettingsTab =
   | 'shortcuts'
   | 'backup'
   | 'about'
-
-const ACCENT_OPTIONS = ACCENT_PRESETS
 
 const WEB_COLOR_SCHEME_OPTIONS: {
   id: WebColorScheme
@@ -226,7 +226,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const currentAccent = useThemeStore((s) => s.accent)
   const webColorScheme = useThemeStore((s) => s.webColorScheme)
   const setThemeModeStore = useThemeStore((s) => s.setThemeMode)
-  const setAccentStore = useThemeStore((s) => s.setAccent)
   const setWebColorSchemeStore = useThemeStore((s) => s.setWebColorScheme)
 
   const currentEngine: SearchEngineId = isSearchEngineId(settings?.defaultSearchEngine)
@@ -314,7 +313,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   }
 
   const handleAccentPresetChange = async (preset: AccentPreset) => {
-    await setAccentStore(preset)
     await setAccentPreset(preset)
     const presetObj = ACCENT_PRESETS.find((p) => p.id === preset)
     const hex = presetObj?.hex || '#3b82f6'
@@ -365,8 +363,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const handleResetSettings = async () => {
     await setThemeModeStore('dark')
     await setTheme('dark')
-    await setAccentStore('kunlong-blue')
     await setAccentPreset('kunlong-blue')
+    await updateSettings({ themeAnimations: true })
     await setWebColorSchemeStore('match-browser')
     await persistWebColorScheme('match-browser')
     setDefaultSearchEngine('duckduckgo')
@@ -733,36 +731,22 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   </div>
                 </div>
 
-                {/* Accent Color Presets */}
-                <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
-                    {t('Accent Color Presets')}
-                  </h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {ACCENT_OPTIONS.map((opt) => {
-                      const isSelected = currentAccent === opt.id
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => handleAccentPresetChange(opt.id)}
-                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
-                            isSelected
-                              ? 'border-primary ring-2 ring-primary/40 bg-primary/5 text-foreground shadow-xs'
-                              : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60'
-                          }`}
-                        >
-                          <span
-                            className="w-4 h-4 rounded-full shrink-0 shadow-xs border border-white/20 transition-transform flex items-center justify-center"
-                            style={{ backgroundColor: opt.hex }}
-                          >
-                            {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
-                          </span>
-                          <span className="truncate">{t(opt.name)}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
+                <div className="space-y-2">
+                  <ThemePicker
+                    current={currentAccent}
+                    onTheme={setAccentPreset}
+                    onAccent={handleAccentPresetChange}
+                  />
+                  <ThemeScene />
+                  <label className="flex cursor-pointer items-center justify-between gap-3 px-1 py-1 text-xs font-medium">
+                    {t('Theme animations')}
+                    <Switch
+                      aria-label={t('Theme animations')}
+                      checked={settings?.themeAnimations !== false}
+                      disabled={!settings}
+                      onCheckedChange={(themeAnimations) => void updateSettings({ themeAnimations })}
+                    />
+                  </label>
                 </div>
 
                 {/* Website Original Color Scheme */}

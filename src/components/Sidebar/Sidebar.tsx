@@ -181,6 +181,7 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
         {...linkDropProps}
         className="absolute inset-y-0 left-0 overflow-hidden bg-sidebar text-sidebar-foreground border-r border-sidebar-border select-none z-30"
       >
+      <div aria-hidden="true" className="holiday-snow" />
       {/* Fixed-width content: does not re-layout while the aside width animates */}
       <motion.div
         initial={enterFromTopbar ? { opacity: 0, x: -12 } : false}

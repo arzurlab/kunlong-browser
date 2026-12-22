@@ -240,6 +240,8 @@ export const ID: Record<string, string> = {
   'Edit Space': 'Edit Ruang',
   'Delete Space': 'Hapus Ruang',
   'Space Name': 'Nama Ruang',
+  'Original': 'Asli',
+  'Theme animations': 'Animasi tema',
   'Theme Color': 'Warna Tema',
   Icon: 'Ikon',
   Done: 'Selesai',

@@ -209,6 +209,7 @@ export interface Settings {
   accentPreset?: AccentPreset;
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
+  themeAnimations?: boolean;
   startupBehavior?: StartupBehavior;
   startupCustomUrls?: string[];
   downloadPath?: string;
@@ -304,6 +305,7 @@ export interface UpdateSettingsData {
   accentPreset?: AccentPreset;
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
+  themeAnimations?: boolean;
   startupBehavior?: StartupBehavior;
   startupCustomUrls?: string[];
   downloadPath?: string;

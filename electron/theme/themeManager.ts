@@ -1,4 +1,5 @@
 import { app, BrowserWindow, nativeTheme, session, type IpcMain } from 'electron'
+import { BROWSER_THEMES } from '../../shared/browserThemes'
 import fs from 'fs'
 import path from 'path'
 import { getAppPaths } from '../storage/paths'
@@ -87,6 +88,8 @@ class ThemeManager {
    * Resolves exact window background color aligned with CSS --background (#09090b for dark, #ffffff for light)
    */
   public getBackgroundColor(resolved: ResolvedTheme): string {
+    const theme = BROWSER_THEMES.find((item) => item.id === this.accent)
+    if (theme) return theme[resolved].background
     return resolved === 'dark' ? DARK_BACKGROUND_COLOR : LIGHT_BACKGROUND_COLOR
   }
 
@@ -183,7 +186,8 @@ class ThemeManager {
     if (typeof (win as any).setTitleBarOverlay === 'function') {
       try {
         ;(win as any).setTitleBarOverlay({
-          color: isDark ? DARK_CHROME_COLOR : LIGHT_CHROME_COLOR,
+          color: BROWSER_THEMES.find((item) => item.id === this.accent)?.[resolved].chrome
+            ?? (isDark ? DARK_CHROME_COLOR : LIGHT_CHROME_COLOR),
           symbolColor: isDark ? DARK_SYMBOL_COLOR : LIGHT_SYMBOL_COLOR,
           height: 40
         })

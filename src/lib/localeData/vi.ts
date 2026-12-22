@@ -240,6 +240,8 @@ export const VI: Record<string, string> = {
   'Edit Space': 'Chỉnh sửa không gian',
   'Delete Space': 'Xóa không gian',
   'Space Name': 'Tên không gian',
+  'Original': 'Gốc',
+  'Theme animations': 'Hiệu ứng động của chủ đề',
   'Theme Color': 'Màu chủ đề',
   Icon: 'Biểu tượng',
   Done: 'Xong',

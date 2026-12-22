@@ -64,6 +64,10 @@ import { openSavedSplit, removeSavedSplit } from '@/lib/savedSplits'
 import { useMeetingStore } from '@/store/useMeetingStore'
 import { usePomodoroStore } from '@/store/usePomodoroStore'
 import { resolveIsDark } from '@/lib/theme'
+import { useThemeStore } from '@/store/useThemeStore'
+import { BROWSER_THEMES } from '@shared/browserThemes'
+import { NewYearCountdown } from '@/components/NewYearCountdown'
+import { ThemeScene } from '@/components/ThemeScene'
 import { soundscape, type SoundscapeType } from '@/lib/soundscapes'
 import type { BookmarkItem, DownloadRecord, HistoryEntry, Tab } from '@/types/api'
 import {
@@ -468,7 +472,7 @@ const BentoCard: React.FC<{
   children: React.ReactNode
 }> = ({ icon: Icon, title, accent, action, className = '', children }) => (
   <section
-    className={`relative rounded-[24px] border border-border/75 dark:border-white/[0.08] bg-card/90 dark:bg-[#0e0f14]/90 p-4 sm:p-[18px] shadow-[0_8px_28px_-14px_rgba(0,0,0,0.12)] dark:shadow-[0_14px_38px_-16px_rgba(0,0,0,0.75)] hover:border-border dark:hover:border-white/[0.15] transition-all duration-200 overflow-hidden flex flex-col ${className}`}
+    className={`relative rounded-[24px] border border-border/75 dark:border-white/[0.08] bg-card/90 dark:bg-card/90 p-4 sm:p-[18px] shadow-[0_8px_28px_-14px_rgba(0,0,0,0.12)] dark:shadow-[0_14px_38px_-16px_rgba(0,0,0,0.75)] hover:border-border dark:hover:border-white/[0.15] transition-all duration-200 overflow-hidden flex flex-col ${className}`}
   >
     {/* Subtle top-edge accent gleam */}
     <div
@@ -515,13 +519,13 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   useEffect(() => {
     const el = rootRef.current
     if (!el) return
-    const update = () => setPaneWidth(el.clientWidth)
+    const update = () => {
+      setPaneWidth(el.clientWidth)
+      el.style.setProperty('--pane-height', `${el.clientHeight}px`)
+    }
     update()
     if (typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect?.width
-      if (typeof w === 'number') setPaneWidth(w)
-    })
+    const ro = new ResizeObserver(update)
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
@@ -594,7 +598,11 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const effectiveEngine: SearchEngineId = detectedBang ? detectedBang.engineId : baseEngine
   const effectiveEngineMeta = SEARCH_ENGINES[effectiveEngine] || SEARCH_ENGINES[DEFAULT_ENGINE]
   const effectiveQuery = detectedBang ? detectedBang.cleanQuery : query
-  const accent = space?.color || settings?.accentColor || '#6366f1'
+  const themeAccent = useThemeStore((state) => {
+    const theme = BROWSER_THEMES.find((item) => item.id === state.accent)
+    return state.resolved === 'dark' ? theme?.darkPrimary : theme?.lightPrimary
+  })
+  const accent = themeAccent || space?.color || settings?.accentColor || '#6366f1'
 
   const quickEngines = useMemo<SearchEngineId[]>(() => {
     const list: SearchEngineId[] = [defaultEngine]
@@ -1397,7 +1405,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     />
 
     {/* Elevated Glass Search Capsule */}
-    <div className="relative flex items-center h-14 sm:h-[58px] rounded-[20px] bg-card/85 dark:bg-[#0e0f14]/85 backdrop-blur-2xl border border-border/80 dark:border-white/[0.1] shadow-[0_12px_40px_-14px_rgba(0,0,0,0.18)] dark:shadow-[0_18px_48px_-16px_rgba(0,0,0,0.75)] transition-all">
+    <div className="relative flex items-center h-14 sm:h-[58px] rounded-[20px] bg-card/85 dark:bg-card/85 backdrop-blur-2xl border border-border/80 dark:border-white/[0.1] shadow-[0_12px_40px_-14px_rgba(0,0,0,0.18)] dark:shadow-[0_18px_48px_-16px_rgba(0,0,0,0.75)] transition-all">
       {/* Specular inner top edge */}
       <div
         className="pointer-events-none absolute inset-x-10 top-0 h-px opacity-50"
@@ -2883,7 +2891,13 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     onLaunchMeeting: () => setMeetingOpen(true),
     headerControls: headerControlsNode,
     customizeTrigger: customizeTriggerNode,
-    searchHub,
+    searchHub: (
+      <>
+        {isActive && <ThemeScene />}
+        {isActive && <NewYearCountdown />}
+        {searchHub}
+      </>
+    ),
     enginePills: enginePillsNode,
     addShortcutButton: addShortcutCompactNode,
     jumpBackInHeaderTabs: jumpBackInHeaderTabsNode,
@@ -2913,6 +2927,14 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
       }}
       data-lenis-prevent
     >
+      {isActive && (
+        <div aria-hidden="true" className="sticky top-0 z-30 h-0 pointer-events-none">
+          <div className="holiday-snow holiday-snow-page">
+            <div className="snow-crystals" />
+          </div>
+          <div className="christmas-lights" />
+        </div>
+      )}
       {prefs.layout === 'lumora' && <LumoraStartLayout {...sharedLayoutProps} />}
       {prefs.layout === 'zen' && <ZenStartLayout {...sharedLayoutProps} />}
       {prefs.layout === 'cutout' && <CutoutStartLayout {...sharedLayoutProps} />}

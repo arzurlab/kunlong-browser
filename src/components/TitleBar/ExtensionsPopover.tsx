@@ -190,7 +190,7 @@ export const ExtensionsPopover: React.FC = () => {
         align="end"
         sideOffset={6}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className="w-80 p-1.5 rounded-2xl bg-popover/95 dark:bg-[#121316]/95 backdrop-blur-2xl border border-border/80 shadow-2xl z-50 text-xs font-medium select-none"
+        className="w-80 p-1.5 rounded-2xl bg-popover/95 backdrop-blur-2xl border border-border/80 shadow-2xl z-50 text-xs font-medium select-none"
       >
         <div className="flex items-center justify-between pl-2.5 pr-1 pt-1 pb-1.5">
           <span className="text-sm font-semibold text-foreground">
@@ -256,7 +256,7 @@ export const ExtensionsPopover: React.FC = () => {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                       align="end"
-                      className="w-52 bg-popover/95 dark:bg-[#121316]/95 backdrop-blur-2xl border border-border/80 shadow-2xl rounded-xl p-1 z-[60] text-xs"
+                      className="w-52 bg-popover/95 backdrop-blur-2xl border border-border/80 shadow-2xl rounded-xl p-1 z-[60] text-xs"
                     >
                       <DropdownMenuItem onClick={() => togglePin(ext.id)} className="rounded-lg cursor-pointer gap-2">
                         {isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}

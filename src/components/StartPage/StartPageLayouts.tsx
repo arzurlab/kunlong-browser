@@ -268,7 +268,7 @@ const LibraryNavBar: React.FC<{ compact?: boolean; paneWidth?: number }> = ({ co
 
 const FloatingLibraryDock: React.FC = () => (
   <nav aria-label="Quick library dock" className="mt-auto pt-4 flex items-center justify-center">
-    <div className="inline-flex items-center flex-wrap justify-center gap-0.5 px-2 py-1.5 rounded-full bg-card/85 dark:bg-[#0e1017]/90 backdrop-blur-2xl border border-border/75 dark:border-white/[0.09] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.2)] dark:shadow-[0_18px_44px_-16px_rgba(0,0,0,0.85)] text-xs">
+    <div className="inline-flex items-center flex-wrap justify-center gap-0.5 px-2 py-1.5 rounded-full bg-card/85 dark:bg-card/90 backdrop-blur-2xl border border-border/75 dark:border-white/[0.09] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.2)] dark:shadow-[0_18px_44px_-16px_rgba(0,0,0,0.85)] text-xs">
       {LIBRARY_LINKS.map(({ label, icon: Icon, event }) => (
         <button
           key={label}
@@ -493,7 +493,7 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
       >
         <div
           className={`relative flex-1 flex flex-col rounded-[26px] border border-border/70 dark:border-white/[0.1] backdrop-blur-2xl shadow-[0_24px_80px_-24px_rgba(0,0,0,0.45)] overflow-hidden ${
-            customBgUrl ? 'bg-card/65 dark:bg-[#09090b]/68' : 'bg-card/95 dark:bg-[#09090b]/95'
+            customBgUrl ? 'bg-card/65 dark:bg-background/68' : 'bg-card/95 dark:bg-background/95'
           }`}
           style={{
             boxShadow: `0 0 0 1px ${accent}1c, 0 28px 80px -24px rgba(0,0,0,0.65)`
@@ -718,7 +718,7 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
               {/* Right Column: Clean Elevated Jump Back In Panel (no awkward black corner bite!) */}
               <div className={`${isPaneCompact ? '' : 'lg:col-span-6'} relative flex flex-col min-w-0`}>
-                <div className="relative flex-1 flex flex-col rounded-[24px] border border-border/70 dark:border-white/[0.09] bg-muted/35 dark:bg-[#11131b]/95 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                <div className="relative flex-1 flex flex-col rounded-[24px] border border-border/70 dark:border-white/[0.09] bg-muted/35 dark:bg-card/95 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                   {/* Subtle ambient bottom glow */}
                   <div
                     className="pointer-events-none absolute -bottom-20 left-1/2 -translate-x-1/2 w-[80%] h-[150px] rounded-full blur-[80px] opacity-[0.2] dark:opacity-[0.3]"
@@ -774,13 +774,13 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                   </div>
 
                   {/* Clean Bottom-Right Stats Notch with Privacy Shield Count */}
-                  <div className="absolute bottom-0 right-0 z-20 flex items-center gap-2.5 pl-3.5 pr-3.5 pt-2 pb-2 rounded-tl-[20px] bg-card/95 dark:bg-[#09090b] border-t border-l border-border/50 dark:border-white/[0.08]">
+                  <div className="absolute bottom-0 right-0 z-20 flex items-center gap-2.5 pl-3.5 pr-3.5 pt-2 pb-2 rounded-tl-[20px] bg-card/95 dark:bg-background border-t border-l border-border/50 dark:border-white/[0.08]">
                     {featuredShortcuts.length > 0 && (
                       <div className="flex items-center -space-x-2">
                         {featuredShortcuts.map((s) => (
                           <span
                             key={s.pinned ? s.id : s.origin}
-                            className="w-6 h-6 rounded-full bg-muted dark:bg-[#191b25] border-2 border-card dark:border-[#09090b] flex items-center justify-center overflow-hidden"
+                            className="w-6 h-6 rounded-full bg-muted border-2 border-card dark:border-background flex items-center justify-center overflow-hidden"
                             title={s.title}
                           >
                             {renderSiteIcon(s, 12)}
@@ -827,7 +827,7 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                   {splitsCount > 0 ? (
                     splitsCard
                   ) : (
-                    <section className="relative flex-1 rounded-[24px] border border-border/70 dark:border-white/[0.08] bg-card/90 dark:bg-[#0e0f14]/90 p-4 sm:p-[18px] shadow-[0_8px_28px_-14px_rgba(0,0,0,0.12)] dark:shadow-[0_14px_38px_-16px_rgba(0,0,0,0.75)] flex flex-col">
+                    <section className="relative flex-1 rounded-[24px] border border-border/70 dark:border-white/[0.08] bg-card/90 dark:bg-card/90 p-4 sm:p-[18px] shadow-[0_8px_28px_-14px_rgba(0,0,0,0.12)] dark:shadow-[0_14px_38px_-16px_rgba(0,0,0,0.75)] flex flex-col">
                       <header className="flex items-center justify-between gap-2 mb-3 shrink-0">
                         <h2 className="text-[11px] uppercase tracking-[0.09em] font-bold text-foreground/80 flex items-center gap-2">
                           <span
@@ -1005,7 +1005,7 @@ export const ZenStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
       <div className="relative w-full flex-1 flex flex-col p-3 sm:p-5 select-none">
         <div
           className={`relative flex-1 flex flex-col justify-between rounded-[28px] border border-border/75 dark:border-white/[0.12] backdrop-blur-2xl shadow-2xl overflow-hidden ${
-            customBgUrl ? 'bg-card/55 dark:bg-[#090a10]/60' : 'bg-card/75 dark:bg-[#090a10]/85'
+            customBgUrl ? 'bg-card/55 dark:bg-background/60' : 'bg-card/75 dark:bg-background/85'
           }`}
         >
           {/* Top Bar with Refined Frosted Top-Right Notch */}
@@ -1137,7 +1137,7 @@ export const ZenStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               </div>
             </div>
 
-            <div className="w-full lg:w-[440px] rounded-[22px] border border-border/75 dark:border-white/[0.1] bg-background/80 dark:bg-[#0e1017]/85 backdrop-blur-2xl p-4 shadow-xl">
+            <div className="w-full lg:w-[440px] rounded-[22px] border border-border/75 dark:border-white/[0.1] bg-background/80 dark:bg-card/85 backdrop-blur-2xl p-4 shadow-xl">
               <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                 {jumpBackInHeaderTabs || (
                   <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-foreground/85 flex items-center gap-1.5">
@@ -1290,7 +1290,7 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
           <div className={`${isPaneCompact ? '' : 'lg:col-span-5'} grid ${isPaneTiny ? 'grid-cols-1' : 'grid-cols-2'} gap-3.5`}>
             {/* Stat Card 1: Tabs & Shield */}
-            <div className="rounded-[24px] border border-border/75 dark:border-white/[0.1] bg-card/85 dark:bg-[#11131b]/90 p-4 flex flex-col justify-between shadow-lg">
+            <div className="rounded-[24px] border border-border/75 dark:border-white/[0.1] bg-card/85 dark:bg-card/90 p-4 flex flex-col justify-between shadow-lg">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
                   Workspace
@@ -1350,7 +1350,7 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
         {/* Panoramic Center Block */}
         <div
           className={`relative flex-1 rounded-[28px] border border-border/75 dark:border-white/[0.09] backdrop-blur-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-5 ${
-            customBgUrl ? 'bg-card/65 dark:bg-[#0e1017]/72' : 'bg-card/85 dark:bg-[#0e1017]/95'
+            customBgUrl ? 'bg-card/65 dark:bg-card/72' : 'bg-card/85 dark:bg-card/95'
           }`}
         >
           <div className="w-full max-w-[920px] mx-auto space-y-2.5">
@@ -1601,7 +1601,7 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
         {/* Clean Notched Hero Stage */}
         <section
           className={`relative z-20 rounded-[26px] border border-border/75 dark:border-white/[0.09] backdrop-blur-2xl shadow-[0_20px_56px_-24px_rgba(0,0,0,0.4)] ${
-            customBgUrl ? 'bg-card/65 dark:bg-[#0e1017]/68' : 'bg-card/90 dark:bg-[#0e1017]/95'
+            customBgUrl ? 'bg-card/65 dark:bg-card/68' : 'bg-card/90 dark:bg-card/95'
           } ${compactMode ? 'px-5 sm:px-8 pt-9 pb-4' : 'px-5 sm:px-8 pt-10 pb-5'}`}
         >
           {/* Clipped inner aurora + subtle grid */}
@@ -1721,7 +1721,7 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') onOpenUrl(s.url, e.ctrlKey || e.metaKey)
                   }}
-                  className={`group relative flex-1 min-w-[138px] h-14 px-3 rounded-2xl bg-card/85 dark:bg-[#10121a] border border-border/70 dark:border-white/[0.08] hover:border-border dark:hover:border-white/[0.18] flex items-center gap-2.5 shadow-2xs transition-all hover:-translate-y-0.5 ${
+                  className={`group relative flex-1 min-w-[138px] h-14 px-3 rounded-2xl bg-card/85 dark:bg-card border border-border/70 dark:border-white/[0.08] hover:border-border dark:hover:border-white/[0.18] flex items-center gap-2.5 shadow-2xs transition-all hover:-translate-y-0.5 ${
                     s.pinned && onReorderPinned ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                   }`}
                   title={`${s.title}\n${s.url}`}
@@ -1807,7 +1807,7 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
         {/* Balanced Bento Grid: Tabbed Activity (7 cols) + Notes/Tasks (5 cols) */}
         {showBento && (
           <div className={`grid gap-3.5 flex-1 items-stretch ${isPaneCompact ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-12'}`}>
-            <section className={`${isPaneCompact ? '' : 'lg:col-span-7'} rounded-[22px] border border-border/75 dark:border-white/[0.08] bg-card/90 dark:bg-[#0e0f14]/90 p-4 flex flex-col`}>
+            <section className={`${isPaneCompact ? '' : 'lg:col-span-7'} rounded-[22px] border border-border/75 dark:border-white/[0.08] bg-card/90 dark:bg-card/90 p-4 flex flex-col`}>
               <header className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
                   {jumpBackInHeaderTabs || (
@@ -1845,7 +1845,7 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
             {/* Compact bottom strip: Saved Splits (if any) + Meeting CTA */}
             {splitsCount > 0 && <div className="lg:col-span-7 flex flex-col">{splitsCard}</div>}
             <div className={splitsCount > 0 ? 'lg:col-span-5' : 'lg:col-span-12'}>
-              <div className="rounded-[20px] border border-border/70 dark:border-white/[0.08] bg-card/85 dark:bg-[#0e0f14]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-[20px] border border-border/70 dark:border-white/[0.08] bg-card/85 dark:bg-card/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"

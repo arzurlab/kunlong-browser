@@ -208,6 +208,7 @@ export const Schemas = {
     accentPreset: z.string().optional(),
     webColorScheme: z.enum(['match-browser', 'light', 'dark', 'system']).optional(),
     smoothScrolling: z.boolean().optional(),
+    themeAnimations: z.boolean().optional(),
     startupBehavior: z.enum(['new-tab', 'previous-session', 'custom-urls']).optional(),
     startupCustomUrls: z.array(z.string()).optional(),
     downloadPath: z.string().optional(),

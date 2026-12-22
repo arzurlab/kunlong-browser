@@ -1,0 +1,401 @@
+.theme-scene {
+  /* Match the SVG viewBox so the fade always meets the artwork, even on wide screens. */
+  width: 100%;
+  max-width: calc(5rem * 560 / 88);
+  aspect-ratio: 560 / 88;
+  margin-inline: auto;
+  overflow: hidden;
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      #0003 4%,
+      #000c 11%,
+      black 17% 83%,
+      #000c 89%,
+      #0003 96%,
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      #0004 5%,
+      #000e 13%,
+      black 20% 78%,
+      #000e 85%,
+      #0004 95%,
+      transparent
+    );
+  mask-composite: intersect;
+}
+
+:root:not(.dark) .theme-scene {
+  background: radial-gradient(ellipse at center, hsl(var(--chrome-bg) / 0.55), transparent 74%);
+  --glint-min: 0.48;
+}
+
+.scene-motion-only {
+  display: none;
+}
+
+.scene-stem {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.scene-blink,
+.scene-heart,
+.scene-petal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-scene[data-motion='on'] {
+    .scene-stem {
+      animation: theme-breeze 3.6s ease-in-out infinite alternate;
+    }
+    .scene-clouds {
+      animation: theme-clouds 22s ease-in-out infinite alternate;
+    }
+    .scene-tide {
+      animation: theme-tide 5s ease-in-out infinite alternate;
+    }
+    .scene-foam {
+      animation: theme-foam 4s ease-in-out infinite alternate;
+    }
+    .scene-fronds {
+      animation: theme-fronds 3s ease-in-out infinite alternate;
+    }
+    .scene-smoke {
+      stroke-dasharray: 6 9;
+      animation: theme-smoke 3s linear infinite;
+    }
+    .scene-motion-only {
+      display: inline;
+    }
+    .scene-rain {
+      animation: theme-rain linear infinite;
+    }
+    .scene-flurry {
+      animation: theme-flurry linear infinite;
+    }
+    .scene-flight {
+      animation: theme-flight 13s ease-in-out infinite alternate;
+    }
+    .scene-fireflies {
+      animation: theme-flight 9s ease-in-out infinite alternate;
+    }
+    .scene-sail {
+      animation: theme-sail 17s ease-in-out infinite alternate;
+    }
+    .scene-butterfly {
+      animation: theme-butterfly 13s ease-in-out infinite alternate;
+    }
+    .scene-wings {
+      animation: theme-wings 0.34s ease-in-out infinite alternate;
+    }
+    .scene-rocket {
+      animation: theme-rocket 4.2s linear infinite;
+    }
+    .scene-blink {
+      animation: theme-blink 5s ease-in-out infinite;
+    }
+    .scene-heart {
+      animation: theme-heart 5s ease-out infinite;
+    }
+    .scene-glint {
+      animation: theme-glint 3.8s ease-in-out infinite alternate;
+    }
+    .scene-drift {
+      animation: theme-drift 6s ease-in-out infinite alternate;
+    }
+    .scene-float {
+      animation: theme-float 4s ease-in-out infinite alternate;
+    }
+    .scene-petal {
+      animation: theme-petal 7s linear infinite;
+    }
+    .scene-meteor {
+      animation: theme-meteor 7s ease-in infinite;
+    }
+    .scene-burst {
+      animation: theme-burst 4.2s ease-out infinite;
+    }
+    &[data-paused] * {
+      animation-play-state: paused;
+    }
+  }
+
+  /* Keep the toolbar highlight within the border, away from webpage content. */
+  [data-theme-motion='on'] .app-drag.bg-chrome::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    bottom: -1px;
+    left: 0;
+    width: 25%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.75), transparent);
+    animation: theme-sheen 12s ease-in-out infinite alternate;
+  }
+
+  [data-theme-motion='on'] .christmas-lights {
+    animation: theme-lights 2.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes theme-breeze {
+  from {
+    transform: skewX(-6deg);
+  }
+  to {
+    transform: skewX(9deg);
+  }
+}
+
+@keyframes theme-clouds {
+  from {
+    transform: translateX(-35px);
+  }
+  to {
+    transform: translateX(48px);
+  }
+}
+
+@keyframes theme-tide {
+  from {
+    transform: translate(-10px, 0);
+    opacity: 0.25;
+  }
+  to {
+    transform: translate(10px, 2px);
+    opacity: 0.6;
+  }
+}
+
+@keyframes theme-foam {
+  from {
+    transform: translateY(-2px);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(3px);
+    opacity: 0.25;
+  }
+}
+
+@keyframes theme-fronds {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes theme-smoke {
+  to {
+    stroke-dashoffset: -30;
+  }
+}
+
+@keyframes theme-rain {
+  to {
+    transform: translate(-24px, 88px);
+  }
+}
+
+@keyframes theme-flurry {
+  25% {
+    transform: translate(-6px, 22px);
+  }
+  75% {
+    transform: translate(6px, 66px);
+  }
+  100% {
+    transform: translate(0, 88px);
+  }
+}
+
+@keyframes theme-flight {
+  0% {
+    transform: translate(-74px, 3px);
+  }
+  32% {
+    transform: translate(-28px, -7px);
+  }
+  70% {
+    transform: translate(42px, 9px);
+  }
+  100% {
+    transform: translate(81px, -4px);
+  }
+}
+
+@keyframes theme-sail {
+  from {
+    transform: translateX(-88px);
+  }
+  to {
+    transform: translateX(88px);
+  }
+}
+
+@keyframes theme-butterfly {
+  0%,
+  8% {
+    transform: translate(131px, 31px) rotate(-12deg);
+  }
+  29% {
+    transform: translate(223px, 58px) rotate(16deg);
+  }
+  59% {
+    transform: translate(312px, 18px) rotate(-20deg);
+  }
+  80% {
+    transform: translate(372px, 49px) rotate(16deg);
+  }
+  95%,
+  100% {
+    transform: translate(418px, 35px);
+  }
+}
+
+@keyframes theme-wings {
+  to {
+    transform: scaleX(0.32);
+  }
+}
+
+@keyframes theme-rocket {
+  0%,
+  86% {
+    opacity: 0;
+    transform: translateY(47px);
+  }
+  88% {
+    opacity: 1;
+    transform: translateY(38px);
+  }
+  100% {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+}
+
+@keyframes theme-blink {
+  0%,
+  65%,
+  71%,
+  100% {
+    transform: scaleY(1);
+  }
+  68% {
+    transform: scaleY(0.18);
+  }
+}
+
+@keyframes theme-heart {
+  0%,
+  66% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.4);
+  }
+  76% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-17px) scale(0.75);
+  }
+}
+
+@keyframes theme-glint {
+  from {
+    opacity: var(--glint-min, 0.26);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes theme-sheen {
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes theme-lights {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes theme-drift {
+  from {
+    transform: translate(-28px, -3px);
+  }
+  to {
+    transform: translate(28px, 5px);
+  }
+}
+
+@keyframes theme-float {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes theme-petal {
+  0% {
+    transform: translate(0, -8px) rotate(0);
+  }
+  45% {
+    transform: translate(-30px, 41px) rotate(135deg);
+  }
+  100% {
+    transform: translate(8px, 100px) rotate(320deg);
+  }
+}
+
+@keyframes theme-meteor {
+  0%,
+  69% {
+    opacity: 0;
+    transform: translate(70px, -30px);
+  }
+  78% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translate(-140px, 75px);
+  }
+}
+
+@keyframes theme-burst {
+  0%,
+  75%,
+  100% {
+    opacity: 0;
+  }
+  0% {
+    transform: scale(0.1);
+  }
+  10% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    transform: scale(1.15);
+  }
+}

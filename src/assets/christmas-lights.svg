@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="29" viewBox="0 0 240 29">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#ffdf90" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#ffc255" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bulb">
+      <circle cy="5" r="10" fill="url(#halo)"/>
+      <path d="M0 0V3" stroke="#425a49" stroke-width="3"/>
+      <ellipse cy="5.5" rx="2.6" ry="3.6" fill="currentColor"/>
+      <ellipse cx="-.6" cy="5" rx=".9" ry="1.6" fill="#fff9da"/>
+    </g>
+  </defs>
+  <path d="M0 -1Q120 26 240 -1" stroke="#376455" stroke-width="1.4" fill="none"/>
+  <use href="#bulb" transform="translate(15 2) rotate(12)" color="#ff6870"/>
+  <use href="#bulb" transform="translate(45 7) rotate(-8)" color="#ffdb70"/>
+  <use href="#bulb" transform="translate(75 11)" color="#65e4b2"/>
+  <use href="#bulb" transform="translate(105 12) rotate(8)" color="#ffdb70"/>
+  <use href="#bulb" transform="translate(135 12) rotate(-9)" color="#ff6870"/>
+  <use href="#bulb" transform="translate(165 11)" color="#ffdb70"/>
+  <use href="#bulb" transform="translate(195 7) rotate(10)" color="#65e4b2"/>
+  <use href="#bulb" transform="translate(225 2) rotate(-12)" color="#ffdb70"/>
+</svg>

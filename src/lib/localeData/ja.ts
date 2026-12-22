@@ -240,6 +240,8 @@ export const JA: Record<string, string> = {
   'Edit Space': 'スペースを編集',
   'Delete Space': 'スペースを削除',
   'Space Name': 'スペース名',
+  'Original': 'オリジナル',
+  'Theme animations': 'テーマのアニメーション',
   'Theme Color': 'テーマカラー',
   Icon: 'アイコン',
   Done: '完了',
