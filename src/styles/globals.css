@@ -384,6 +384,8 @@ span[data-accent="ide-gemini"] > .bg-chrome {
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--browser-font, system-ui, sans-serif);
+    font-weight: 400;
     font-size: 0.90625rem;
     font-feature-settings: "rlig" 1, "calt" 1;
     user-select: none;

@@ -489,7 +489,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
             className="w-1.5 h-1.5 rounded-full shrink-0"
             style={{ backgroundColor: spaceColor }}
           />
-          <span className="text-xs font-medium text-foreground truncate">{spaceName}</span>
+          <span className="text-xs font-normal text-foreground truncate">{spaceName}</span>
         </div>
 
         <NewYearCountdown compact />

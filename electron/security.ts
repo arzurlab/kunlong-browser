@@ -1,3 +1,4 @@
+import { BROWSER_FONTS } from '../shared/browserFonts'
 import { sitePermissions, toPromptable } from './permissions/sitePermissions'
 import { PRIVATE_PARTITION } from './privacy/types'
 import { SHARED_TAB_PARTITION, getPersistentTabSessions } from './sessions'
@@ -209,6 +210,7 @@ export const Schemas = {
     webColorScheme: z.enum(['match-browser', 'light', 'dark', 'system']).optional(),
     smoothScrolling: z.boolean().optional(),
     themeAnimations: z.boolean().optional(),
+    browserFont: z.enum(BROWSER_FONTS).optional(),
     startupBehavior: z.enum(['new-tab', 'previous-session', 'custom-urls']).optional(),
     startupCustomUrls: z.array(z.string()).optional(),
     downloadPath: z.string().optional(),

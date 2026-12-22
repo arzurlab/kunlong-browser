@@ -208,6 +208,7 @@ export class BackupService {
           webColorScheme: s.webColorScheme,
           smoothScrolling: s.smoothScrolling,
           themeAnimations: s.themeAnimations,
+          browserFont: s.browserFont,
           startupBehavior: s.startupBehavior,
           startupCustomUrls: s.startupCustomUrls || [],
           askWhereToSave: s.askWhereToSave,

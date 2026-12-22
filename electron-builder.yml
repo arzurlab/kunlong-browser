@@ -17,6 +17,9 @@ files:
   - "!**/tsconfig*.json"
 
 extraResources:
+  - from: node_modules/@fontsource-variable
+    to: font-licenses
+    filter: ["*/LICENSE"]
   # The GPL must come with every copy of the program
   - from: LICENSE
     to: LICENSE.txt

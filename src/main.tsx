@@ -1,8 +1,18 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import { browserFonts, resolveBrowserFont } from '@shared/browserFonts'
+import { useBrowserStore } from './store/useBrowserStore'
 import { SettingsStandaloneApp } from './components/SettingsModal/SettingsStandaloneApp'
 import { isSettingsWindow } from './lib/settingsWindow'
+import '@fontsource-variable/dm-sans/index.css'
+import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/jetbrains-mono/index.css'
+import '@fontsource-variable/lora/index.css'
+import '@fontsource-variable/noto-sans-khmer/index.css'
+import '@fontsource-variable/nunito/index.css'
+import '@fontsource-variable/roboto/index.css'
+import '@fontsource-variable/source-serif-4/index.css'
 import './styles/globals.css'
 
 /**
@@ -39,12 +49,21 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, {
   }
 }
 
+function BrowserTypography() {
+  const font = useBrowserStore((state) => resolveBrowserFont(state.settings?.browserFont))
+  React.useLayoutEffect(() => {
+    document.documentElement.style.setProperty('--browser-font', browserFonts[font].family)
+  }, [font])
+  return null
+}
+
 const rootElement = document.getElementById('root')
 
 if (rootElement) {
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <RootErrorBoundary>
+        <BrowserTypography />
         {isSettingsWindow ? <SettingsStandaloneApp /> : <App />}
       </RootErrorBoundary>
     </React.StrictMode>

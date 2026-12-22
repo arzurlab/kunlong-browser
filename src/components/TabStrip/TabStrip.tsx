@@ -428,8 +428,8 @@ const HorizonTab: React.FC<HorizonTabProps> = React.memo(
                     ) : (
                       <>
                         <span
-                          className={`flex-1 min-w-0 truncate text-[12px] leading-none tracking-tight ${
-                            active ? 'font-semibold text-foreground' : isSleeping ? 'italic font-normal' : 'font-medium'
+                          className={`flex-1 min-w-0 truncate text-[12px] leading-none tracking-tight font-normal ${
+                            active ? 'text-foreground' : isSleeping ? 'italic' : ''
                           }`}
                         >
                           {displayTitle || 'New Tab'}
@@ -751,7 +751,7 @@ export const TabStrip: React.FC = () => {
                   title="Switch space"
                 >
                   <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: accent }} />
-                  <span className="text-[11.5px] font-semibold truncate max-w-[120px]">{activeSpace?.name || 'Space'}</span>
+                  <span className="text-[11.5px] font-normal truncate max-w-[120px]">{activeSpace?.name || 'Space'}</span>
                   {activeSpace?.isolated && <UserRound className="w-3 h-3 text-primary shrink-0" />}
                   <ChevronDown className="w-3 h-3 shrink-0 text-muted-foreground" />
                 </button>

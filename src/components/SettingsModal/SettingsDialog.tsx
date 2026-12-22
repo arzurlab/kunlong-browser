@@ -17,6 +17,7 @@ import { useSpaces } from '@/hooks/useSpaces'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
 import { ACCENT_PRESETS } from '@/lib/theme'
+import { BrowserFontPicker } from './BrowserFontPicker'
 import { ThemePicker } from './ThemePicker'
 import { ThemeScene } from '@/components/ThemeScene'
 import type { ThemeMode, AccentPreset, WebColorScheme, StartupBehavior, AutoArchiveDuration } from '@/types/api'
@@ -364,7 +365,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
     await setThemeModeStore('dark')
     await setTheme('dark')
     await setAccentPreset('kunlong-blue')
-    await updateSettings({ themeAnimations: true })
+    await updateSettings({ themeAnimations: true, browserFont: 'system' })
     await setWebColorSchemeStore('match-browser')
     await persistWebColorScheme('match-browser')
     setDefaultSearchEngine('duckduckgo')
@@ -748,6 +749,12 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     />
                   </label>
                 </div>
+
+                <BrowserFontPicker
+                  value={settings?.browserFont}
+                  disabled={!settings}
+                  onChange={(browserFont) => void updateSettings({ browserFont })}
+                />
 
                 {/* Website Original Color Scheme */}
                 <div>

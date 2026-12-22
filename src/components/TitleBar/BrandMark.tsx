@@ -27,7 +27,7 @@ export const BrandMark: React.FC<{ className?: string; nameClassName?: string }>
       className={`app-no-drag flex items-center gap-1.5 px-1.5 py-1 rounded-lg font-semibold text-foreground shrink-0 hover:bg-muted/80 active:scale-95 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${className}`}
     >
       <img src={browserLogo} alt="Kunlong" className="w-4 h-4 object-contain" draggable={false} />
-      <span className={`tracking-wide text-[13px] font-semibold ${nameClassName}`}>Kunlong</span>
+      <span className={`tracking-wide text-[13px] font-normal ${nameClassName}`}>Kunlong</span>
       {channel && channel !== 'stable' && (
         <span
           className={`h-3.5 px-1.5 rounded-full text-[8px] font-semibold uppercase tracking-wider inline-flex items-center justify-center leading-none shrink-0 ${

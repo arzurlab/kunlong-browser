@@ -18,7 +18,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        sans: ["system-ui", "sans-serif"],
       },
       fontSize: {
         '2xs': ['0.6875rem', { lineHeight: '0.9rem' }],

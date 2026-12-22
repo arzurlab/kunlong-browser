@@ -243,7 +243,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
       onClick={onSelect}
       onMouseDown={handleMouseDown}
       onAuxClick={handleAuxClick}
-      className={`group relative flex items-center gap-2 pl-3.5 pr-2 py-1.5 h-9 rounded-xl text-xs font-medium cursor-pointer transition-colors duration-150 select-none w-full max-w-full min-w-0 ${
+      className={`group relative flex items-center gap-2 pl-3.5 pr-2 py-1.5 h-9 rounded-xl text-xs font-normal cursor-pointer transition-colors duration-150 select-none w-full max-w-full min-w-0 ${
         isActive
           ? 'bg-tab-active text-foreground shadow-sm'
           : 'text-muted-foreground hover:bg-tab-hover hover:text-foreground border border-transparent'
@@ -288,7 +288,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
       </div>
 
       {/* Tab Title */}
-      <span className={`flex-1 min-w-0 truncate tracking-tight text-[13.5px] font-medium leading-none ${
+      <span className={`flex-1 min-w-0 truncate tracking-tight text-[13.5px] leading-none ${
         tab.isSleeping && !isActive ? 'opacity-60 italic' : ''
       }`}>
         {displayTitle || 'New Tab'}
