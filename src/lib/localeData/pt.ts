@@ -15,6 +15,7 @@ export const PT: Record<string, string> = {
   'Task manager': 'Gestor de tarefas',
   'Zen Mode': 'Modo zen',
   'Zen mode': 'Modo zen',
+  'Blur links': 'Desfocar links',
   'Space Notes': 'Notas do espaço',
   'Space notes': 'Notas do espaço',
   'Watch this page for changes': 'Monitorar alterações nesta página',

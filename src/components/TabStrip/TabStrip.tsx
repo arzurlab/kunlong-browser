@@ -317,6 +317,7 @@ const HorizonTab: React.FC<HorizonTabProps> = React.memo(
     t
   }) => {
     const thumbnail = useThumbnailStore((s) => s.thumbs[tab.id]?.dataUrl)
+    const blurLinks = useBrowserStore((s) => !!s.settings?.blurLinks)
     const unread = getUnreadCount(tab.title)
     const displayTitle = unread ? stripUnreadPrefix(tab.title) : tab.title
     const isSleeping = !!tab.isSleeping && !active
@@ -428,9 +429,9 @@ const HorizonTab: React.FC<HorizonTabProps> = React.memo(
                     ) : (
                       <>
                         <span
-                          className={`flex-1 min-w-0 truncate text-[12px] leading-none tracking-tight font-normal ${
+                          className={`flex-1 min-w-0 truncate text-[12px] leading-none tracking-tight font-normal transition-[filter] duration-150 ${
                             active ? 'text-foreground' : isSleeping ? 'italic' : ''
-                          }`}
+                          } ${blurLinks ? 'blur-[4px] group-hover:blur-none' : ''}`}
                         >
                           {displayTitle || 'New Tab'}
                         </span>

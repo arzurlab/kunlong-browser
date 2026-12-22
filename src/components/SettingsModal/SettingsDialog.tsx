@@ -1819,6 +1819,22 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       onCheckedChange={() => togglePrivacyPref('clearCacheOnExit')}
                     />
                   </div>
+
+                  {/* 11. Blur Links & Routes (Shoulder-Surfing Protection) */}
+                  <div className="flex items-center justify-between">
+                    <div className="pr-2">
+                      <p className="text-xs font-semibold text-foreground">
+                        Blur Links &amp; Routes (Shoulder-Surfing Protection)
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Blurs URLs, routes, and tab titles when idle. Hover to reveal them, and they blur again when you move away
+                      </p>
+                    </div>
+                    <Switch
+                      checked={!!settings?.blurLinks}
+                      onCheckedChange={(checked) => void updateSettings({ blurLinks: checked })}
+                    />
+                  </div>
                 </div>
 
                 {/* Advanced anonymity: proxy/Tor, cookie banners, pings, referrer, locale, presets */}

@@ -15,6 +15,7 @@ export const ID: Record<string, string> = {
   'Task manager': 'Pengelola tugas',
   'Zen Mode': 'Mode Zen',
   'Zen mode': 'Mode zen',
+  'Blur links': 'Buramkan tautan',
   'Space Notes': 'Catatan Ruang',
   'Space notes': 'Catatan ruang',
   'Watch this page for changes': 'Pantau perubahan halaman ini',

@@ -96,7 +96,7 @@ export const App: React.FC = () => {
     if (tabCount > 0) privateHadTabs.current = true
     else if (privateHadTabs.current) void api.window.close()
   }, [tabCount, activeSpaceId, tabsLoading])
-  const { settings, setSidebarCollapsed } = useSettings()
+  const { settings, setSidebarCollapsed, setBlurLinks } = useSettings()
   const setCommandBarOpen = useBrowserStore((s) => s.setCommandBarOpen)
   const setDevToolsOpen = useBrowserStore((s) => s.setDevToolsOpen)
   const devtoolsOpen = useBrowserStore((s) => s.devtoolsOpen)
@@ -441,6 +441,13 @@ export const App: React.FC = () => {
           }
           break
         }
+        case 'toggle-blur-links': {
+          const cur = settingsRef.current
+          const next = !cur?.blurLinks
+          void setBlurLinks(next)
+          toast(next ? 'Blur links enabled' : 'Blur links disabled', { id: 'blur-links-toggle', duration: 1600 })
+          break
+        }
         case 'open-settings':
           window.dispatchEvent(new CustomEvent('open-settings'))
           break
@@ -538,8 +545,14 @@ export const App: React.FC = () => {
           break
       }
     },
-    [removeTab, setActiveTab, reopenLastClosedTab, setCommandBarOpen, setSidebarCollapsed, setDevToolsOpen]
+    [removeTab, setActiveTab, reopenLastClosedTab, setCommandBarOpen, setSidebarCollapsed, setBlurLinks, setDevToolsOpen]
   )
+
+  useEffect(() => {
+    const onToggleBlur = () => executeShortcutAction('toggle-blur-links')
+    window.addEventListener('tct:toggle-blur-links', onToggleBlur)
+    return () => window.removeEventListener('tct:toggle-blur-links', onToggleBlur)
+  }, [executeShortcutAction])
 
   // Menus (View, Help ...) run the same actions as keyboard shortcuts
   useEffect(() => {

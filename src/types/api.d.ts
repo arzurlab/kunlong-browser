@@ -207,6 +207,8 @@ export interface Settings {
   sidebarCollapsed: boolean;
   /** Custom expanded sidebar width in px (null/undefined = auto-fit to screen/window) */
   sidebarWidth?: number | null;
+  /** Blur URLs, routes, and links when idle; hover to reveal */
+  blurLinks?: boolean;
   accentColor?: string;
   accentPreset?: AccentPreset;
   webColorScheme?: WebColorScheme;
@@ -305,6 +307,7 @@ export interface UpdateSettingsData {
   theme?: string;
   sidebarCollapsed?: boolean;
   sidebarWidth?: number | null;
+  blurLinks?: boolean;
   accentColor?: string;
   accentPreset?: AccentPreset;
   webColorScheme?: WebColorScheme;

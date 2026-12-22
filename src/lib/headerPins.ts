@@ -20,7 +20,8 @@ import {
   Bot,
   Languages,
   Camera,
-  Highlighter
+  Highlighter,
+  EyeOff
 } from 'lucide-react'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { usePomodoroStore } from '@/store/usePomodoroStore'
@@ -73,7 +74,8 @@ export const HEADER_FEATURES = {
   translate: { label: 'Translate page', icon: Languages, run: () => emit('tct:translate-page') },
   capture: { label: 'Web capture', icon: Camera, iconCls: 'text-amber-500', run: () => emit('tct:web-capture') },
   highlights: { label: 'Highlights', icon: Highlighter, iconCls: 'text-yellow-500', run: () => emit('tct:open-highlights') },
-  privacy: { label: 'Privacy Report', icon: ShieldCheck, iconCls: 'text-emerald-500', run: () => emit('tct:open-privacy-report') }
+  privacy: { label: 'Privacy Report', icon: ShieldCheck, iconCls: 'text-emerald-500', run: () => emit('tct:open-privacy-report') },
+  'blur-links': { label: 'Blur links', icon: EyeOff, run: () => emit('tct:toggle-blur-links') }
 } satisfies Record<string, HeaderFeature>
 
 export type HeaderFeatureId = keyof typeof HEADER_FEATURES

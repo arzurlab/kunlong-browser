@@ -15,6 +15,7 @@ export const RU: Record<string, string> = {
   'Task manager': 'Диспетчер задач',
   'Zen Mode': 'Дзен-режим',
   'Zen mode': 'Дзен-режим',
+  'Blur links': 'Размыть ссылки',
   'Space Notes': 'Заметки пространства',
   'Space notes': 'Заметки пространства',
   'Watch this page for changes': 'Следить за изменениями страницы',

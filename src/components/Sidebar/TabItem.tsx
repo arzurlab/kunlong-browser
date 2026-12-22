@@ -63,6 +63,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
   const isolated = useBrowserStore((s) => !!s.spaces.find((sp) => sp.id === tab.spaceId)?.isolated)
   const movable = canMoveToNewWindow(tab, isolated)
   const loading = useBrowserStore((s) => !!s.loadingTabs[tab.id])
+  const blurLinks = useBrowserStore((s) => !!s.settings?.blurLinks)
   const thumbnail = useThumbnailStore((s) => s.thumbs[tab.id]?.dataUrl)
   // Reading progress of the page (thin bar under the title); only while partly read
   const progress = useSmartStore((s) => s.progress[tab.id])
@@ -288,9 +289,9 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
       </div>
 
       {/* Tab Title */}
-      <span className={`flex-1 min-w-0 truncate tracking-tight text-[13.5px] leading-none ${
+      <span className={`flex-1 min-w-0 truncate tracking-tight text-[13.5px] leading-none transition-[filter] duration-150 ${
         tab.isSleeping && !isActive ? 'opacity-60 italic' : ''
-      }`}>
+      } ${blurLinks ? 'blur-[4px] group-hover:blur-none' : ''}`}>
         {displayTitle || 'New Tab'}
       </span>
 

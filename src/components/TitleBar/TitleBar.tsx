@@ -65,8 +65,9 @@ interface TitleBarProps {
 
 export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spaceColor = '#6366f1' }) => {
   const [isMaximized, setIsMaximized] = useState(false)
-  const { settings, setSidebarCollapsed } = useSettings()
+  const { settings, setSidebarCollapsed, setBlurLinks } = useSettings()
   const sidebarCollapsed = settings?.sidebarCollapsed ?? false
+  const blurLinks = !!settings?.blurLinks
 
   const canGoBack = useBrowserStore((s) => s.canGoBack)
   const canGoForward = useBrowserStore((s) => s.canGoForward)
@@ -602,7 +603,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
             }
             spellCheck={false}
             autoComplete="off"
-            className="w-full h-full bg-transparent border-none outline-none text-foreground text-[13.5px] font-normal placeholder:text-muted-foreground select-text truncate"
+            className={`w-full h-full bg-transparent border-none outline-none text-foreground text-[13.5px] font-normal placeholder:text-muted-foreground select-text truncate transition-[filter] duration-150 ${
+              blurLinks && !isFocused && (urlInfo.displayText || inputValue)
+                ? 'blur-[5px] hover:blur-none focus:blur-none'
+                : ''
+            }`}
           />
 
           {/* Clear button when editing */}
@@ -656,6 +661,20 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
             >
               <PuzzleIcon className="w-3 h-3" />
               Add to Kunlong
+            </button>
+          )}
+          {!isFocused && blurLinks && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                void setBlurLinks(false)
+              }}
+              title={`Blur links is active — click to turn off (${shortcutLabel('toggle-blur-links')})`}
+              aria-label="Turn off blur links"
+              className="p-1 mr-1 rounded-md text-primary bg-primary/10 hover:bg-primary/20 transition-colors shrink-0 cursor-pointer"
+            >
+              <EyeOff className="w-3.5 h-3.5" />
             </button>
           )}
           {!isFocused && <SiteShieldPopover url={activeTab?.url} />}

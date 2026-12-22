@@ -155,6 +155,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
   const failedUrlRef = useRef<string | null>(null)
   // Address of the link under the pointer
   const [hoverUrl, setHoverUrl] = useState('')
+  const blurLinks = useBrowserStore((s) => !!s.settings?.blurLinks)
   const isFullscreen = useBrowserStore((s) => s.htmlFullscreenTabId === tab.id)
   const isMiniPlayer = useMiniPlayerStore((s) => s.tabId === tab.id) && !isActive && !tab.isSleeping
   const miniPlayerRect = useMiniPlayerStore((s) => (s.tabId === tab.id ? s.rect : null))
@@ -1191,7 +1192,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
       {/* Address of the link under the pointer */}
       {hoverUrl && isActive && (
         <div className="pointer-events-none absolute bottom-0 left-0 z-20 max-w-[60%] truncate rounded-tr-lg border-t border-r border-border bg-popover px-2.5 py-1 text-[11.5px] text-popover-foreground shadow-md">
-          {hoverUrl}
+          <span className={blurLinks ? 'inline-block blur-[4px] transition-[filter] duration-150' : ''}>{hoverUrl}</span>
         </div>
       )}
 

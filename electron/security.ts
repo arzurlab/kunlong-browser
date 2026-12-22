@@ -207,6 +207,7 @@ export const Schemas = {
     theme: z.enum(['light', 'dark', 'system']).optional(),
     sidebarCollapsed: z.boolean().optional(),
     sidebarWidth: z.number().int().min(SIDEBAR_MIN_WIDTH).max(SIDEBAR_MAX_WIDTH).nullable().optional(),
+    blurLinks: z.boolean().optional(),
     accentColor: z.string().optional(),
     accentPreset: z.string().optional(),
     webColorScheme: z.enum(['match-browser', 'light', 'dark', 'system']).optional(),

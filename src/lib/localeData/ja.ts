@@ -15,6 +15,7 @@ export const JA: Record<string, string> = {
   'Task manager': 'タスクマネージャー',
   'Zen Mode': '禅モード',
   'Zen mode': '禅モード',
+  'Blur links': 'リンクをぼかす',
   'Space Notes': 'スペースメモ',
   'Space notes': 'スペースメモ',
   'Watch this page for changes': 'このページの変更を監視',

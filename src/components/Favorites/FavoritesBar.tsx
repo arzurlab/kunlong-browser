@@ -133,6 +133,7 @@ export const FavoritesBar: React.FC = () => {
   const items = useFavorites((s) => s.items)
   const folders = useFavorites((s) => s.folders)
   const { settings, updateSettings } = useSettings()
+  const blurLinks = !!settings?.blurLinks
   const mode: FavoritesBarMode = settings?.favoritesBar ?? 'always'
   const [editing, setEditing] = useState<EditTarget | null>(null)
 
@@ -376,7 +377,7 @@ export const FavoritesBar: React.FC = () => {
       const b = n.item
       const button = (
         <button
-          className={`relative ${itemCls}`}
+          className={`relative group ${itemCls}`}
           title={`${b.title}\n${b.url}`}
           onClick={(e) => void openFavorite(b.url, b.title, e.ctrlKey || e.metaKey ? 'new' : e.shiftKey ? 'private' : 'current')}
           onAuxClick={(e) => {
@@ -389,7 +390,11 @@ export const FavoritesBar: React.FC = () => {
         >
           {indicator}
           <FavIcon item={b} />
-          {b.title && <span className="truncate">{b.title}</span>}
+          {b.title && (
+            <span className={`truncate transition-[filter] duration-150 ${blurLinks && !measuring ? 'blur-[4px] group-hover:blur-none' : ''}`}>
+              {b.title}
+            </span>
+          )}
         </button>
       )
       if (measuring) return <React.Fragment key={b.id}>{button}</React.Fragment>

@@ -204,6 +204,7 @@ export class BackupService {
           theme: s.theme,
           sidebarCollapsed: s.sidebarCollapsed,
           sidebarWidth: s.sidebarWidth,
+          blurLinks: s.blurLinks,
           accentColor: s.accentColor,
           accentPreset: s.accentPreset,
           webColorScheme: s.webColorScheme,

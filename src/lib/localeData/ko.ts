@@ -15,6 +15,7 @@ export const KO: Record<string, string> = {
   'Task manager': '작업 관리자',
   'Zen Mode': '젠 모드',
   'Zen mode': '젠 모드',
+  'Blur links': '링크 흐리게',
   'Space Notes': '스페이스 메모',
   'Space notes': '스페이스 메모',
   'Watch this page for changes': '이 페이지의 변경 사항 감시',

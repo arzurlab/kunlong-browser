@@ -15,6 +15,7 @@ export const KM: Record<string, string> = {
   'Task manager': 'កម្មវិធីគ្រប់គ្រងភារកិច្ច',
   'Zen Mode': 'របៀបស្ងប់ស្ងាត់',
   'Zen mode': 'របៀបស្ងប់ស្ងាត់',
+  'Blur links': 'ព្រិលតំណភ្ជាប់',
   'Space Notes': 'កំណត់ចំណាំលំហ',
   'Space notes': 'កំណត់ចំណាំលំហ',
   'Watch this page for changes': 'តាមដានការផ្លាស់ប្តូរទំព័រនេះ',
