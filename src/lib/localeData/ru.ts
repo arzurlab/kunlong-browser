@@ -243,6 +243,7 @@ export const RU: Record<string, string> = {
   'Delete Space': 'Удалить пространство',
   'Space Name': 'Название пространства',
   'Original': 'Исходная',
+  'Start page scene animations': 'Анимация пейзажа на стартовой странице',
   'Theme animations': 'Анимации темы',
   'Theme Color': 'Цвет темы',
   Icon: 'Значок',

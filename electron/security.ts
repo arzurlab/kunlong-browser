@@ -213,6 +213,7 @@ export const Schemas = {
     webColorScheme: z.enum(['match-browser', 'light', 'dark', 'system']).optional(),
     smoothScrolling: z.boolean().optional(),
     themeAnimations: z.boolean().optional(),
+    startPageSceneAnimations: z.boolean().optional(),
     browserFont: z.enum(BROWSER_FONTS).optional(),
     startupBehavior: z.enum(['new-tab', 'previous-session', 'custom-urls']).optional(),
     startupCustomUrls: z.array(z.string()).optional(),

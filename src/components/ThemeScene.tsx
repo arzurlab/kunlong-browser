@@ -259,7 +259,7 @@ function Artwork({ theme }: { theme: string }) {
 export const ThemeScene = memo(function ThemeScene() {
   const theme = useThemeStore((state) => state.accent.replace(/^ide-/, ''))
   const animate = useBrowserStore(
-    (state) => !!state.settings && state.settings.themeAnimations !== false
+    (state) => !!state.settings && state.settings.startPageSceneAnimations !== false
   )
   const seasonal = ['spring', 'summer', 'autumn', 'winter'].includes(theme)
   const scene = useRef<SVGSVGElement>(null)

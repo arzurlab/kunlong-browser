@@ -386,7 +386,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
     await setThemeModeStore('dark')
     await setTheme('dark')
     await setAccentPreset('kunlong-blue')
-    await updateSettings({ themeAnimations: true, browserFont: 'system' })
+    await updateSettings({ themeAnimations: true, startPageSceneAnimations: true, browserFont: 'system' })
     await setWebColorSchemeStore('match-browser')
     await persistWebColorScheme('match-browser')
     setDefaultSearchEngine('duckduckgo')
@@ -767,6 +767,15 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       checked={settings?.themeAnimations !== false}
                       disabled={!settings}
                       onCheckedChange={(themeAnimations) => void updateSettings({ themeAnimations })}
+                    />
+                  </label>
+                  <label className="flex cursor-pointer items-center justify-between gap-3 px-1 py-1 text-xs font-medium">
+                    {t('Start page scene animations')}
+                    <Switch
+                      aria-label={t('Start page scene animations')}
+                      checked={settings?.startPageSceneAnimations !== false}
+                      disabled={!settings}
+                      onCheckedChange={(startPageSceneAnimations) => void updateSettings({ startPageSceneAnimations })}
                     />
                   </label>
                 </div>

@@ -306,9 +306,8 @@ export const Sidebar: React.FC<{ hideTabs?: boolean }> = ({ hideTabs = false }) 
         onAnimationComplete={handleWidthAnimationComplete}
         style={{ willChange: 'width', contain: 'strict' }}
         {...linkDropProps}
-        className="absolute inset-y-0 left-0 overflow-hidden bg-sidebar text-sidebar-foreground border-r border-sidebar-border select-none z-30"
+        className="absolute inset-y-0 left-0 overflow-hidden bg-sidebar text-sidebar-foreground border-r border-sidebar-border select-none z-30 app-no-drag holiday-chrome"
       >
-      <div aria-hidden="true" className="holiday-snow" />
       {/* Fixed-width content: does not re-layout while the aside width animates */}
       <motion.div
         ref={contentRef}

@@ -214,6 +214,7 @@ export interface Settings {
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
   themeAnimations?: boolean;
+  startPageSceneAnimations?: boolean;
   browserFont?: import('../../shared/browserFonts').BrowserFont;
   startupBehavior?: StartupBehavior;
   startupCustomUrls?: string[];
@@ -313,6 +314,7 @@ export interface UpdateSettingsData {
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
   themeAnimations?: boolean;
+  startPageSceneAnimations?: boolean;
   browserFont?: import('../../shared/browserFonts').BrowserFont;
   startupBehavior?: StartupBehavior;
   startupCustomUrls?: string[];

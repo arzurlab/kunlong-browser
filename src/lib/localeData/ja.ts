@@ -243,6 +243,7 @@ export const JA: Record<string, string> = {
   'Delete Space': 'スペースを削除',
   'Space Name': 'スペース名',
   'Original': 'オリジナル',
+  'Start page scene animations': 'スタートページの風景アニメーション',
   'Theme animations': 'テーマのアニメーション',
   'Theme Color': 'テーマカラー',
   Icon: 'アイコン',

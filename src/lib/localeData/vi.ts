@@ -243,6 +243,7 @@ export const VI: Record<string, string> = {
   'Delete Space': 'Xóa không gian',
   'Space Name': 'Tên không gian',
   'Original': 'Gốc',
+  'Start page scene animations': 'Hiệu ứng động của cảnh trên trang bắt đầu',
   'Theme animations': 'Hiệu ứng động của chủ đề',
   'Theme Color': 'Màu chủ đề',
   Icon: 'Biểu tượng',
