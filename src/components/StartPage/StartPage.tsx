@@ -628,14 +628,24 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     return () => clearInterval(id)
   }, [isActive, prefs.showSeconds])
 
-  // Auto-focus search input silently when Start Page becomes active, and open on "/"
+  // A second tab click can begin before the delayed focus runs.
   useEffect(() => {
     if (!isActive) return
     const t = setTimeout(() => {
       programmaticFocusRef.current = true
-      inputRef.current?.focus()
+      inputRef.current?.focus({ preventScroll: true })
       programmaticFocusRef.current = false
     }, 60)
+    const cancelFocus = () => clearTimeout(t)
+    window.addEventListener('pointerdown', cancelFocus, { capture: true, once: true })
+    return () => {
+      cancelFocus()
+      window.removeEventListener('pointerdown', cancelFocus, true)
+    }
+  }, [isActive])
+
+  useEffect(() => {
+    if (!isActive) return
     const onKey = (e: KeyboardEvent) => {
       const tag = document.activeElement?.tagName
       if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
@@ -652,10 +662,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
       }
     }
     window.addEventListener('keydown', onKey)
-    return () => {
-      clearTimeout(t)
-      window.removeEventListener('keydown', onKey)
-    }
+    return () => window.removeEventListener('keydown', onKey)
   }, [isActive, shortcutsHelpOpen])
 
   // Close search dropdown when clicking outside the search container

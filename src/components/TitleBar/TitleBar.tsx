@@ -457,9 +457,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
   return (
     <div
       onDoubleClick={handleMaximize}
-      className="relative h-10 w-full flex items-center justify-between select-none app-drag bg-chrome border-b border-border text-xs text-muted-foreground z-50 px-2 gap-2"
+      className="relative h-10 w-full flex items-center justify-between select-none app-drag bg-chrome holiday-chrome border-b border-border text-xs text-muted-foreground z-50 px-2 gap-2"
     >
-      <div aria-hidden="true" className="holiday-snow" />
       {/* Left: macOS traffic lights space + Sidebar toggle + App logo + Space badge + Navigation */}
       <div className="flex items-center gap-1.5 h-full app-no-drag shrink-0">
         {/* On macOS: Reserve traffic lights zone so sidebar collapse button doesn't collide */}

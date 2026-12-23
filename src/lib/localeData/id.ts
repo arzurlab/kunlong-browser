@@ -243,6 +243,7 @@ export const ID: Record<string, string> = {
   'Delete Space': 'Hapus Ruang',
   'Space Name': 'Nama Ruang',
   'Original': 'Asli',
+  'Start page scene animations': 'Animasi pemandangan halaman awal',
   'Theme animations': 'Animasi tema',
   'Theme Color': 'Warna Tema',
   Icon: 'Ikon',

@@ -243,6 +243,7 @@ export const KO: Record<string, string> = {
   'Delete Space': '스페이스 삭제',
   'Space Name': '스페이스 이름',
   'Original': '기본',
+  'Start page scene animations': '시작 페이지 장면 애니메이션',
   'Theme animations': '테마 애니메이션',
   'Theme Color': '테마 색상',
   Icon: '아이콘',

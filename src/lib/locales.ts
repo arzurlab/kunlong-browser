@@ -306,6 +306,7 @@ const BASE_TRANSLATIONS: Record<string, BaseRow> = {
   'Space Name': ['Nombre del espacio', 'Nom de l’espace', 'Bereichsname'],
   'Original': ['Original', 'Original', 'Original'],
   'Theme animations': ['Animaciones del tema', 'Animations du thème', 'Designanimationen'],
+  'Start page scene animations': ['Animaciones de la escena de inicio', 'Animations de la scène de la page de démarrage', 'Animationen der Startseitenszene'],
   'Theme Color': ['Color del tema', 'Couleur du thème', 'Designfarbe'],
   Icon: ['Icono', 'Icône', 'Symbol'],
   Done: ['Listo', 'Terminé', 'Fertig'],

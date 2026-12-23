@@ -14,6 +14,7 @@ span[data-accent="ide-gemini"] > .bg-chrome {
 .christmas-lights,
 .holiday-snow {
   display: none;
+  pointer-events: none;
 }
 
 :root[data-accent="ide-christmas"] .christmas-lights {
@@ -27,12 +28,27 @@ span[data-accent="ide-gemini"] > .bg-chrome {
 
 /* Independent speeds and scales give the snow depth without a JS render loop. */
 @media (prefers-reduced-motion: no-preference) {
+  /* Move the background itself so snow never sits between the pointer and a tab. */
+  :root[data-accent="ide-christmas"] [data-theme-motion="on"] .holiday-chrome {
+    --snow-dot: #438a8966;
+    background-image:
+      radial-gradient(circle at 22% 17%, var(--snow-dot) 1px, transparent 2px),
+      radial-gradient(circle at 64% 74%, var(--snow-dot) 1.5px, transparent 2.5px),
+      radial-gradient(circle at 9% 58%, var(--snow-dot) 1px, transparent 2px);
+    background-size: 89px 132px, 73px 107px, 151px 83px;
+    animation: chrome-snowfall 6s steps(72) infinite;
+  }
+
+  :root.dark[data-accent="ide-christmas"] [data-theme-motion="on"] .holiday-chrome {
+    --snow-dot: #f3ffff55;
+  }
+
   :root[data-accent="ide-christmas"] [data-theme-motion="on"] .holiday-snow {
     position: absolute;
     inset: 0;
     display: block;
     overflow: hidden;
-    pointer-events: none;
+    contain: paint;
     color: #438a89;
     opacity: 0.45;
   }
@@ -77,6 +93,13 @@ span[data-accent="ide-gemini"] > .bg-chrome {
     animation-duration: 13s;
     animation-delay: -5s;
   }
+}
+
+/* Each layer travels a whole number of tiles for a seamless loop. */
+@keyframes chrome-snowfall {
+  from { background-position: 0 0, 0 0, 0 0; }
+  50% { background-position: 9px 66px, -8px 107px, 5px 41.5px; }
+  to { background-position: 0 132px, 0 214px, 0 83px; }
 }
 
 @keyframes holiday-snowfall {
