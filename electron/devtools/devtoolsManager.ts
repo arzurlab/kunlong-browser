@@ -2,6 +2,7 @@ import { BrowserWindow, Menu, WebContentsView, type Rectangle, type WebContents 
 import { getBrowserLogoPath } from '../resources'
 import { reloadPage } from '../essentials/reload'
 import { installSettingsLayout } from './settingsLayout'
+import { installNetworkHelp } from './networkHelp'
 
 const managers = new WeakMap<BrowserWindow, DevToolsManager>()
 
@@ -97,6 +98,12 @@ export class DevToolsManager {
   private onReady = (): void => {
     this.ready = true
     if (this.pickWhenReady) this.togglePicker()
+    const frontend = this.view?.webContents
+    if (!frontend || frontend.isDestroyed() || !frontend.getURL().startsWith('devtools://')) return
+    // The view registry is initialized after the frontend document loads.
+    void frontend.executeJavaScript(
+      `import('./ui/legacy/legacy.js').then(${installNetworkHelp.toString()})`
+    ).catch((error) => console.warn('[DevTools] Network panel help unavailable', error))
   }
 
   public togglePicker(): void {
