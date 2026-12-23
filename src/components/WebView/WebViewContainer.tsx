@@ -1445,7 +1445,8 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       if (!el || typeof el.executeJavaScript !== 'function') return
 
       try {
-        const res = await el.executeJavaScript(PICTURE_IN_PICTURE_SCRIPT)
+        // Forward the toolbar click or shortcut as a user gesture to the video page.
+        const res = await el.executeJavaScript(PICTURE_IN_PICTURE_SCRIPT, true)
         if (res && res.success) {
           toast.success(res.active ? 'Picture-in-Picture active' : 'Picture-in-Picture closed')
         } else {
