@@ -40,7 +40,9 @@ export function Fireworks({ onFinish }: { onFinish?: () => void }) {
     if (!canvas || !ctx || motion.matches) return
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio, 1.5)
+      // Keep the temporary full-window canvas within a 1080p pixel budget.
+      const pixels = Math.max(1, window.innerWidth * window.innerHeight)
+      const ratio = Math.min(window.devicePixelRatio, 1.5, Math.sqrt((1920 * 1080) / pixels))
       canvas.width = Math.round(window.innerWidth * ratio)
       canvas.height = Math.round(window.innerHeight * ratio)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -57,6 +59,7 @@ export function Fireworks({ onFinish }: { onFinish?: () => void }) {
     }
     const bursts = createShow()
     const start = performance.now()
+    let lastFrame = -1
     let frame: number
     const stop = () => {
       cancelAnimationFrame(frame)
@@ -66,6 +69,12 @@ export function Fireworks({ onFinish }: { onFinish?: () => void }) {
     const draw = (timestamp: number) => {
       const elapsed = Math.max(0, (timestamp - start) / 1000)
       if (elapsed >= 12) return stop()
+      const index = Math.floor(elapsed * 30)
+      if (index === lastFrame) {
+        frame = requestAnimationFrame(draw)
+        return
+      }
+      lastFrame = index
       const w = window.innerWidth
       const h = window.innerHeight
       const radius = Math.min(w * 0.19, h * 0.26, 260)

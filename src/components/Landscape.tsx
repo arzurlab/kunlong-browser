@@ -1,5 +1,6 @@
 ﻿import { useId } from 'react'
 import { Gradient, scatter } from './Seasons'
+import { useFallingPoints } from './useFallingPoints'
 
 type Terrain = 'lake' | 'coast' | 'river' | 'desert' | 'meadow' | 'alpine'
 interface Landscape {
@@ -215,6 +216,18 @@ function Ground({ id, p }: { id: string; p: Landscape }) {
   )
 }
 
+function Meteor() {
+  const [{ x, animationDelay, animationDuration }] = useFallingPoints(1)
+  return (
+    <path
+      className="scene-meteor"
+      stroke="#fff"
+      d={`M${140 + x * 0.65} 5l-40 18`}
+      style={{ animationDelay, animationDuration }}
+    />
+  )
+}
+
 export function Landscape({ theme }: { theme: string }) {
   const id = useId()
   const p = landscapes[theme] ?? blue
@@ -306,7 +319,7 @@ export function Landscape({ theme }: { theme: string }) {
           />
         )
       )}
-      {(blueHour || aurora) && <path className="scene-meteor" stroke="#fff" d="M436 5l-40 18" />}
+      {(blueHour || aurora) && <Meteor />}
       {terrain === 'river' && (
         <path
           className="scene-fireflies"
