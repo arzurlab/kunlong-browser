@@ -68,7 +68,7 @@ describe('DevTools attachment', () => {
     first.emit('did-finish-load')
     first.emit('did-finish-load')
     expect(first.executeJavaScript).toHaveBeenCalledOnce()
-    manager.syncActiveTab(page())
+    manager.open(page())
     const second = owner.contentView.addChildView.mock.calls[1][0].webContents
     second.getURL.mockReturnValue('about:blank')
     second.emit('did-finish-load')
@@ -82,16 +82,18 @@ describe('DevTools attachment', () => {
     manager.open(first)
     await manager.reload()
     expect(reloadPage).toHaveBeenCalledWith(first, false)
-    manager.syncActiveTab(second)
     manager.detach()
-    const frontend = owner.contentView.addChildView.mock.calls[1][0].webContents
+    manager.syncActiveTab(second)
+    const frontend = owner.contentView.addChildView.mock.calls[0][0].webContents
     const preventDefault = vi.fn()
     frontend.emit('before-input-event', { preventDefault }, {
       type: 'keyDown', key: 'F5', shift: true
     })
     expect(preventDefault).toHaveBeenCalledOnce()
-    expect(reloadPage).toHaveBeenLastCalledWith(second, true)
-    expect(second.openDevTools).toHaveBeenCalledOnce()
+    expect(reloadPage).toHaveBeenLastCalledWith(first, true)
+    expect(second.openDevTools).not.toHaveBeenCalled()
+    manager.syncActiveTab(first)
+    expect(manager.getState().isDetached).toBe(true)
     manager.closeAll()
     await manager.reload()
     expect(reloadPage).toHaveBeenCalledTimes(2)
@@ -122,7 +124,7 @@ describe('DevTools attachment', () => {
     manager.syncActiveTab(second)
     first.emit('devtools-opened')
     second.emit('devtools-opened')
-    const frontend = owner.contentView.addChildView.mock.calls[1][0].webContents
+    const frontend = owner.contentView.addChildView.mock.calls[0][0].webContents
     expect(frontend.sendInputEvent).not.toHaveBeenCalled()
   })
 
@@ -175,7 +177,32 @@ describe('DevTools attachment', () => {
     expect(tab.closeDevTools).toHaveBeenCalledOnce()
   })
 
-  it('keeps the frontend on repeated inspection and replaces it on tab change', () => {
+  it('hides the dock on other tabs and the start page, restoring the same inspector on return', () => {
+    const { manager, owner, page } = fixture()
+    const first = page()
+    const second = page()
+    manager.open(first, { x: 240, y: 72, width: 400, height: 600 })
+    const view = owner.contentView.addChildView.mock.calls[0][0]
+    for (const other of [second, null]) {
+      manager.syncActiveTab(other)
+      manager.setOverlayRects([])
+      expect(view.setVisible).toHaveBeenLastCalledWith(false)
+      expect(manager.getState().isOpen).toBe(false)
+      manager.syncActiveTab(first)
+      expect(manager.getState().isDocked).toBe(true)
+      expect(view.setVisible).toHaveBeenLastCalledWith(true)
+    }
+    expect(first.openDevTools).toHaveBeenCalledOnce()
+    expect(first.closeDevTools).not.toHaveBeenCalled()
+    expect(second.openDevTools).not.toHaveBeenCalled()
+    expect(second.setDevToolsWebContents).not.toHaveBeenCalled()
+    manager.syncActiveTab(second)
+    first.emit('destroyed')
+    expect(view.webContents.close).toHaveBeenCalledOnce()
+    expect(manager.getState().isOpen).toBe(false)
+  })
+
+  it('replaces the frontend only when explicitly inspecting another tab with F12', () => {
     const { manager, owner, page } = fixture()
     const first = page()
     const second = page()
@@ -186,6 +213,7 @@ describe('DevTools attachment', () => {
     expect(first.setDevToolsWebContents).toHaveBeenCalledTimes(1)
     const original = owner.contentView.addChildView.mock.calls[0][0]
     manager.syncActiveTab(second)
+    manager.toggle(second)
     expect(first.closeDevTools).toHaveBeenCalledOnce()
     expect(original.webContents.close).toHaveBeenCalledOnce()
     expect(second.setDevToolsWebContents).not.toHaveBeenCalledWith(original.webContents)
