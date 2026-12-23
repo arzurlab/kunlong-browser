@@ -25,6 +25,8 @@ vi.mock('electron', () => ({
   WebContentsView: class {
     webContents = Object.assign(new EventEmitter(), {
       isDestroyed: () => false,
+      getURL: vi.fn(() => 'devtools://devtools/bundled/devtools_app.html'),
+      executeJavaScript: vi.fn().mockResolvedValue(undefined),
       sendInputEvent: vi.fn(),
       focus: vi.fn(),
       close: vi.fn()
@@ -59,6 +61,20 @@ function fixture(): {
 }
 
 describe('DevTools attachment', () => {
+  it('only installs the Settings layout in a loaded DevTools frontend', () => {
+    const { manager, owner, page } = fixture()
+    manager.open(page())
+    const first = owner.contentView.addChildView.mock.calls[0][0].webContents
+    first.emit('did-finish-load')
+    first.emit('did-finish-load')
+    expect(first.executeJavaScript).toHaveBeenCalledOnce()
+    manager.syncActiveTab(page())
+    const second = owner.contentView.addChildView.mock.calls[1][0].webContents
+    second.getURL.mockReturnValue('about:blank')
+    second.emit('did-finish-load')
+    expect(second.executeJavaScript).not.toHaveBeenCalled()
+  })
+
   it('reloads only the inspected guest and keeps the frontend attached', async () => {
     const { manager, owner, page } = fixture()
     const first = page()
