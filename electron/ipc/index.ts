@@ -263,6 +263,10 @@ export function registerAllIpc(
   })
 
   // DevTools docked and inspect controls
+  secureHandle(ipcMain, 'devtools:reload', null, async (event) => {
+    await devToolsFor(event.sender).reload()
+  })
+
   secureHandle(ipcMain, 'devtools:toggle-picker', null, async (event) => {
     devToolsFor(event.sender).togglePicker()
   })

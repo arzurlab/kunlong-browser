@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactElement } from 'react'
-import { ExternalLink, MonitorSmartphone, PanelBottom, PanelLeft, PanelRight, SquareMousePointer, X } from 'lucide-react'
+import { ExternalLink, MonitorSmartphone, PanelBottom, PanelLeft, PanelRight, RotateCw, SquareMousePointer, X } from 'lucide-react'
 import { modKey } from '@/lib/platform'
 import { api } from '@/lib/ipc'
 import { useBrowserStore } from '@/store/useBrowserStore'
@@ -95,6 +95,10 @@ export function DockedDevToolsPane({ children }: PropsWithChildren): ReactElemen
             <button className={button} aria-pressed={deviceToolbar} aria-label="Toggle device toolbar"
               title={`Toggle device toolbar (${modKey}+Shift+M)`} onClick={toggleDeviceToolbar}>
               <MonitorSmartphone size={16} />
+            </button>
+            <button className={button} aria-label="Reload inspected page"
+              title={`Reload inspected page (${modKey}+R)`} onClick={() => void api.devtools.reload()}>
+              <RotateCw size={15} />
             </button>
             <span className="flex-1 truncate font-medium">
               {detached ? 'Developer Tools in separate window' : 'Developer Tools'}

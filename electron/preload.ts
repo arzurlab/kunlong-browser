@@ -188,6 +188,7 @@ const hardenedApi: ElectronAPI = {
   },
 
   devtools: {
+    reload: () => ipcRenderer.invoke('devtools:reload'),
     togglePicker: () => ipcRenderer.invoke('devtools:toggle-picker'),
     open: (webContentsId?: number, bounds?: { x: number; y: number; width: number; height: number }) =>
       ipcRenderer.invoke('devtools:open', { webContentsId, bounds }),
