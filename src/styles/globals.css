@@ -12,8 +12,10 @@ span[data-accent="ide-gemini"] > .bg-chrome {
 }
 
 .christmas-lights,
-.holiday-snow {
+.holiday-chrome,
+.seasonal-effects {
   display: none;
+  pointer-events: none;
 }
 
 :root[data-accent="ide-christmas"] .christmas-lights {
@@ -25,75 +27,22 @@ span[data-accent="ide-gemini"] > .bg-chrome {
   mask-image: linear-gradient(to right, transparent, black 15% 85%, transparent);
 }
 
-/* Independent speeds and scales give the snow depth without a JS render loop. */
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-accent="ide-christmas"] [data-theme-motion="on"] .holiday-snow {
+  .holiday-chrome,
+  .seasonal-effects {
+    display: block;
     position: absolute;
     inset: 0;
-    display: block;
-    overflow: hidden;
-    pointer-events: none;
-    color: #438a89;
-    opacity: 0.45;
+    overflow: clip;
   }
 
-  :root.dark[data-accent="ide-christmas"] .holiday-snow {
-    color: #f3ffff;
+  .holiday-chrome {
+    z-index: -1;
   }
 
-  .holiday-snow-page {
+  .seasonal-effects {
     height: var(--pane-height);
-    mask-image: linear-gradient(to right, black, #0006 35% 65%, black);
   }
-
-  .snow-crystals {
-    position: absolute;
-    inset: -480px -40px 0;
-    background: url('../assets/snow-crystals.svg') repeat;
-    animation: crystal-drift 10s linear infinite;
-  }
-
-  .dark .snow-crystals {
-    filter: brightness(1.7);
-  }
-
-  .holiday-snow::before,
-  .holiday-snow::after {
-    content: '';
-    position: absolute;
-    inset: -240px -24px 0;
-    background-image:
-      radial-gradient(circle at 12% 15%, currentColor 1px, transparent 2px),
-      radial-gradient(circle at 67% 32%, currentColor 1.5px, transparent 2.5px),
-      radial-gradient(circle at 36% 70%, currentColor 1px, transparent 2px),
-      radial-gradient(circle at 92% 87%, currentColor 2px, transparent 3px);
-    background-size: 212px 240px;
-    animation: holiday-snowfall 7s linear infinite;
-  }
-
-  .holiday-snow::after {
-    background-size: 137px 120px;
-    opacity: 0.52;
-    animation-duration: 13s;
-    animation-delay: -5s;
-  }
-}
-
-@keyframes holiday-snowfall {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(14px, 60px); }
-  50% { transform: translate(5px, 120px); }
-  75% { transform: translate(-8px, 180px); }
-  100% { transform: translate(0, 240px); }
-}
-
-@keyframes crystal-drift {
-  0% { transform: translate(0, 0); }
-  20% { transform: translate(-25px, 96px); }
-  40% { transform: translate(-32px, 192px); }
-  60% { transform: translate(-6px, 288px); }
-  80% { transform: translate(12px, 384px); }
-  100% { transform: translate(0, 480px); }
 }
 
 @layer base {

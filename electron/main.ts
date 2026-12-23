@@ -2,6 +2,8 @@ import dotenv from 'dotenv'
 import os from 'os'
 import { app, BrowserWindow, ipcMain, session, nativeTheme, powerSaveBlocker, webContents, protocol } from 'electron'
 import { createMainWindow } from './windows/mainWindow'
+import { devToolsFor } from './devtools/devtoolsManager'
+import { attachMouseNavigation } from './mouseNavigation'
 import { setupWindowsTaskbar } from './windows/taskbar'
 import { registerAllIpc } from './ipc'
 import { smartService } from './smart/smartService'
@@ -15,7 +17,6 @@ import { bookmarksService } from './storage/bookmarksService'
 import { applyNativeTheme } from './ipc/settings'
 import { themeManager } from './theme/themeManager'
 import { initAppPaths, runStartupMigration } from './storage/paths'
-import { devtoolsManager } from './devtools/devtoolsManager'
 import { privacyEngine, isSignInPage } from './privacy/privacyEngine'
 import { sitePermissions } from './permissions/sitePermissions'
 import { cookieAccess } from './permissions/cookieAccess'
@@ -27,6 +28,7 @@ import { extensionManager } from './extensions'
 import { passwordManager } from './passwords'
 import { BROWSER_FIRST, buildKeymap, keySignature, matchShortcut } from '../shared/shortcuts'
 import { isExtraSpaceId, newExtraSpaceId } from '../shared/extraWindow'
+import { isSignInUrl } from '../shared/webSession'
 import { tabsOf } from './essentials/windowOf'
 import { updateService } from './essentials/updater'
 import { screenShareService } from './essentials/screenShare'
@@ -226,7 +228,6 @@ function openMainWindow(): BrowserWindow {
     if (mainWindow === win) mainWindow = null
   })
   attachKeyboardShortcuts(win.webContents, false)
-  devtoolsManager.init(win)
   // Surface UI errors in the terminal (otherwise a renderer crash is just a black window)
   win.webContents.on('console-message', (details: any) => {
     const level = details?.level
@@ -379,8 +380,9 @@ function openExtraWindow(spaceId: string = newExtraSpaceId(), url?: string): Bro
   return win
 }
 
-/** Back / forward buttons on the mouse or keyboard (Windows and Linux) */
+/** Handle direct mouse input over the UI and OS commands from keyboards or mouse drivers. */
 function attachMouseButtons(win: BrowserWindow): void {
+  attachMouseNavigation(win.webContents, (action) => win.webContents.send('keyboard-shortcut:trigger', action))
   win.on('app-command', (event, command) => {
     const action = command === 'browser-backward' ? 'back' : command === 'browser-forward' ? 'forward' : null
     if (!action) return
@@ -496,13 +498,43 @@ ipcMain.on('page:key', (event, signature: unknown, used: unknown) => {
 function attachKeyboardShortcuts(contents: Electron.WebContents, isWebview: boolean) {
   contents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || recordingShortcuts.has(contents.id)) return
+    const mod = process.platform === 'darwin' ? input.meta : input.control
+    if (mod && input.shift && !input.alt && (input.code === 'KeyC' || input.code === 'KeyM')) {
+      const host = isWebview ? contents.hostWebContents : contents
+      if (host && !host.isDestroyed()) {
+        const tools = devToolsFor(host)
+        const picker = input.code === 'KeyC'
+        const open = tools.getState().isOpen
+        // Keep the browser's Notes shortcut when Developer Tools is closed.
+        if (open || (picker && isWebview)) {
+          event.preventDefault()
+          if (input.isAutoRepeat) return
+          if (picker) {
+            if (!open) tools.open(contents)
+            tools.togglePicker()
+          } else {
+            host.send('keyboard-shortcut:trigger', 'toggle-device-toolbar')
+          }
+          return
+        }
+      }
+    }
     const action = matchShortcut(input, currentKeymap())
     if (!action) return
+    if (action === 'toggle-devtools' && input.isAutoRepeat) {
+      event.preventDefault()
+      return
+    }
 
     const run = (): void => {
       if (contents.isDestroyed()) return
       if (isWebview) {
         // These act on the page that has focus, which may be the other half of a split view
+        if (action === 'toggle-devtools') {
+          const host = contents.hostWebContents
+          if (host && !host.isDestroyed()) devToolsFor(host).toggle(contents)
+          return
+        }
         const nav = contents.navigationHistory
         if (action === 'reload') return void reloadPage(contents)
         if (action === 'hard-reload') return void reloadPage(contents, true)
@@ -861,6 +893,9 @@ if (!gotSingleInstanceLock) {
 
         // Attach unified keyboard shortcut handler for webview contents
         attachKeyboardShortcuts(contents, true)
+        attachMouseNavigation(contents, (action) => {
+          windowFor(contents)?.webContents.send('keyboard-shortcut:trigger', action)
+        })
 
         // Ctrl + mouse wheel (one step per notch: the wheel reports several times)
         let lastWheelZoom = 0
@@ -965,17 +1000,21 @@ if (!gotSingleInstanceLock) {
               /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
             const hasNamedWindowTarget =
               !!details.frameName && !/^_(?:blank|self|parent|top)$/i.test(details.frameName)
+            // Routing a form to tabs:open-url would discard its POST body.
+            const userInitiated = hasRecentUserInput(contents)
+            const signInPost = !!details.postBody && isSignInUrl(rawUrl) && (userInitiated || isSignInUrl(contents.getURL()))
             const isAuthFlow =
+              signInPost ||
               /(?:^|\.)accounts\.google\.|accounts\.youtube\.com|\/o\/oauth2\/|\/gsi\/|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(
                 rawUrl
               )
             const isOAuthEndpoint = /\/o\/oauth2\/|\/gsi\/|oauth2\.googleapis\.com/i.test(rawUrl)
             const wantsPopupWindow =
+              signInPost ||
               isSmallPopup ||
               details.disposition === 'new-window' ||
               (isAuthFlow && hasNamedWindowTarget) ||
               isOAuthEndpoint
-            const userInitiated = hasRecentUserInput(contents)
             // window.open('') and about:blank: the page fills the window itself (receipts, print views, sign-in)
             const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)
             // Without a click or key press it is a popup the user did not ask for
@@ -1063,12 +1102,6 @@ if (!gotSingleInstanceLock) {
         // Edge-style comprehensive right-click context menu interceptor
         contents.on('context-menu', (event, params) => {
           event.preventDefault()
-
-          // Exclude DevTools windows so native Chromium DevTools menus still work
-          if (contents.isDevToolsFocused() || contents.getURL().startsWith('devtools://')) {
-            return
-          }
-
           const menuWin = windowFor(contents)
           if (menuWin) {
             menuWin.webContents.send('context-menu:open', {
@@ -1099,17 +1132,6 @@ if (!gotSingleInstanceLock) {
           }
         })
       }
-
-      // DevTools custom scrollbar styling fallback across all contexts
-      const checkDevTools = () => {
-        try {
-          if (!contents.isDestroyed() && contents.getURL().startsWith('devtools://')) {
-            devtoolsManager.applyScrollbar(contents)
-          }
-        } catch {}
-      }
-      contents.on('dom-ready', checkDevTools)
-      contents.on('did-finish-load', checkDevTools)
     })
 
     openMainWindow()

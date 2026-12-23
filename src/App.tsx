@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { SpaceMenu } from '@/components/TitleBar/SpaceMenu'
 import { TitleBar } from '@/components/TitleBar/TitleBar'
 import { Sidebar } from '@/components/Sidebar/Sidebar'
 import { WebViewContainer } from '@/components/WebView/WebViewContainer'
@@ -41,7 +42,6 @@ import { EssentialsRuntime } from '@/components/Essentials/EssentialsRuntime'
 import { ScreenSharePicker } from '@/components/Essentials/ScreenSharePicker'
 import { HttpAuthDialog } from '@/components/Essentials/HttpAuthDialog'
 import { PagePromptDialog } from '@/components/Essentials/PagePromptDialog'
-import { webContentsIdOf } from '@/lib/tabLifecycle'
 
 // Lazy-loaded heavy dialogs & panels (cuts initial renderer bundle for faster cold start)
 const HistoryDialog = lazy(() => import('@/components/HistoryModal/HistoryDialog').then((m) => ({ default: m.HistoryDialog })))
@@ -74,7 +74,8 @@ function activeTabOf(s: ReturnType<typeof useBrowserStore.getState>, spaceId: st
 }
 
 export const App: React.FC = () => {
-  const { spaces, activeSpace, activeSpaceId } = useSpaces()
+  const { spaces, activeSpace, activeSpaceId, setActive } = useSpaces()
+  const spaceMenu = <SpaceMenu spaces={spaces} activeSpace={activeSpace} setActive={setActive} />
   // The root component must not subscribe to the tab list: it would re-render the whole UI on
   // every title / favicon / URL change. It only needs the count and the active tab's title + URL.
   const { removeTab, setActiveTab, reopenLastClosedTab } = useTabActions(activeSpaceId)
@@ -100,7 +101,6 @@ export const App: React.FC = () => {
   }, [tabCount, activeSpaceId, tabsLoading])
   const { settings, setSidebarCollapsed, setBlurLinks } = useSettings()
   const setCommandBarOpen = useBrowserStore((s) => s.setCommandBarOpen)
-  const setDevToolsOpen = useBrowserStore((s) => s.setDevToolsOpen)
   const devtoolsOpen = useBrowserStore((s) => s.devtoolsOpen)
   useDevtoolsOverlayGuard(devtoolsOpen)
   useDismissOverlaysOnBlur()
@@ -500,13 +500,17 @@ export const App: React.FC = () => {
         case 'zoom-reset':
           window.dispatchEvent(new CustomEvent('tct:webview-zoom-reset'))
           break
+        case 'toggle-device-toolbar':
+          useBrowserStore.getState().toggleDeviceToolbar()
+          break
         case 'toggle-devtools': {
-          const nextState = !useBrowserStore.getState().devtoolsOpen
-          setDevToolsOpen(nextState)
-          if (nextState) {
-            api.devtools?.open(webContentsIdOf(useBrowserStore.getState().activeTabId) ?? undefined)
+          const { devtoolsDetached, devtoolsOpen } = useBrowserStore.getState()
+          if (devtoolsDetached) {
+            void api.devtools.dock()
+          } else if (devtoolsOpen) {
+            void api.devtools.close()
           } else {
-            api.devtools?.close()
+            window.dispatchEvent(new CustomEvent('tct:open-devtools'))
           }
           break
         }
@@ -567,7 +571,7 @@ export const App: React.FC = () => {
           break
       }
     },
-    [removeTab, setActiveTab, reopenLastClosedTab, setCommandBarOpen, setSidebarCollapsed, setBlurLinks, setDevToolsOpen]
+    [removeTab, setActiveTab, reopenLastClosedTab, setCommandBarOpen, setSidebarCollapsed, setBlurLinks]
   )
 
   useEffect(() => {
@@ -667,11 +671,8 @@ export const App: React.FC = () => {
               : 'relative z-20 shrink-0'
           } ${pageFullscreen ? 'hidden' : ''}`}
         >
-          {settings?.tabLayout === 'topbar' && <TabStrip />}
-          <TitleBar
-            spaceName={activeSpace?.name || 'Personal'}
-            spaceColor={activeSpace?.color || '#6366f1'}
-          />
+          {settings?.tabLayout === 'topbar' && <TabStrip spaceMenu={spaceMenu} />}
+          <TitleBar spaceMenu={spaceMenu} />
           {(() => {
             // Favorites bar: always / never / only on new tabs (start page)
             const mode = settings?.favoritesBar ?? 'always'
@@ -696,11 +697,12 @@ export const App: React.FC = () => {
             <Sidebar hideTabs={settings?.tabLayout === 'topbar'} />
           </div>
 
-          <div className="flex flex-col flex-1 min-w-0 min-h-0 relative">
-            {!pageFullscreen && <GoogleSignInBanner key={activeTabId} url={activeTabUrl} />}
-            <WebViewContainer spaceId={activeSpaceId} />
-          </div>
-          <DockedDevToolsPane />
+          <DockedDevToolsPane>
+            <div className="flex flex-col flex-1 min-w-0 min-h-0 relative">
+              {!pageFullscreen && <GoogleSignInBanner key={activeTabId} url={activeTabUrl} />}
+              <WebViewContainer spaceId={activeSpaceId} />
+            </div>
+          </DockedDevToolsPane>
           <NotesDrawer />
           <Suspense fallback={null}>
             <AskPagePanel />

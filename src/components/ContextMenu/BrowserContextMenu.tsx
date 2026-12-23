@@ -62,8 +62,6 @@ interface ContextMenuState {
   x: number
   y: number
   webContentsId: number
-  webContentsX: number
-  webContentsY: number
   canGoBack: boolean
   canGoForward: boolean
   pageURL: string
@@ -109,7 +107,6 @@ export const BrowserContextMenu: React.FC = () => {
   const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
   const activeTabId = useBrowserStore((s) => s.activeTabId)
   const setQrModal = useBrowserStore((s) => s.setQrModal)
-  const setDevToolsOpen = useBrowserStore((s) => s.setDevToolsOpen)
   const { settings } = useSettings()
   const t = useT()
 
@@ -134,32 +131,12 @@ export const BrowserContextMenu: React.FC = () => {
     if (!api.contextMenu?.onOpen) return
 
     const unsub = api.contextMenu.onOpen((data: ContextMenuEventData) => {
-      // Find the active webview element to get its exact viewport coordinates
-      const all = Array.from(document.querySelectorAll('webview')) as any[]
-      const activeWebview =
-        all.find((w) => {
-          try {
-            return w.getWebContentsId() === data.webContentsId
-          } catch {
-            return false
-          }
-        }) || all[0]
-      let windowX = data.params.x
-      let windowY = data.params.y
-
-      if (activeWebview) {
-        const rect = activeWebview.getBoundingClientRect()
-        windowX = rect.left + data.params.x
-        windowY = rect.top + data.params.y
-      }
-
+      // Electron reports window coordinates, including the webview's offset.
       setMenu({
         isOpen: true,
-        x: windowX,
-        y: windowY,
+        x: data.params.x,
+        y: data.params.y,
         webContentsId: data.webContentsId,
-        webContentsX: data.params.x,
-        webContentsY: data.params.y,
         canGoBack: data.canGoBack,
         canGoForward: data.canGoForward,
         pageURL: data.pageURL || activeTab?.url || '',
@@ -284,15 +261,13 @@ export const BrowserContextMenu: React.FC = () => {
   // Action helpers
   const handleInspect = async () => {
     closeMenu()
-    setDevToolsOpen(true)
     if (api.devtools?.inspect) {
-      await api.devtools.inspect(menu.webContentsId, menu.webContentsX, menu.webContentsY)
+      await api.devtools.inspect(menu.webContentsId, menu.x, menu.y)
     }
   }
 
   const handleDevTools = async () => {
     closeMenu()
-    setDevToolsOpen(true)
     if (api.devtools?.open) {
       await api.devtools.open(menu.webContentsId)
     }
@@ -488,7 +463,7 @@ export const BrowserContextMenu: React.FC = () => {
 
   const handleCopyImage = () => {
     closeMenu()
-    api.webview.call(menu.webContentsId, 'copyImageAt', menu.webContentsX, menu.webContentsY)
+    api.webview.call(menu.webContentsId, 'copyImageAt', menu.x, menu.y)
     toast.success('Image copied to clipboard')
   }
 
@@ -571,8 +546,10 @@ export const BrowserContextMenu: React.FC = () => {
         return false
       }
     })
-    const x = Math.round(menu.webContentsX)
-    const y = Math.round(menu.webContentsY)
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const x = Math.round(menu.x - rect.left)
+    const y = Math.round(menu.y - rect.top)
     el?.executeJavaScript(
       `(() => { const m = document.elementsFromPoint(${x}, ${y}).find((e) => e instanceof HTMLMediaElement) || document.querySelector('video, audio'); if (m) { ${code} } })()`,
       true
@@ -643,6 +620,7 @@ export const BrowserContextMenu: React.FC = () => {
 
       <div
         ref={menuRef}
+        data-browser-context-menu
         role="menu"
         aria-label="Page menu"
         style={{ top: posY, left: posX }}
@@ -986,6 +964,7 @@ export const BrowserContextMenu: React.FC = () => {
             {activeSubmenu === 'moreTools' && (
               <div
                 ref={submenuRef}
+                data-browser-context-menu
                 style={{ top: -6, left: subOffsetX }}
                 onMouseEnter={openSubmenu}
                 onMouseLeave={() => scheduleCloseSubmenu(450)}

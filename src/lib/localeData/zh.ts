@@ -243,6 +243,7 @@ export const ZH: Record<string, string> = {
   'Delete Space': '删除空间',
   'Space Name': '空间名称',
   'Original': '原始',
+  'Start page scene animations': '起始页场景动画',
   'Theme animations': '主题动画',
   'Theme Color': '主题颜色',
   Icon: '图标',

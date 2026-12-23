@@ -214,6 +214,7 @@ export interface Settings {
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
   themeAnimations?: boolean;
+  startPageSceneAnimations?: boolean;
   browserFont?: import('../../shared/browserFonts').BrowserFont;
   startupBehavior?: StartupBehavior;
   startupCustomUrls?: string[];
@@ -313,6 +314,7 @@ export interface UpdateSettingsData {
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
   themeAnimations?: boolean;
+  startPageSceneAnimations?: boolean;
   browserFont?: import('../../shared/browserFonts').BrowserFont;
   startupBehavior?: StartupBehavior;
   startupCustomUrls?: string[];
@@ -771,15 +773,17 @@ export interface ElectronAPI {
     openExternal: (url: string) => Promise<void>;
   };
   devtools: {
+    reload: () => Promise<void>;
     open: (webContentsId?: number, bounds?: { x: number; y: number; width: number; height: number }) => Promise<void>;
     inspect: (webContentsId: number, x: number, y: number, bounds?: { x: number; y: number; width: number; height: number }) => Promise<void>;
     updateBounds: (bounds: { x: number; y: number; width: number; height: number }) => Promise<void>;
     /** Open app menus/popovers: the docked DevTools hides while one overlaps it */
     setOverlayRects?: (rects: { x: number; y: number; width: number; height: number }[]) => Promise<void>;
     detach: () => Promise<void>;
+    dock: () => Promise<void>;
     close: () => Promise<void>;
     getState: () => Promise<DevToolsState>;
-    syncActiveTab: (webContentsId: number) => Promise<void>;
+    syncActiveTab: (webContentsId: number | null) => Promise<void>;
     onStateChanged: (callback: (state: DevToolsState) => void) => () => void;
   };
   webview: {

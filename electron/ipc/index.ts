@@ -29,7 +29,7 @@ import { register as registerAuth } from './auth'
 import { copyPng } from '../essentials/capture'
 import { getAppPaths } from '../storage/paths'
 import { themeManager } from '../theme/themeManager'
-import { devtoolsManager } from '../devtools/devtoolsManager'
+import { devToolsFor } from '../devtools/devtoolsManager'
 import { secureHandle, secureOn, Schemas } from '../security'
 import { getPersistentTabSessions } from '../sessions'
 
@@ -263,50 +263,51 @@ export function registerAllIpc(
   })
 
   // DevTools docked and inspect controls
+  secureHandle(ipcMain, 'devtools:reload', null, async (event) => {
+    await devToolsFor(event.sender).reload()
+  })
+
   secureHandle(ipcMain, 'devtools:open', Schemas.devtoolsOpen, async (event, { webContentsId, bounds }: { webContentsId?: number; bounds?: Rectangle }) => {
     if (webContentsId) {
       const wc = webContents.fromId(webContentsId)
-      const fromWin = BrowserWindow.fromWebContents(event.sender)
-      if (wc && !wc.isDestroyed() && fromWin && fromWin !== getMainWindow()) {
-        wc.openDevTools({ mode: 'detach' })
-        return
-      }
-      if (wc && !wc.isDestroyed()) devtoolsManager.openDocked(wc, bounds)
+      if (wc) devToolsFor(event.sender).open(wc, bounds)
     }
   })
 
-  secureHandle(ipcMain, 'devtools:inspect', Schemas.devtoolsInspect, async (_, { webContentsId, x, y, bounds }: { webContentsId: number; x: number; y: number; bounds?: Rectangle }) => {
+  secureHandle(ipcMain, 'devtools:inspect', Schemas.devtoolsInspect, async (event, { webContentsId, x, y, bounds }: { webContentsId: number; x: number; y: number; bounds?: Rectangle }) => {
     const wc = webContents.fromId(webContentsId)
     if (wc && !wc.isDestroyed()) {
-      devtoolsManager.inspectElement(wc, x, y, bounds)
+      devToolsFor(event.sender).open(wc, bounds, { x, y })
     }
   })
 
-  secureHandle(ipcMain, 'devtools:update-bounds', Schemas.devtoolsBounds, async (_, bounds: Rectangle) => {
-    devtoolsManager.updateBounds(bounds)
+  secureHandle(ipcMain, 'devtools:update-bounds', Schemas.devtoolsBounds, async (event, bounds: Rectangle) => {
+    devToolsFor(event.sender).updateBounds(bounds)
   })
 
-  secureHandle(ipcMain, 'devtools:overlay-rects', Schemas.devtoolsOverlayRects, async (_, rects: Rectangle[]) => {
-    devtoolsManager.setOverlayRects(rects)
+  secureHandle(ipcMain, 'devtools:overlay-rects', Schemas.devtoolsOverlayRects, async (event, rects: Rectangle[]) => {
+    devToolsFor(event.sender).setOverlayRects(rects)
   })
 
-  secureHandle(ipcMain, 'devtools:detach', null, async () => {
-    devtoolsManager.detach()
+  secureHandle(ipcMain, 'devtools:detach', null, async (event) => {
+    devToolsFor(event.sender).detach()
   })
 
-  secureHandle(ipcMain, 'devtools:close', null, async () => {
-    devtoolsManager.closeDocked()
+  secureHandle(ipcMain, 'devtools:dock', null, async (event) => {
+    devToolsFor(event.sender).dock()
   })
 
-  secureHandle(ipcMain, 'devtools:getState', null, async () => {
-    return devtoolsManager.getState()
+  secureHandle(ipcMain, 'devtools:close', null, async (event) => {
+    devToolsFor(event.sender).closeAll()
   })
 
-  secureHandle(ipcMain, 'devtools:sync-active-tab', Schemas.devtoolsSyncTab, async (_, { webContentsId }: { webContentsId: number }) => {
-    const wc = webContents.fromId(webContentsId)
-    if (wc && !wc.isDestroyed()) {
-      devtoolsManager.syncActiveTab(wc)
-    }
+  secureHandle(ipcMain, 'devtools:getState', null, async (event) => {
+    return devToolsFor(event.sender).getState()
+  })
+
+  secureHandle(ipcMain, 'devtools:sync-active-tab', Schemas.devtoolsSyncTab, async (event, { webContentsId }: { webContentsId: number | null }) => {
+    const wc = webContentsId === null ? null : webContents.fromId(webContentsId)
+    devToolsFor(event.sender).syncActiveTab(wc && !wc.isDestroyed() ? wc : null)
   })
 
   // Webview Whitelisted Context-Menu Action Proxy

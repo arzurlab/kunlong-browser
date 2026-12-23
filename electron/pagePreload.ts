@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { isSignInHostname } from '../shared/webSession'
+import { isSignInUrl } from '../shared/webSession'
 
 /**
  * Runs in every web page before the page's own scripts (registered per session in
@@ -166,7 +166,7 @@ function addDialogs(ask: (kind: string, message: string) => boolean): void {
 try {
   reportKeys()
   // Preserve native WebAuthn and browser dialogs on sign-in pages.
-  if (/^https?:$/.test(location.protocol) && !isSignInHostname(location.hostname)) {
+  if (/^https?:$/.test(location.protocol) && !isSignInUrl(location.href)) {
     contextBridge.executeInMainWorld({ func: quietSilentPasskeys })
     contextBridge.executeInMainWorld({
       func: addDialogs,

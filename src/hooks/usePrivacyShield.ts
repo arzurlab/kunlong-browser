@@ -34,7 +34,7 @@ export const DEFAULT_PREFS: PrivacyShieldPrefs = {
 }
 
 /** One-click hardening (proxy is left as-is: it needs Tor / a proxy actually running) */
-export const MAX_PRIVACY_PREFS: Partial<PrivacyShieldPrefs> = {
+export const MAX_PRIVACY_PREFS = {
   adBlockerEnabled: true,
   trackerProtection: true,
   fingerprintResistance: true,
@@ -49,6 +49,18 @@ export const MAX_PRIVACY_PREFS: Partial<PrivacyShieldPrefs> = {
   spoofLanguage: true,
   blockCookieBanners: true,
   clearCacheOnExit: true
+} satisfies Partial<PrivacyShieldPrefs>
+
+// Reset only the protections controlled by Apply. Keep routing, DNS provider and site exceptions.
+const presetKeys = Object.keys(MAX_PRIVACY_PREFS) as Array<keyof typeof MAX_PRIVACY_PREFS>
+export const DEFAULT_PRIVACY_PRESET = Object.fromEntries(
+  presetKeys.map((key) => [key, DEFAULT_PREFS[key]])
+) as Pick<PrivacyShieldPrefs, keyof typeof MAX_PRIVACY_PREFS>
+
+export function privacyPreset(prefs: PrivacyShieldPrefs): 'maximum' | 'default' | 'custom' {
+  if (presetKeys.every((key) => prefs[key] === MAX_PRIVACY_PREFS[key])) return 'maximum'
+  if (presetKeys.every((key) => prefs[key] === DEFAULT_PRIVACY_PRESET[key])) return 'default'
+  return 'custom'
 }
 
 function getStoredPrefs(): PrivacyShieldPrefs {
@@ -187,6 +199,10 @@ export function usePrivacyShield() {
     updatePrefs(MAX_PRIVACY_PREFS)
   }, [updatePrefs])
 
+  const resetMaxPrivacy = useCallback(() => {
+    updatePrefs(DEFAULT_PRIVACY_PRESET)
+  }, [updatePrefs])
+
   const testProxy = useCallback(async (): Promise<ProxyTestResult> => {
     try {
       if (api.privacy?.testProxy) return await api.privacy.testProxy()
@@ -248,6 +264,7 @@ export function usePrivacyShield() {
     setDohProvider,
     setProxy,
     applyMaxPrivacy,
+    resetMaxPrivacy,
     testProxy,
     clearBrowsingData,
     toggleSiteShield,

@@ -243,6 +243,7 @@ export const PT: Record<string, string> = {
   'Delete Space': 'Excluir espaço',
   'Space Name': 'Nome do espaço',
   'Original': 'Original',
+  'Start page scene animations': 'Animações da cena da página inicial',
   'Theme animations': 'Animações do tema',
   'Theme Color': 'Cor do tema',
   Icon: 'Ícone',

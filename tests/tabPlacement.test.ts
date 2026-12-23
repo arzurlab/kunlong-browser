@@ -281,6 +281,23 @@ describe('localStorageService tab order persistence', async () => {
     localStorageService.flushSave()
   })
 
+  it('keeps a GitHub response live but never restores it after an update', () => {
+    const callback = 'https://github.com/login/oauth/callback?code=once&state=nonce'
+    const login = 'https://github.com/login'
+    localStorageService.updateTab('t0', { url: callback })
+    localStorageService.flushSave()
+    expect(localStorageService.listTabs('s1').find(t => t.id === 't0')?.url).toBe(callback)
+    const saved = JSON.parse(fs.readFileSync(tmpStateFile, 'utf8'))
+    const pinned = saved.tabs.find((t: Tab) => t.id === 't0')
+    expect(pinned.url).toBe(login)
+
+    // Simulate an old version that stored the original callback.
+    pinned.url = callback
+    fs.writeFileSync(tmpStateFile, JSON.stringify(saved))
+    localStorageService.init()
+    expect(localStorageService.listTabs('s1').find(t => t.id === 't0')).toMatchObject({ url: login, isPinned: true })
+  })
+
   it('appends new tabs strictly at the bottom even after closing tabs left sparse order numbers', () => {
     const created = localStorageService.createTab({
       spaceId: 's1',

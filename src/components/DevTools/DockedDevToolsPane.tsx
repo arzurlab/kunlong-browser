@@ -1,232 +1,140 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react'
-import {
-  Code2,
-  ExternalLink,
-  X
-} from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactElement } from 'react'
+import { ExternalLink, MonitorSmartphone, PanelBottom, PanelLeft, PanelRight, RotateCw, X } from 'lucide-react'
+import { modKey } from '@/lib/platform'
 import { api } from '@/lib/ipc'
 import { useBrowserStore } from '@/store/useBrowserStore'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
-export const DockedDevToolsPane: React.FC = () => {
-  const devtoolsOpen = useBrowserStore((s) => s.devtoolsOpen)
-  const devtoolsDetached = useBrowserStore((s) => s.devtoolsDetached)
-  const devtoolsWidth = useBrowserStore((s) => s.devtoolsWidth)
-  const setDevToolsOpen = useBrowserStore((s) => s.setDevToolsOpen)
-  const setDevToolsDetached = useBrowserStore((s) => s.setDevToolsDetached)
-  const setDevToolsWidth = useBrowserStore((s) => s.setDevToolsWidth)
-  const activeTabId = useBrowserStore((s) => s.activeTabId)
+const sides = { left: PanelLeft, bottom: PanelBottom, right: PanelRight }
+type Side = keyof typeof sides
 
-  const containerRef = useRef<HTMLDivElement>(null)
-  const contentAreaRef = useRef<HTMLDivElement>(null)
-  const isDraggingRef = useRef(false)
-  const [isDragging, setIsDragging] = useState(false)
-  const startXRef = useRef(0)
-  const startWidthRef = useRef(devtoolsWidth)
-  const currentWidthRef = useRef(devtoolsWidth)
-  const dragRafRef = useRef<number | null>(null)
+function initialSide(): Side {
+  const side = localStorage.getItem('devtools.dockSide')
+  return side === 'left' || side === 'bottom' ? side : 'right'
+}
 
-  // Sync devtools state from Electron IPC
-  useEffect(() => {
-    if (api.devtools?.onStateChanged) {
-      const unsub = api.devtools.onStateChanged((state) => {
-        setDevToolsOpen(state.isOpen)
-        setDevToolsDetached(state.isDetached)
-      })
-      return () => {
-        if (typeof unsub === 'function') unsub()
-      }
-    }
-  }, [setDevToolsOpen, setDevToolsDetached])
+const button = 'grid place-items-center rounded size-6 hover:bg-muted-foreground/15 aria-pressed:bg-primary/15 aria-pressed:text-primary'
 
-  // Sync docked bounds to Electron WebContentsView via direct measurement
-  const syncBounds = useCallback(() => {
-    if (!devtoolsOpen || devtoolsDetached || !contentAreaRef.current) return
-    const rect = contentAreaRef.current.getBoundingClientRect()
-    if (rect.width > 0 && rect.height > 0 && api.devtools?.updateBounds) {
-      api.devtools.updateBounds({
-        x: Math.round(rect.left),
-        y: Math.round(rect.top),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height)
+export function DockedDevToolsPane({ children }: PropsWithChildren): ReactElement {
+  const open = useBrowserStore((s) => s.devtoolsOpen)
+  const detached = useBrowserStore((s) => s.devtoolsDetached)
+  const deviceToolbar = useBrowserStore((s) => s.deviceToolbar)
+  const toggleDeviceToolbar = useBrowserStore((s) => s.toggleDeviceToolbar)
+  const visible = open && !detached
+  const [side, setSide] = useState(initialSide)
+  const [width, setWidth] = useState(480)
+  const [height, setHeight] = useState(320)
+  const frame = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const drag = useRef<number | null>(null)
+  const bottom = side === 'bottom'
+
+  useEffect(() => api.devtools.onStateChanged(({ isOpen, isDetached }) => {
+    useBrowserStore.setState((s) => ({
+      devtoolsOpen: isOpen, devtoolsDetached: isDetached, deviceToolbar: isOpen && s.deviceToolbar
+    }))
+  }), [])
+
+  useLayoutEffect(() => {
+    const area = content.current
+    if (!visible || !area || !frame.current) return
+    const sync = (): void => {
+      const rect = area.getBoundingClientRect()
+      void api.devtools.updateBounds({
+        x: Math.round(rect.left), y: Math.round(rect.top),
+        width: Math.round(rect.width), height: Math.round(rect.height)
       })
     }
-  }, [devtoolsOpen, devtoolsDetached])
-
-  // High-performance ResizeObserver with requestAnimationFrame throttling for buttery smooth responsiveness
-  useEffect(() => {
-    if (!devtoolsOpen || devtoolsDetached || !contentAreaRef.current) return
-
-    let rafId: number | null = null
-    const ro = new ResizeObserver(() => {
-      // If user is currently dragging the splitter, bounds are updated via the direct drag loop
-      if (isDraggingRef.current) return
-      if (rafId !== null) return
-
-      rafId = requestAnimationFrame(() => {
-        rafId = null
-        syncBounds()
-      })
-    })
-
-    ro.observe(contentAreaRef.current)
-    syncBounds()
-
+    const observer = new ResizeObserver(sync)
+    observer.observe(area)
+    // A sidebar resize moves the left dock without changing its width.
+    observer.observe(frame.current)
+    window.addEventListener('resize', sync)
+    sync()
     return () => {
-      ro.disconnect()
-      if (rafId !== null) cancelAnimationFrame(rafId)
+      observer.disconnect()
+      window.removeEventListener('resize', sync)
     }
-  }, [devtoolsOpen, devtoolsDetached, syncBounds, activeTabId])
-
-  // Ultra-smooth 60/120fps Splitter drag handling with zero React re-render overhead during drag
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault()
-    isDraggingRef.current = true
-    setIsDragging(true)
-    startXRef.current = e.clientX
-    startWidthRef.current = currentWidthRef.current || devtoolsWidth
-    document.body.style.cursor = 'col-resize'
-    document.body.style.userSelect = 'none'
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      if (!isDraggingRef.current) return
-      const delta = startXRef.current - moveEvent.clientX
-      const maxW = Math.round(window.innerWidth * 0.75)
-      const minW = 280
-      const nextWidth = Math.min(maxW, Math.max(minW, startWidthRef.current + delta))
-      currentWidthRef.current = nextWidth
-
-      // 1. Direct DOM manipulation for zero latency (avoids re-rendering entire React tree on mousemove)
-      if (containerRef.current) {
-        containerRef.current.style.width = `${nextWidth}px`
-      }
-
-      // 2. Throttled IPC bounds update to native Electron WebContentsView via RAF
-      if (dragRafRef.current === null) {
-        dragRafRef.current = requestAnimationFrame(() => {
-          dragRafRef.current = null
-          if (contentAreaRef.current && api.devtools?.updateBounds) {
-            const rect = contentAreaRef.current.getBoundingClientRect()
-            api.devtools.updateBounds({
-              x: Math.round(rect.left),
-              y: Math.round(rect.top),
-              width: Math.round(rect.width),
-              height: Math.round(rect.height)
-            })
-          }
-        })
-      }
-    }
-
-    const handleMouseUp = () => {
-      isDraggingRef.current = false
-      setIsDragging(false)
-      if (dragRafRef.current !== null) {
-        cancelAnimationFrame(dragRafRef.current)
-        dragRafRef.current = null
-      }
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('mouseup', handleMouseUp)
-
-      // Commit final width to persistent store once drag finishes
-      setDevToolsWidth(currentWidthRef.current)
-      syncBounds()
-    }
-
-    window.addEventListener('mousemove', handleMouseMove)
-    window.addEventListener('mouseup', handleMouseUp)
-  }
-
-  const handleClose = async () => {
-    setDevToolsOpen(false)
-    if (api.devtools?.close) {
-      await api.devtools.close()
-    }
-  }
-
-  const handleDetach = async () => {
-    setDevToolsDetached(true)
-    if (api.devtools?.detach) {
-      await api.devtools.detach()
-    }
-  }
-
-  if (!devtoolsOpen || devtoolsDetached) return null
+  }, [visible, side])
 
   return (
-    <TooltipProvider delayDuration={200}>
-      {/* Full-screen mouse capture shield active during splitter drag to prevent webview/devtools pointer hijacking */}
-      {isDragging && (
-        <div className="fixed inset-0 z-[9999] cursor-col-resize select-none pointer-events-auto bg-transparent" />
-      )}
-
-      <aside
-        ref={containerRef}
-        style={{
-          width: devtoolsWidth,
-          willChange: isDragging ? 'width' : 'auto'
-        }}
-        className="h-full relative flex flex-col bg-background border-l border-border select-none z-30 shrink-0"
-      >
-        {/* Draggable Vertical Splitter Handle */}
-        <div
-          onMouseDown={handleMouseDown}
-          className="absolute -left-1.5 top-0 bottom-0 w-3 cursor-col-resize z-40 group flex items-center justify-center hover:bg-transparent"
-          title="Drag to resize Developer Tools"
+    <div ref={frame} className={`flex min-w-0 min-h-0 flex-1 ${bottom || detached ? 'flex-col' : ''}`}>
+      {children}
+      {open && (
+        <aside
+          className={`relative flex flex-col shrink-0 bg-background select-none ${visible && side === 'left' ? 'order-first' : ''}`}
+          style={detached ? undefined : bottom ? { height, maxHeight: '75%' } : { width, maxWidth: '75%' }}
         >
-          <div className="w-0.5 h-full group-hover:w-1 group-hover:bg-primary transition-all duration-150" />
-        </div>
-
-        {/* DevTools Top Header Bar */}
-        <div className="h-9 px-3 flex items-center justify-between border-b border-border bg-muted/40 shrink-0 text-xs text-foreground font-semibold">
-          <div className="flex items-center gap-2">
-            <Code2 className="w-3.5 h-3.5 text-primary" />
-            <span className="font-semibold text-xs tracking-tight">Developer Tools</span>
-          </div>
-
-          <div className="flex items-center gap-0.5">
-            {/* Detach to Window button */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={handleDetach}
-                  className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                  aria-label="Detach DevTools to window"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
+          <div
+            hidden={detached}
+            role="separator"
+            aria-label="Resize Developer Tools"
+            aria-orientation={bottom ? 'horizontal' : 'vertical'}
+            className={`absolute z-40 touch-none hover:bg-primary/50 active:bg-primary/60 ${
+              bottom ? 'inset-x-0 top-0 h-1 cursor-row-resize' :
+              'inset-y-0 w-1 cursor-col-resize ' + (side === 'left' ? 'right-0' : 'left-0')
+            }`}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return
+              e.currentTarget.setPointerCapture(e.pointerId)
+              drag.current = e.pointerId
+            }}
+            onLostPointerCapture={() => { drag.current = null }}
+            onPointerMove={(e) => {
+              if (drag.current !== e.pointerId || !frame.current) return
+              const r = frame.current.getBoundingClientRect()
+              if (bottom) setHeight(Math.min(r.height * 0.75, Math.max(180, r.bottom - e.clientY)))
+              else setWidth(Math.min(r.width * 0.75, Math.max(280, side === 'left' ? e.clientX - r.left : r.right - e.clientX)))
+            }}
+          />
+          <div className="h-8 px-2 flex items-center gap-1 shrink-0 bg-muted/40 text-xs border-b border-border">
+            <button className={button} aria-pressed={deviceToolbar} aria-label="Toggle device toolbar"
+              title={`Toggle device toolbar (${modKey}+Shift+M)`} onClick={toggleDeviceToolbar}>
+              <MonitorSmartphone size={16} />
+            </button>
+            <button className={button} aria-label="Reload inspected page"
+              title={`Reload inspected page (${modKey}+R)`} onClick={() => void api.devtools.reload()}>
+              <RotateCw size={15} />
+            </button>
+            <span className="flex-1 truncate font-medium">
+              {detached ? 'Developer Tools in separate window' : 'Developer Tools'}
+            </span>
+            <div role="group" aria-label="Dock side" className="flex shrink-0">
+              {detached ? (
+                <button className="px-2 rounded h-6 text-primary hover:bg-primary/10"
+                  onClick={() => void api.devtools.dock()}>
+                  Dock back
                 </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <p>Detach to separate window</p>
-              </TooltipContent>
-            </Tooltip>
-
-            {/* Close button */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={handleClose}
-                  className="w-6 h-6 rounded flex items-center justify-center text-muted-foreground hover:text-destructive-foreground hover:bg-destructive transition-colors cursor-pointer"
-                  aria-label="Close DevTools"
-                >
-                  <X className="w-3.5 h-3.5" />
+              ) : (
+                <button className={button} title="Undock into separate window" aria-label="Undock into separate window"
+                  onClick={() => void api.devtools.detach()}>
+                  <ExternalLink size={15} />
                 </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <p>Close Developer Tools</p>
-              </TooltipContent>
-            </Tooltip>
+              )}
+              {(Object.keys(sides) as Side[]).map((position) => {
+                const Icon = sides[position]
+                const label = 'Dock to ' + position
+                return (
+                  <button key={position} className={button} aria-pressed={visible && side === position}
+                    title={label} aria-label={label} onClick={() => {
+                      setSide(position)
+                      if (detached) void api.devtools.dock()
+                      localStorage.setItem('devtools.dockSide', position)
+                    }}>
+                    <Icon size={16} />
+                  </button>
+                )
+              })}
+            </div>
+            <button className={button} title="Close Developer Tools" aria-label="Close Developer Tools"
+              onClick={() => void api.devtools.close()}>
+              <X size={16} />
+            </button>
           </div>
-        </div>
-
-        {/* Content Area placeholder where Electron WebContentsView is docked */}
-        <div
-          ref={contentAreaRef}
-          className="flex-1 w-full h-full relative overflow-hidden bg-background"
-        />
-      </aside>
-    </TooltipProvider>
+          {visible && (
+            <div ref={content} className={`flex-1 min-h-0 ${bottom ? '' : side === 'left' ? 'mr-1' : 'ml-1'}`} />
+          )}
+        </aside>
+      )}
+    </div>
   )
 }

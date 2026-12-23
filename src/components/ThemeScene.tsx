@@ -5,12 +5,7 @@ import { useThemeStore } from '@/store/useThemeStore'
 import './theme-scene.css'
 import { Autumn, Spring, Summer, WinterCabin } from './Seasons'
 
-// Stable geometry keeps the scene still across search edits and clock ticks.
-const points = Array.from({ length: 38 }, (_, i) => ({
-  x: (i * 137 + 29) % 560,
-  y: (i * i * 11 + 17 * i + 7) % 63,
-  delay: `-${(i * 1.73) % 9}s`
-}))
+import { useFallingPoints } from './useFallingPoints'
 
 function ChristmasTree() {
   return (
@@ -57,6 +52,7 @@ function ChristmasTree() {
 }
 
 function Weather({ snow }: { snow: boolean }) {
+  const points = useFallingPoints(76)
   return (
     <g
       className="scene-motion-only"
@@ -71,9 +67,8 @@ function Weather({ snow }: { snow: boolean }) {
           strokeWidth={snow ? 2.6 - layer : 1}
           style={{ animationDuration: snow ? `${5 + layer * 3}s` : `${1.3 + layer * 0.7}s` }}
           d={points
-            .map(({ x, y }) => {
-              const left = (x + layer * 73) % 560
-              const top = (y * 3 + layer * 17) % 88
+            .slice(layer * 38, (layer + 1) * 38)
+            .map(({ x: left, y: top }) => {
               const drop = snow ? 'v.5' : 'l-2 7'
               return `M${left} ${top}${drop}M${left + (snow ? 0 : 24)} ${top - 88}${drop}`
             })
@@ -85,6 +80,7 @@ function Weather({ snow }: { snow: boolean }) {
 }
 
 function Blossoms({ orchid }: { orchid: boolean }) {
+  const petals = useFallingPoints(12)
   return (
     <>
       <path
@@ -122,11 +118,11 @@ function Blossoms({ orchid }: { orchid: boolean }) {
           <circle r="4" fill="light-dark(#db7807, #ffcc74)" />
         </g>
       ))}
-      {points.slice(0, 12).map(({ x, delay }) => (
+      {petals.map(({ x, animationDelay, animationDuration }, i) => (
         <ellipse
-          key={x}
+          key={i}
           className="scene-petal"
-          style={{ animationDelay: delay }}
+          style={{ animationDelay, animationDuration }}
           cx={x}
           cy="0"
           rx="2.5"
@@ -259,26 +255,44 @@ function Artwork({ theme }: { theme: string }) {
 export const ThemeScene = memo(function ThemeScene() {
   const theme = useThemeStore((state) => state.accent.replace(/^ide-/, ''))
   const animate = useBrowserStore(
-    (state) => !!state.settings && state.settings.themeAnimations !== false
+    (state) => !!state.settings && state.settings.startPageSceneAnimations !== false
   )
   const seasonal = ['spring', 'summer', 'autumn', 'winter'].includes(theme)
   const scene = useRef<SVGSVGElement>(null)
   useEffect(() => {
     const element = scene.current
     if (!element || !animate) return
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let visible = false
-    const sync = () => element.toggleAttribute('data-paused', !visible || document.hidden)
+    let timer: number | undefined
+    let elapsed = 0
+    // SVG animation can repaint the whole landscape. Sample its CSS keyframes
+    // together at 15 fps, keeping their easing and staggered start times.
+    const sync = () => {
+      window.clearInterval(timer)
+      if (!visible || document.hidden || motion.matches) return
+      const animations = element.getAnimations({ subtree: true })
+      if (!animations.length) return
+      const start = performance.now() - elapsed
+      timer = window.setInterval(() => {
+        elapsed = performance.now() - start
+        for (const animation of animations) animation.currentTime = elapsed
+      }, 1000 / 15)
+    }
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
       sync()
     })
     observer.observe(element)
+    motion.addEventListener('change', sync)
     document.addEventListener('visibilitychange', sync)
     return () => {
+      window.clearInterval(timer)
       observer.disconnect()
+      motion.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [animate])
+  }, [animate, theme])
   return (
     <svg
       ref={scene}

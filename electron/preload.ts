@@ -188,6 +188,7 @@ const hardenedApi: ElectronAPI = {
   },
 
   devtools: {
+    reload: () => ipcRenderer.invoke('devtools:reload'),
     open: (webContentsId?: number, bounds?: { x: number; y: number; width: number; height: number }) =>
       ipcRenderer.invoke('devtools:open', { webContentsId, bounds }),
     inspect: (webContentsId: number, x: number, y: number, bounds?: { x: number; y: number; width: number; height: number }) =>
@@ -197,9 +198,10 @@ const hardenedApi: ElectronAPI = {
     setOverlayRects: (rects: { x: number; y: number; width: number; height: number }[]) =>
       ipcRenderer.invoke('devtools:overlay-rects', rects),
     detach: () => ipcRenderer.invoke('devtools:detach'),
+    dock: () => ipcRenderer.invoke('devtools:dock'),
     close: () => ipcRenderer.invoke('devtools:close'),
     getState: () => ipcRenderer.invoke('devtools:getState'),
-    syncActiveTab: (webContentsId: number) =>
+    syncActiveTab: (webContentsId: number | null) =>
       ipcRenderer.invoke('devtools:sync-active-tab', { webContentsId }),
     onStateChanged: (callback: (state: any) => void) => {
       const handler = (_: unknown, state: any) => callback(state)

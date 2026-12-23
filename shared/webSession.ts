@@ -32,8 +32,31 @@ export function isSignInHostname(hostname: string | null | undefined): boolean {
 export function isSignInUrl(rawUrl: string | null | undefined): boolean {
   if (!rawUrl || typeof rawUrl !== 'string') return false
   try {
-    return isSignInHostname(new URL(rawUrl).hostname)
+    const url = new URL(rawUrl)
+    return isSignInHostname(url.hostname) || isGitHubSignIn(url)
   } catch {
     return false
   }
+}
+
+// GitHub hosts both ordinary repositories and sign-in pages on the same origin.
+export function isGitHubSignIn(url: URL): boolean {
+  return (
+    url.origin === 'https://github.com' &&
+    /^\/(?:login|session|sessions|auth\/(?:google|apple)|social_login)(?:\/|$)/.test(url.pathname)
+  )
+}
+
+// A restored tab only has a URL. A provider POST or a consumed authorization
+// code cannot be replayed after the browser restarts.
+export function restorableTabUrl(rawUrl: string): string {
+  if (typeof rawUrl !== 'string' || !rawUrl.startsWith('https://github.com/')) return rawUrl
+  const url = new URL(rawUrl)
+  if (!isGitHubSignIn(url)) return rawUrl
+  const params = url.searchParams
+  if (
+    /\/(?:callback|social_login)(?:\/|$)/.test(url.pathname) ||
+    (params.has('state') && (params.has('code') || params.has('error')))
+  ) return 'https://github.com/login'
+  return rawUrl
 }

@@ -1,5 +1,7 @@
 ﻿import { useId } from 'react'
 
+import { useFallingPoints } from './useFallingPoints'
+
 // Seeded coordinates keep small landscape details still across renders.
 export function scatter(count: number, draw: (i: number, random: () => number) => string) {
   let seed = 9817
@@ -214,6 +216,7 @@ const canopy = scatter(80, (_, r) => {
 
 export function Autumn() {
   const id = useId()
+  const falling = useFallingPoints(14)
   const leaves = ['#e59416', '#c74723', '#f47527', '#a73227']
   return (
     <>
@@ -252,11 +255,11 @@ export function Autumn() {
         />
       ))}
       <path d={flowers} stroke="#ffd863" opacity=".45" strokeWidth="1.5" />
-      {Array.from({ length: 14 }, (_, i) => (
-        <g key={i} transform={`translate(${((i * 149) % 550) + 18} 0)`}>
+      {falling.map(({ x, animationDelay, animationDuration }, i) => (
+        <g key={i} transform={`translate(${x} 0)`}>
           <g
             className="scene-motion-only scene-petal"
-            style={{ animationDelay: `-${i * 1.74}s`, animationDuration: `${5 + (i % 4)}s` }}
+            style={{ animationDelay, animationDuration }}
           >
             <path
               transform={`scale(${0.55 + (i % 4) * 0.1})`}
