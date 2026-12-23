@@ -531,7 +531,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
               </div>
             )}
 
-            <nav className="flex-1 px-2.5 pb-3 space-y-0.5 overflow-y-auto" data-lenis-prevent>
+            <nav className="flex-1 px-2.5 pt-1 pb-3 space-y-0.5 overflow-y-auto" data-lenis-prevent>
               {filteredNavItems.map((item, idx) => {
                 const IconComp = item.icon
                 const isSelected = activeTab === item.id
@@ -545,7 +545,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       aria-current={isSelected ? 'page' : undefined}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12.5px] transition-all text-left cursor-pointer ${
                         isSelected
-                          ? 'bg-primary/12 text-foreground font-semibold'
+                          ? 'bg-primary/[0.12] text-foreground font-semibold shadow-md shadow-black/10 dark:shadow-black/30'
                           : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground font-medium'
                       }`}
                     >
