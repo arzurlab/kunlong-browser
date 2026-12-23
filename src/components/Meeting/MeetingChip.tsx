@@ -71,7 +71,7 @@ export const MeetingChip: React.FC = () => {
           title={`${active.title}: ${upcoming ? 'starts' : 'started'} ${new Date(active.startAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
         >
           {upcoming ? <Video className="w-3.5 h-3.5" /> : <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />}
-          <span>{label}</span>
+          <span className="hidden lg:inline">{label}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={6} className="w-64 p-3 rounded-2xl bg-popover border border-border shadow-2xl space-y-3 z-50">

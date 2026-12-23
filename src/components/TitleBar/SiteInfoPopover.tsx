@@ -108,12 +108,12 @@ export const SiteInfoPopover: React.FC<SiteInfoPopoverProps> = ({ url }) => {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="shrink-0 flex items-center justify-center p-1 rounded-md hover:bg-muted/60 transition-colors cursor-pointer mr-1.5"
-        title={isSecure ? 'Connection is secure — view site info' : 'Site information & cookies'}
+        title={overridden ? 'Not secure ? view site info' : isSecure ? 'Connection is secure — view site info' : 'Site information & cookies'}
       >
         {overridden ? (
           <span className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-destructive">
             <AlertTriangle className="w-3.5 h-3.5" />
-            Not secure
+            <span className="address-warning">Not secure</span>
           </span>
         ) : isSecure ? (
           <Lock className="w-3.5 h-3.5 text-emerald-500" />
@@ -125,7 +125,7 @@ export const SiteInfoPopover: React.FC<SiteInfoPopoverProps> = ({ url }) => {
       {isOpen && (
         <div
           ref={popoverRef}
-          className="absolute left-0 top-full mt-2 w-80 rounded-2xl bg-popover border border-border shadow-2xl p-4 z-50 text-foreground animate-in fade-in zoom-in-95 duration-150 select-none text-xs"
+          className="absolute left-0 top-full mt-2 w-80 max-sm:w-72 rounded-2xl bg-popover border border-border shadow-2xl p-4 z-50 text-foreground animate-in fade-in zoom-in-95 duration-150 select-none text-xs"
         >
           {/* Header */}
           <div className="flex items-start justify-between pb-3 border-b border-border">

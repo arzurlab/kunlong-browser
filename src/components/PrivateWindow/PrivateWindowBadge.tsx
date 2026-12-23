@@ -27,6 +27,6 @@ export const PrivatePill: React.FC = () => (
     className="flex items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-full bg-violet-500/20 border border-violet-500/40 text-violet-200 text-[11.5px] font-semibold shrink-0"
     title="Private window: nothing is saved after you close it"
   >
-    <EyeOff className="w-3.5 h-3.5" /> Private
+    <EyeOff className="w-3.5 h-3.5" /> <span className="hidden lg:inline">Private</span>
   </span>
 )

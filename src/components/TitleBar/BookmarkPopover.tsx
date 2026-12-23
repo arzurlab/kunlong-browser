@@ -181,7 +181,7 @@ export const BookmarkPopover: React.FC<BookmarkPopoverProps> = ({ url, title = '
   if (!url || !/^(https?|file):/i.test(url)) return null
 
   return (
-    <div className="relative flex items-center">
+    <div className="address-bookmark relative flex items-center">
       <button
         ref={buttonRef}
         type="button"

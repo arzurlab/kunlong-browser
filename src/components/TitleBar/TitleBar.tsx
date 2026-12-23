@@ -458,11 +458,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
   return (
     <div
       onDoubleClick={handleMaximize}
-      className="relative h-10 w-full flex items-center justify-between select-none app-drag bg-chrome border-b border-border text-xs text-muted-foreground z-50 px-2 gap-2"
+      className="relative h-10 w-full flex items-center justify-between select-none app-drag bg-chrome border-b border-border text-xs text-muted-foreground z-50 px-1 gap-1 sm:px-2 sm:gap-2"
     >
       <SeasonalEffects surface="toolbar" />
       {/* Left: macOS traffic lights space + Sidebar toggle + App logo + Space badge + Navigation */}
-      <div className="flex items-center gap-1.5 h-full app-no-drag shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-1.5 h-full app-no-drag shrink-0">
         {/* On macOS: Reserve traffic lights zone so sidebar collapse button doesn't collide */}
         {isMac && !topBarTabs && <div className="w-[74px] h-full shrink-0 app-drag" />}
 
@@ -478,9 +478,9 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
         </div>
 
         {/* Logo (shown in the tab row instead when tabs are on top) */}
-        {!topBarTabs && <BrandMark />}
+        {!topBarTabs && <BrandMark className="max-sm:hidden max-lg:[&>span]:hidden" />}
 
-        {!topBarTabs && spaceMenu}
+        {!topBarTabs && <div className="hidden lg:contents">{spaceMenu}</div>}
 
         <NewYearCountdown compact />
         {/* Divider */}
@@ -517,7 +517,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
       {/* Center: Full MS Edge Style Omnibox Address & Search Bar */}
       <div
         ref={containerRef}
-        className="flex-1 flex items-center justify-center min-w-0 max-w-4xl px-1 relative app-no-drag"
+        className="[container-type:inline-size] flex-1 flex items-center justify-center min-w-0 max-w-4xl px-1 relative app-no-drag"
       >
         <div
           onClick={(e) => {
@@ -530,7 +530,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
               inputRef.current.select()
             }
           }}
-          className={`w-full h-8 flex items-center px-3 rounded-full border transition-colors shadow-2xs group cursor-text ${
+          className={`address-bar w-full h-8 flex items-center px-3 rounded-full border transition-colors shadow-2xs group cursor-text ${
             isPrivateTab
               ? isFocused
                 ? 'bg-background border-violet-500 ring-2 ring-violet-500/25 shadow-sm'
@@ -541,13 +541,13 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
           }`}
         >
           {/* Security / Search Icon on the left */}
-          {isPrivateTab && (
+          {isPrivateTab && !isPrivateWindow && (
             <span
               title="Private tab: no history, cookies wiped when the last private tab closes"
               className="shrink-0 flex items-center gap-1 mr-2 px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-400 text-[10.5px] font-semibold select-none"
             >
               <EyeOff className="w-3 h-3" />
-              <span className="hidden md:inline">Private</span>
+              <span className="address-label hidden md:inline">Private</span>
             </span>
           )}
           {isFocused ? (
@@ -592,7 +592,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
             }
             spellCheck={false}
             autoComplete="off"
-            className={`w-full h-full bg-transparent border-none outline-none text-foreground text-[13.5px] font-normal placeholder:text-muted-foreground select-text truncate transition-[filter] duration-150 ${
+            className={`min-w-0 flex-1 h-full bg-transparent border-none outline-none text-foreground text-[13.5px] font-normal placeholder:text-muted-foreground select-text truncate transition-[filter] duration-150 ${
               blurLinks && !isFocused && (urlInfo.displayText || inputValue)
                 ? 'blur-[5px] hover:blur-none focus:blur-none'
                 : ''
@@ -619,7 +619,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
             <button
               onClick={handleResetZoom}
               title="Click to reset zoom to 100% (Ctrl+0)"
-              className="px-2 py-0.5 rounded-full bg-primary/10 hover:bg-primary/25 text-primary border border-primary/30 text-[11px] font-mono font-bold flex items-center gap-1 transition-all mr-1"
+              className="address-zoom px-2 py-0.5 rounded-full bg-primary/10 hover:bg-primary/25 text-primary border border-primary/30 text-[11px] font-mono font-bold flex items-center gap-1 transition-all mr-1"
             >
               <span>{currentZoom}%</span>
               <X className="w-2.5 h-2.5" />
@@ -634,7 +634,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
                 window.dispatchEvent(new CustomEvent('tct:toggle-pip'))
               }}
               title={`Picture-in-picture (${shortcutLabel('toggle-pip')})`}
-              className="p-1 mr-1 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+              className="address-pip p-1 mr-1 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
             >
               <PictureInPicture2 className="w-3.5 h-3.5" />
             </button>
@@ -649,7 +649,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
               title="Install this extension in Kunlong"
             >
               <PuzzleIcon className="w-3 h-3" />
-              Add to Kunlong
+              <span className="address-label">Add to Kunlong</span>
             </button>
           )}
           {!isFocused && blurLinks && (
@@ -661,7 +661,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
               }}
               title={`Blur links is active — click to turn off (${shortcutLabel('toggle-blur-links')})`}
               aria-label="Turn off blur links"
-              className="p-1 mr-1 rounded-md text-primary bg-primary/10 hover:bg-primary/20 transition-colors shrink-0 cursor-pointer"
+              className="address-blur p-1 mr-1 rounded-md text-primary bg-primary/10 hover:bg-primary/20 transition-colors shrink-0 cursor-pointer"
             >
               <EyeOff className="w-3.5 h-3.5" />
             </button>
@@ -679,14 +679,14 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
 
           {/* Search Engine Badge when showing search query */}
           {!isFocused && urlInfo.isSearch && urlInfo.searchEngineName && (
-            <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-medium ml-2 shrink-0 hidden lg:inline-block select-none">
+            <span className="address-label text-[11px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground font-medium ml-2 shrink-0 hidden lg:inline-block select-none">
               {urlInfo.searchEngineName}
             </span>
           )}
 
           {/* Shortcut hint */}
           {!isFocused && (
-            <span className="text-[11px] text-muted-foreground/70 ml-2 font-mono group-hover:text-muted-foreground hidden md:inline-block shrink-0 select-none">
+            <span className="address-label text-[11px] text-muted-foreground/70 ml-2 font-mono group-hover:text-muted-foreground hidden md:inline-block shrink-0 select-none">
               {modKey}+L
             </span>
           )}
@@ -812,14 +812,20 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
 
       {/* Right: Actions (Tools Dropdown Menu) & Window Controls */}
       <div className="flex items-center gap-1 app-no-drag shrink-0">
-        <PinnedExtensions />
-        <PinnedHeaderTools />
+        <div className="toolbar-pins hidden md:contents">
+          <PinnedExtensions />
+          <PinnedHeaderTools />
+        </div>
 
-        <DownloadsButton />
+        <div className="hidden sm:contents">
+          <DownloadsButton />
+        </div>
         <MeetingChip />
-        <FavoritesPopover />
-        <ExtensionsPopover />
-        <SplitViewPopover />
+        <div className="hidden md:contents">
+          <FavoritesPopover />
+          <ExtensionsPopover />
+          <SplitViewPopover />
+        </div>
         {isPrivateWindow && <PrivatePill />}
         <ToolsMenu hasActiveDownload={hasActiveDownload} />
 

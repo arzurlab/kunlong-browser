@@ -108,7 +108,7 @@ export const SiteShieldPopover: React.FC<SiteShieldPopoverProps> = ({ url }) => 
   }
 
   return (
-    <div className="relative inline-flex items-center">
+    <div className="address-shield relative inline-flex items-center">
       {/* Omnibox Shield Trigger Icon */}
       <button
         ref={buttonRef}
