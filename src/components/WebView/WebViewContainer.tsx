@@ -2006,7 +2006,6 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       : effectiveActiveId
 
     // Use the same pane as the layout, including the fallback during tab restoration.
-    const devtoolsOpen = useBrowserStore((s) => s.devtoolsOpen)
     const [inspectRequest, setInspectRequest] = useState<string | null>(null)
     const onStartPage = isStartPageUrl(tabs.find((tab) => tab.id === effectiveFocusedId)?.url)
     useEffect(() => {
@@ -2025,27 +2024,23 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       if (inspectRequest && (inspectRequest !== effectiveFocusedId || onStartPage)) {
         setInspectRequest(null)
       }
-      if (!effectiveFocusedId || onStartPage) {
-        if (devtoolsOpen) void api.devtools.close()
+      // Keep reporting focus while the dock is hidden so returning to its tab restores it.
+      const page = effectiveFocusedId && webviewsRef.current.get(effectiveFocusedId)
+      if (!page || onStartPage) {
+        void api.devtools.syncActiveTab(null)
         return
       }
-      if (!devtoolsOpen && inspectRequest !== effectiveFocusedId) return
-      const page = webviewsRef.current.get(effectiveFocusedId)
-      if (!page) return
       // getWebContentsId can throw until Electron attaches a new or waking guest.
       const sync = (): void => {
-        let id: number
+        let id: number | null = null
         try {
           id = page.getWebContentsId()
-        } catch {
-          return
-        }
-        if (!id) return
-        if (inspectRequest === effectiveFocusedId) {
+        } catch {}
+        if (id && inspectRequest === effectiveFocusedId) {
           setInspectRequest(null)
           void api.devtools.open(id)
         } else {
-          void api.devtools.syncActiveTab(id)
+          void api.devtools.syncActiveTab(id || null)
         }
       }
       page.addEventListener('did-attach', sync)
@@ -2055,7 +2050,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
         page.removeEventListener('did-attach', sync)
         page.removeEventListener('dom-ready', sync)
       }
-    }, [devtoolsOpen, inspectRequest, effectiveFocusedId, onStartPage, webviewMounts])
+    }, [inspectRequest, effectiveFocusedId, onStartPage, webviewMounts])
 
     // Keep webview DOM order independent of tab order: if React calls insertBefore on a
     // <webview> node when tabs are reordered, Chromium/Electron detaches and reloads it.

@@ -19,6 +19,7 @@ export function devToolsFor(sender: WebContents): DevToolsManager {
 
 export class DevToolsManager {
   private target: WebContents | null = null
+  private targetActive = false
   private view: WebContentsView | null = null
   private detached: BrowserWindow | null = null
   private ready = false
@@ -45,6 +46,7 @@ export class DevToolsManager {
         })
         this.view = view
         this.target = target
+        this.targetActive = true
         const host = this.detached ?? this.owner
         host.contentView.addChildView(view)
         this.layout()
@@ -80,6 +82,7 @@ export class DevToolsManager {
         target.setDevToolsWebContents(view.webContents)
         target.openDevTools({ mode: 'detach' })
       }
+      if (!this.targetActive) this.syncActiveTab(target)
       if (point) target.inspectElement(point.x, point.y)
       this.detached?.focus()
       this.view?.webContents.focus()
@@ -125,13 +128,20 @@ export class DevToolsManager {
   }
 
   public toggle(target: WebContents): void {
-    if (this.detached) this.dock()
-    else if (this.view) this.closeAll()
-    else this.open(target)
+    if (target !== this.target || !this.targetActive) this.open(target)
+    else if (this.detached) this.dock()
+    else this.closeAll()
   }
 
-  public syncActiveTab(target: WebContents): void {
-    if (this.view && this.target !== target) this.open(target)
+  // Focus changes only affect visibility. Only an explicit inspection can attach to a new guest.
+  public syncActiveTab(active: WebContents | null): void {
+    if (!this.view || (active && active.hostWebContents !== this.owner.webContents)) return
+    const visible = this.target === active
+    if (this.targetActive === visible) return
+    this.targetActive = visible
+    if (!visible) this.pickWhenReady = false
+    this.layout()
+    this.broadcastState()
   }
 
   public setOverlayRects(rects: Rectangle[]): void {
@@ -155,7 +165,7 @@ export class DevToolsManager {
     // The renderer measures the actual pane, including sidebar and toolbar offsets.
     const b = this.bounds
     if (b) this.view.setBounds(b)
-    this.view.setVisible(!!b && !this.overlays.some(
+    this.view.setVisible(this.targetActive && !!b && !this.overlays.some(
       (r) => r.x < b.x + b.width && r.x + r.width > b.x && r.y < b.y + b.height && r.y + r.height > b.y
     ))
   }
@@ -202,7 +212,7 @@ export class DevToolsManager {
     this.layout()
     if (this.owner.isMinimized()) this.owner.restore()
     this.owner.focus()
-    this.view.webContents.focus()
+    if (this.targetActive) this.view.webContents.focus()
     this.broadcastState()
   }
 
@@ -211,6 +221,7 @@ export class DevToolsManager {
     this.ready = false
     this.pickWhenReady = false
     this.target = null
+    this.targetActive = false
     this.view = null
     if (target && !target.isDestroyed()) {
       target.off('destroyed', this.closeAll)
@@ -236,7 +247,9 @@ export class DevToolsManager {
   }
 
   public getState(): { isOpen: boolean; isDetached: boolean; isDocked: boolean } {
-    return { isOpen: !!this.view, isDetached: !!this.detached, isDocked: !!this.view && !this.detached }
+    // The browser controls describe the focused tab, even when another tab has a detached inspector.
+    const isOpen = !!this.view && this.targetActive
+    return { isOpen, isDetached: isOpen && !!this.detached, isDocked: isOpen && !this.detached }
   }
 
   private broadcastState(): void {

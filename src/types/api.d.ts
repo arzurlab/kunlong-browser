@@ -783,7 +783,7 @@ export interface ElectronAPI {
     dock: () => Promise<void>;
     close: () => Promise<void>;
     getState: () => Promise<DevToolsState>;
-    syncActiveTab: (webContentsId: number) => Promise<void>;
+    syncActiveTab: (webContentsId: number | null) => Promise<void>;
     onStateChanged: (callback: (state: DevToolsState) => void) => () => void;
   };
   webview: {

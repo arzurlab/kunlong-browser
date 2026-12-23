@@ -305,11 +305,9 @@ export function registerAllIpc(
     return devToolsFor(event.sender).getState()
   })
 
-  secureHandle(ipcMain, 'devtools:sync-active-tab', Schemas.devtoolsSyncTab, async (event, { webContentsId }: { webContentsId: number }) => {
-    const wc = webContents.fromId(webContentsId)
-    if (wc && !wc.isDestroyed()) {
-      devToolsFor(event.sender).syncActiveTab(wc)
-    }
+  secureHandle(ipcMain, 'devtools:sync-active-tab', Schemas.devtoolsSyncTab, async (event, { webContentsId }: { webContentsId: number | null }) => {
+    const wc = webContentsId === null ? null : webContents.fromId(webContentsId)
+    devToolsFor(event.sender).syncActiveTab(wc && !wc.isDestroyed() ? wc : null)
   })
 
   // Webview Whitelisted Context-Menu Action Proxy

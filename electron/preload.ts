@@ -201,7 +201,7 @@ const hardenedApi: ElectronAPI = {
     dock: () => ipcRenderer.invoke('devtools:dock'),
     close: () => ipcRenderer.invoke('devtools:close'),
     getState: () => ipcRenderer.invoke('devtools:getState'),
-    syncActiveTab: (webContentsId: number) =>
+    syncActiveTab: (webContentsId: number | null) =>
       ipcRenderer.invoke('devtools:sync-active-tab', { webContentsId }),
     onStateChanged: (callback: (state: any) => void) => {
       const handler = (_: unknown, state: any) => callback(state)

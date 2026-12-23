@@ -382,7 +382,7 @@ export const Schemas = {
     height: z.number()
   })).max(20),
   devtoolsSyncTab: z.object({
-    webContentsId: z.number().int().positive()
+    webContentsId: z.number().int().positive().nullable()
   }),
 
   // Webview Action Proxy - Whitelisted methods only
