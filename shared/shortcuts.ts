@@ -82,6 +82,7 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
  * Ctrl+/ in Google Docs ...).
  */
 export const BROWSER_FIRST = new Set([
+  'toggle-devtools',
   'new-tab',
   'new-window',
   'new-private-tab',

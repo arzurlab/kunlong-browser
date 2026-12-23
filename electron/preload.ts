@@ -188,6 +188,7 @@ const hardenedApi: ElectronAPI = {
   },
 
   devtools: {
+    togglePicker: () => ipcRenderer.invoke('devtools:toggle-picker'),
     open: (webContentsId?: number, bounds?: { x: number; y: number; width: number; height: number }) =>
       ipcRenderer.invoke('devtools:open', { webContentsId, bounds }),
     inspect: (webContentsId: number, x: number, y: number, bounds?: { x: number; y: number; width: number; height: number }) =>
@@ -197,6 +198,7 @@ const hardenedApi: ElectronAPI = {
     setOverlayRects: (rects: { x: number; y: number; width: number; height: number }[]) =>
       ipcRenderer.invoke('devtools:overlay-rects', rects),
     detach: () => ipcRenderer.invoke('devtools:detach'),
+    dock: () => ipcRenderer.invoke('devtools:dock'),
     close: () => ipcRenderer.invoke('devtools:close'),
     getState: () => ipcRenderer.invoke('devtools:getState'),
     syncActiveTab: (webContentsId: number) =>

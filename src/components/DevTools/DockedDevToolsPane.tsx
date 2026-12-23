@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactElement } from 'react'
-import { ExternalLink, PanelBottom, PanelLeft, PanelRight, X } from 'lucide-react'
+import { ExternalLink, MonitorSmartphone, PanelBottom, PanelLeft, PanelRight, SquareMousePointer, X } from 'lucide-react'
+import { modKey } from '@/lib/platform'
 import { api } from '@/lib/ipc'
 import { useBrowserStore } from '@/store/useBrowserStore'
 
@@ -14,7 +15,11 @@ function initialSide(): Side {
 const button = 'grid place-items-center rounded size-6 hover:bg-muted-foreground/15 aria-pressed:bg-primary/15 aria-pressed:text-primary'
 
 export function DockedDevToolsPane({ children }: PropsWithChildren): ReactElement {
-  const visible = useBrowserStore((s) => s.devtoolsOpen && !s.devtoolsDetached)
+  const open = useBrowserStore((s) => s.devtoolsOpen)
+  const detached = useBrowserStore((s) => s.devtoolsDetached)
+  const deviceToolbar = useBrowserStore((s) => s.deviceToolbar)
+  const toggleDeviceToolbar = useBrowserStore((s) => s.toggleDeviceToolbar)
+  const visible = open && !detached
   const [side, setSide] = useState(initialSide)
   const [width, setWidth] = useState(480)
   const [height, setHeight] = useState(320)
@@ -24,7 +29,9 @@ export function DockedDevToolsPane({ children }: PropsWithChildren): ReactElemen
   const bottom = side === 'bottom'
 
   useEffect(() => api.devtools.onStateChanged(({ isOpen, isDetached }) => {
-    useBrowserStore.setState({ devtoolsOpen: isOpen, devtoolsDetached: isDetached })
+    useBrowserStore.setState((s) => ({
+      devtoolsOpen: isOpen, devtoolsDetached: isDetached, deviceToolbar: isOpen && s.deviceToolbar
+    }))
   }), [])
 
   useLayoutEffect(() => {
@@ -50,14 +57,15 @@ export function DockedDevToolsPane({ children }: PropsWithChildren): ReactElemen
   }, [visible, side])
 
   return (
-    <div ref={frame} className={`flex min-w-0 min-h-0 flex-1 ${bottom ? 'flex-col' : ''}`}>
+    <div ref={frame} className={`flex min-w-0 min-h-0 flex-1 ${bottom || detached ? 'flex-col' : ''}`}>
       {children}
-      {visible && (
+      {open && (
         <aside
-          className={`relative flex flex-col shrink-0 bg-background select-none ${side === 'left' ? 'order-first' : ''}`}
-          style={bottom ? { height, maxHeight: '75%' } : { width, maxWidth: '75%' }}
+          className={`relative flex flex-col shrink-0 bg-background select-none ${visible && side === 'left' ? 'order-first' : ''}`}
+          style={detached ? undefined : bottom ? { height, maxHeight: '75%' } : { width, maxWidth: '75%' }}
         >
           <div
+            hidden={detached}
             role="separator"
             aria-label="Resize Developer Tools"
             aria-orientation={bottom ? 'horizontal' : 'vertical'}
@@ -79,19 +87,38 @@ export function DockedDevToolsPane({ children }: PropsWithChildren): ReactElemen
             }}
           />
           <div className="h-8 px-2 flex items-center gap-1 shrink-0 bg-muted/40 text-xs border-b border-border">
-            <span className="flex-1 truncate font-medium">Developer Tools</span>
+            <button className={button} aria-label="Select an element"
+              title={`Select an element in the page (${modKey}+Shift+C)`}
+              onClick={() => void api.devtools.togglePicker()}>
+              <SquareMousePointer size={16} />
+            </button>
+            <button className={button} aria-pressed={deviceToolbar} aria-label="Toggle device toolbar"
+              title={`Toggle device toolbar (${modKey}+Shift+M)`} onClick={toggleDeviceToolbar}>
+              <MonitorSmartphone size={16} />
+            </button>
+            <span className="flex-1 truncate font-medium">
+              {detached ? 'Developer Tools in separate window' : 'Developer Tools'}
+            </span>
             <div role="group" aria-label="Dock side" className="flex shrink-0">
-              <button className={button} title="Undock into separate window" aria-label="Undock into separate window"
-                onClick={() => void api.devtools.detach()}>
-                <ExternalLink size={15} />
-              </button>
+              {detached ? (
+                <button className="px-2 rounded h-6 text-primary hover:bg-primary/10"
+                  onClick={() => void api.devtools.dock()}>
+                  Dock back
+                </button>
+              ) : (
+                <button className={button} title="Undock into separate window" aria-label="Undock into separate window"
+                  onClick={() => void api.devtools.detach()}>
+                  <ExternalLink size={15} />
+                </button>
+              )}
               {(Object.keys(sides) as Side[]).map((position) => {
                 const Icon = sides[position]
                 const label = 'Dock to ' + position
                 return (
-                  <button key={position} className={button} aria-pressed={side === position}
+                  <button key={position} className={button} aria-pressed={visible && side === position}
                     title={label} aria-label={label} onClick={() => {
                       setSide(position)
+                      if (detached) void api.devtools.dock()
                       localStorage.setItem('devtools.dockSide', position)
                     }}>
                     <Icon size={16} />
@@ -104,7 +131,9 @@ export function DockedDevToolsPane({ children }: PropsWithChildren): ReactElemen
               <X size={16} />
             </button>
           </div>
-          <div ref={content} className={`flex-1 min-h-0 ${bottom ? '' : side === 'left' ? 'mr-1' : 'ml-1'}`} />
+          {visible && (
+            <div ref={content} className={`flex-1 min-h-0 ${bottom ? '' : side === 'left' ? 'mr-1' : 'ml-1'}`} />
+          )}
         </aside>
       )}
     </div>

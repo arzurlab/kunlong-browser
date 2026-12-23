@@ -2,11 +2,28 @@ import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import type { BrowserWindow, WebContents } from 'electron'
 import { DevToolsManager } from '../electron/devtools/devtoolsManager'
+import { BROWSER_FIRST, buildKeymap, matchShortcut } from '../shared/shortcuts'
 
+const { windows } = vi.hoisted(() => ({ windows: [] as EventEmitter[] }))
+vi.mock('../electron/resources', () => ({ getBrowserLogoPath: () => '' }))
 vi.mock('electron', () => ({
+  BrowserWindow: class extends EventEmitter {
+    constructor() {
+      super()
+      windows.push(this)
+    }
+    contentView = { addChildView: vi.fn(), removeChildView: vi.fn() }
+    getContentSize = (): [number, number] => [900, 700]
+    isDestroyed = (): boolean => false
+    setMenu = vi.fn()
+    show = vi.fn()
+    destroy = vi.fn()
+  },
+  Menu: { buildFromTemplate: vi.fn() },
   WebContentsView: class {
     webContents = Object.assign(new EventEmitter(), {
       isDestroyed: () => false,
+      sendInputEvent: vi.fn(),
       focus: vi.fn(),
       close: vi.fn()
     })
@@ -22,6 +39,8 @@ function fixture(): {
 } {
   const owner = Object.assign(new EventEmitter(), {
     isDestroyed: () => false,
+    isMinimized: () => false,
+    focus: vi.fn(),
     contentView: { addChildView: vi.fn(), removeChildView: vi.fn() },
     webContents: Object.assign(new EventEmitter(), { isDestroyed: () => false, send: vi.fn() })
   })
@@ -38,6 +57,84 @@ function fixture(): {
 }
 
 describe('DevTools attachment', () => {
+  it('waits for the native picker and sends its shortcut only to the DevTools frontend', () => {
+    const { manager, owner, page } = fixture()
+    const guest = page()
+    manager.open(guest)
+    const frontend = owner.contentView.addChildView.mock.calls[0][0].webContents
+    manager.togglePicker()
+    expect(frontend.sendInputEvent).not.toHaveBeenCalled()
+    guest.emit('devtools-opened')
+    expect(frontend.sendInputEvent).toHaveBeenCalledTimes(2)
+    expect(frontend.sendInputEvent).toHaveBeenCalledWith({
+      type: 'keyDown', keyCode: 'C', modifiers: [process.platform === 'darwin' ? 'meta' : 'control', 'shift']
+    })
+    manager.togglePicker()
+    expect(frontend.sendInputEvent).toHaveBeenCalledTimes(4)
+  })
+
+  it('does not carry a pending picker request into a different tab', () => {
+    const { manager, owner, page } = fixture()
+    const first = page()
+    const second = page()
+    manager.open(first)
+    manager.togglePicker()
+    manager.syncActiveTab(second)
+    first.emit('devtools-opened')
+    second.emit('devtools-opened')
+    const frontend = owner.contentView.addChildView.mock.calls[1][0].webContents
+    expect(frontend.sendInputEvent).not.toHaveBeenCalled()
+  })
+
+  it('routes F12 to the browser before page key handlers', () => {
+    const input = { key: 'F12', code: 'F12', control: false, meta: false, shift: false, alt: false }
+    const action = matchShortcut(input, buildKeymap())
+    expect(action).toBe('toggle-devtools')
+    expect(BROWSER_FIRST.has(action!)).toBe(true)
+  })
+
+  it('toggles the guest that received F12 without needing the renderer tab registry', () => {
+    const { manager, page } = fixture()
+    const guest = page()
+    manager.toggle(guest)
+    expect(guest.openDevTools).toHaveBeenCalledOnce()
+    manager.detach()
+    manager.toggle(guest)
+    expect(manager.getState().isDocked).toBe(true)
+    manager.toggle(guest)
+    expect(guest.closeDevTools).toHaveBeenCalledOnce()
+    expect(manager.getState().isOpen).toBe(false)
+  })
+
+  it.each(['window close', 'dock button'])('returns the live inspector on %s', (action) => {
+    const { manager, owner, page } = fixture()
+    const tab = page()
+    const bounds = { x: 240, y: 72, width: 400, height: 600 }
+    manager.open(tab, bounds)
+    const view = owner.contentView.addChildView.mock.calls[0][0]
+    manager.detach()
+    expect(manager.getState().isDetached).toBe(true)
+    if (action === 'window close') windows.at(-1)!.emit('close')
+    else manager.dock()
+    expect(manager.getState()).toEqual({ isOpen: true, isDetached: false, isDocked: true })
+    expect(owner.contentView.addChildView).toHaveBeenCalledTimes(2)
+    expect(owner.contentView.addChildView).toHaveBeenLastCalledWith(view)
+    expect(view.setVisible).toHaveBeenLastCalledWith(true)
+    expect(view.setBounds).toHaveBeenLastCalledWith(bounds)
+    expect(tab.closeDevTools).not.toHaveBeenCalled()
+    expect(view.webContents.close).not.toHaveBeenCalled()
+  })
+
+  it('still closes the inspector when explicitly dismissed while detached', () => {
+    const { manager, page } = fixture()
+    const tab = page()
+    manager.open(tab)
+    manager.detach()
+    manager.closeAll()
+    expect(manager.getState().isOpen).toBe(false)
+    expect(tab.closeDevTools).toHaveBeenCalledOnce()
+  })
+
   it('keeps the frontend on repeated inspection and replaces it on tab change', () => {
     const { manager, owner, page } = fixture()
     const first = page()

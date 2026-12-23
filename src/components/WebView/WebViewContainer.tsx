@@ -1,4 +1,5 @@
-import { focusedTabId, webContentsIdOf } from '@/lib/tabLifecycle'
+import { DeviceViewport } from '@/components/DevTools/DeviceViewport'
+import { focusedTabId } from '@/lib/tabLifecycle'
 import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react'
 import {
   Globe,
@@ -1097,17 +1098,19 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
 
       {/* If tab is sleeping and inactive, unmount webview to completely destroy renderer RAM */}
       {hasPageView && (
-        <webview
-          ref={webviewRef}
-          src={initialUrlRef.current}
-          partition={partitionRef.current}
-          // flex-1 + min-h-0/min-w-0: let the webview SHRINK with the window. Without min-h-0 a flex
-          // item keeps its previous (larger) size, so the page thinks it fits and won't scroll,
-          // while the bottom is clipped. (h-full also overflowed by the split-pane header height.)
-          className="w-full flex-1 min-h-0 min-w-0 bg-background border-none outline-none flex"
-          {...({ allowpopups: 'true' } as any)}
-          webpreferences="contextIsolation=yes, nodeIntegration=no, javascript=yes, sandbox=yes, webSecurity=yes, backgroundThrottling=yes"
-        />
+        <DeviceViewport focused={isActive && (!splitRole || !!isPaneFocused) && !isFullscreen}>
+          <webview
+            ref={webviewRef}
+            src={initialUrlRef.current}
+            partition={partitionRef.current}
+            // flex-1 + min-h-0/min-w-0: let the webview SHRINK with the window. Without min-h-0 a flex
+            // item keeps its previous (larger) size, so the page thinks it fits and won't scroll,
+            // while the bottom is clipped. (h-full also overflowed by the split-pane header height.)
+            className="w-full flex-1 min-h-0 min-w-0 bg-background border-none outline-none flex"
+            {...({ allowpopups: 'true' } as any)}
+            webpreferences="contextIsolation=yes, nodeIntegration=no, javascript=yes, sandbox=yes, webSecurity=yes, backgroundThrottling=yes"
+          />
+        </DeviceViewport>
       )}
 
       {/* Sleeping tab placeholder */}
@@ -1555,23 +1558,6 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       ? splitTabId
       : activeTabId
 
-  const devtoolsOpen = useBrowserStore((s) => s.devtoolsOpen)
-  useEffect(() => {
-    if (!devtoolsOpen || !navTargetTabId) return
-    const page = webviewsRef.current.get(navTargetTabId)
-    if (!page) {
-      void api.devtools.close()
-      return
-    }
-    const sync = (): void => {
-      const id = webContentsIdOf(navTargetTabId)
-      if (id) void api.devtools.syncActiveTab(id)
-    }
-    sync()
-    page.addEventListener('dom-ready', sync)
-    return () => page.removeEventListener('dom-ready', sync)
-  }, [devtoolsOpen, navTargetTabId, webviewMounts])
-
   // Poll navigation state for focused webview (primary or clicked split pane)
   useEffect(() => {
     const focusedEl = navTargetTabId ? webviewsRef.current.get(navTargetTabId) : null
@@ -2018,6 +2004,58 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
         ? splitTabId
         : effectiveActiveId
       : effectiveActiveId
+
+    // Use the same pane as the layout, including the fallback during tab restoration.
+    const devtoolsOpen = useBrowserStore((s) => s.devtoolsOpen)
+    const [inspectRequest, setInspectRequest] = useState<string | null>(null)
+    const onStartPage = isStartPageUrl(tabs.find((tab) => tab.id === effectiveFocusedId)?.url)
+    useEffect(() => {
+      const request = (): void => {
+        if (!effectiveFocusedId || onStartPage) {
+          toast('Open a web page to use Developer Tools')
+          return
+        }
+        setInspectRequest(effectiveFocusedId)
+      }
+      window.addEventListener('tct:open-devtools', request)
+      return () => window.removeEventListener('tct:open-devtools', request)
+    }, [effectiveFocusedId, onStartPage])
+
+    useEffect(() => {
+      if (inspectRequest && (inspectRequest !== effectiveFocusedId || onStartPage)) {
+        setInspectRequest(null)
+      }
+      if (!effectiveFocusedId || onStartPage) {
+        if (devtoolsOpen) void api.devtools.close()
+        return
+      }
+      if (!devtoolsOpen && inspectRequest !== effectiveFocusedId) return
+      const page = webviewsRef.current.get(effectiveFocusedId)
+      if (!page) return
+      // getWebContentsId can throw until Electron attaches a new or waking guest.
+      const sync = (): void => {
+        let id: number
+        try {
+          id = page.getWebContentsId()
+        } catch {
+          return
+        }
+        if (!id) return
+        if (inspectRequest === effectiveFocusedId) {
+          setInspectRequest(null)
+          void api.devtools.open(id)
+        } else {
+          void api.devtools.syncActiveTab(id)
+        }
+      }
+      page.addEventListener('did-attach', sync)
+      page.addEventListener('dom-ready', sync)
+      sync()
+      return () => {
+        page.removeEventListener('did-attach', sync)
+        page.removeEventListener('dom-ready', sync)
+      }
+    }, [devtoolsOpen, inspectRequest, effectiveFocusedId, onStartPage, webviewMounts])
 
     // Keep webview DOM order independent of tab order: if React calls insertBefore on a
     // <webview> node when tabs are reordered, Chromium/Electron detaches and reloads it.

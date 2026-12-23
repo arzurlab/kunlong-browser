@@ -263,6 +263,10 @@ export function registerAllIpc(
   })
 
   // DevTools docked and inspect controls
+  secureHandle(ipcMain, 'devtools:toggle-picker', null, async (event) => {
+    devToolsFor(event.sender).togglePicker()
+  })
+
   secureHandle(ipcMain, 'devtools:open', Schemas.devtoolsOpen, async (event, { webContentsId, bounds }: { webContentsId?: number; bounds?: Rectangle }) => {
     if (webContentsId) {
       const wc = webContents.fromId(webContentsId)
@@ -287,6 +291,10 @@ export function registerAllIpc(
 
   secureHandle(ipcMain, 'devtools:detach', null, async (event) => {
     devToolsFor(event.sender).detach()
+  })
+
+  secureHandle(ipcMain, 'devtools:dock', null, async (event) => {
+    devToolsFor(event.sender).dock()
   })
 
   secureHandle(ipcMain, 'devtools:close', null, async (event) => {

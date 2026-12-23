@@ -2,6 +2,7 @@ import dotenv from 'dotenv'
 import os from 'os'
 import { app, BrowserWindow, ipcMain, session, nativeTheme, powerSaveBlocker, webContents, protocol } from 'electron'
 import { createMainWindow } from './windows/mainWindow'
+import { devToolsFor } from './devtools/devtoolsManager'
 import { attachMouseNavigation } from './mouseNavigation'
 import { setupWindowsTaskbar } from './windows/taskbar'
 import { registerAllIpc } from './ipc'
@@ -496,13 +497,43 @@ ipcMain.on('page:key', (event, signature: unknown, used: unknown) => {
 function attachKeyboardShortcuts(contents: Electron.WebContents, isWebview: boolean) {
   contents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || recordingShortcuts.has(contents.id)) return
+    const mod = process.platform === 'darwin' ? input.meta : input.control
+    if (mod && input.shift && !input.alt && (input.code === 'KeyC' || input.code === 'KeyM')) {
+      const host = isWebview ? contents.hostWebContents : contents
+      if (host && !host.isDestroyed()) {
+        const tools = devToolsFor(host)
+        const picker = input.code === 'KeyC'
+        const open = tools.getState().isOpen
+        // Keep the browser's Notes shortcut when Developer Tools is closed.
+        if (open || (picker && isWebview)) {
+          event.preventDefault()
+          if (input.isAutoRepeat) return
+          if (picker) {
+            if (!open) tools.open(contents)
+            tools.togglePicker()
+          } else {
+            host.send('keyboard-shortcut:trigger', 'toggle-device-toolbar')
+          }
+          return
+        }
+      }
+    }
     const action = matchShortcut(input, currentKeymap())
     if (!action) return
+    if (action === 'toggle-devtools' && input.isAutoRepeat) {
+      event.preventDefault()
+      return
+    }
 
     const run = (): void => {
       if (contents.isDestroyed()) return
       if (isWebview) {
         // These act on the page that has focus, which may be the other half of a split view
+        if (action === 'toggle-devtools') {
+          const host = contents.hostWebContents
+          if (host && !host.isDestroyed()) devToolsFor(host).toggle(contents)
+          return
+        }
         const nav = contents.navigationHistory
         if (action === 'reload') return void reloadPage(contents)
         if (action === 'hard-reload') return void reloadPage(contents, true)

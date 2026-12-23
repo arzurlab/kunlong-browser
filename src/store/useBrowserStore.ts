@@ -27,6 +27,8 @@ interface BrowserState {
   addInsecureHost: (host: string) => void
   devtoolsOpen: boolean
   devtoolsDetached: boolean
+  deviceToolbar: boolean
+  toggleDeviceToolbar: () => void
   qrModal: { isOpen: boolean; url: string; title: string }
 
   // History Dialog State
@@ -176,6 +178,8 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
   addInsecureHost: (host) => set((s) => (s.insecureHosts.includes(host) ? s : { insecureHosts: [...s.insecureHosts, host] })),
   devtoolsOpen: false,
   devtoolsDetached: false,
+  deviceToolbar: false,
+  toggleDeviceToolbar: () => set((s) => ({ deviceToolbar: s.devtoolsOpen && !s.deviceToolbar })),
   qrModal: { isOpen: false, url: '', title: '' },
   historyDialogOpen: false,
   setHistoryDialogOpen: (historyDialogOpen) => set({ historyDialogOpen }),

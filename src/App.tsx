@@ -42,7 +42,6 @@ import { EssentialsRuntime } from '@/components/Essentials/EssentialsRuntime'
 import { ScreenSharePicker } from '@/components/Essentials/ScreenSharePicker'
 import { HttpAuthDialog } from '@/components/Essentials/HttpAuthDialog'
 import { PagePromptDialog } from '@/components/Essentials/PagePromptDialog'
-import { focusedTabId, webContentsIdOf } from '@/lib/tabLifecycle'
 
 // Lazy-loaded heavy dialogs & panels (cuts initial renderer bundle for faster cold start)
 const HistoryDialog = lazy(() => import('@/components/HistoryModal/HistoryDialog').then((m) => ({ default: m.HistoryDialog })))
@@ -501,13 +500,17 @@ export const App: React.FC = () => {
         case 'zoom-reset':
           window.dispatchEvent(new CustomEvent('tct:webview-zoom-reset'))
           break
+        case 'toggle-device-toolbar':
+          useBrowserStore.getState().toggleDeviceToolbar()
+          break
         case 'toggle-devtools': {
-          if (useBrowserStore.getState().devtoolsOpen) {
+          const { devtoolsDetached, devtoolsOpen } = useBrowserStore.getState()
+          if (devtoolsDetached) {
+            void api.devtools.dock()
+          } else if (devtoolsOpen) {
             void api.devtools.close()
           } else {
-            const id = webContentsIdOf(focusedTabId())
-            if (id) void api.devtools.open(id)
-            else toast('Open a web page to use Developer Tools')
+            window.dispatchEvent(new CustomEvent('tct:open-devtools'))
           }
           break
         }

@@ -18,6 +18,8 @@ export class DevToolsManager {
   private target: WebContents | null = null
   private view: WebContentsView | null = null
   private detached: BrowserWindow | null = null
+  private ready = false
+  private pickWhenReady = false
   private bounds?: Rectangle
   private overlays: Rectangle[] = []
 
@@ -45,13 +47,17 @@ export class DevToolsManager {
         this.layout()
         target.once('destroyed', this.closeAll)
         target.once('devtools-closed', this.closeAll)
+        target.once('devtools-opened', this.onReady)
         view.webContents.once('destroyed', this.closeAll)
         view.webContents.on('before-input-event', (event, input) => {
-          if (input.type !== 'keyDown') return
+          if (input.type !== 'keyDown' || input.isAutoRepeat) return
           const mod = process.platform === 'darwin' ? input.meta : input.control
           if (input.key === 'F12' || (mod && input.shift && input.code === 'KeyI')) {
             event.preventDefault()
             this.closeAll()
+          } else if (mod && input.shift && !input.alt && input.code === 'KeyM') {
+            event.preventDefault()
+            this.owner.webContents.send('keyboard-shortcut:trigger', 'toggle-device-toolbar')
           } else if (mod && input.shift && input.code === 'KeyD') {
             event.preventDefault()
             if (this.detached) this.dock()
@@ -69,6 +75,35 @@ export class DevToolsManager {
       this.closeAll()
       console.error('[DevTools] Failed to inspect page', error)
     }
+  }
+
+  private onReady = (): void => {
+    this.ready = true
+    if (this.pickWhenReady) this.togglePicker()
+  }
+
+  public togglePicker(): void {
+    const frontend = this.view?.webContents
+    if (!frontend || frontend.isDestroyed()) return
+    if (!this.ready) {
+      this.pickWhenReady = !this.pickWhenReady
+      return
+    }
+    this.pickWhenReady = false
+    // Use Chromium's picker so hovering, frame selection and Escape stay native.
+    this.detached?.focus()
+    frontend.focus()
+    for (const type of ['keyDown', 'keyUp'] as const) {
+      frontend.sendInputEvent({
+        type, keyCode: 'C', modifiers: [process.platform === 'darwin' ? 'meta' : 'control', 'shift']
+      })
+    }
+  }
+
+  public toggle(target: WebContents): void {
+    if (this.detached) this.dock()
+    else if (this.view) this.closeAll()
+    else this.open(target)
   }
 
   public syncActiveTab(target: WebContents): void {
@@ -117,10 +152,8 @@ export class DevToolsManager {
     }
     win.on('resize', this.layout)
     win.once('close', () => {
-      if (this.detached !== win) return
-      if (this.view) win.contentView.removeChildView(this.view)
-      this.detached = null
-      this.closeAll()
+      // Move the live frontend out before Electron destroys the window's children.
+      if (this.detached === win) this.returnToBrowser()
     })
     // Move the live view to preserve breakpoints, console history and panel selection.
     win.contentView.addChildView(this.view)
@@ -130,14 +163,20 @@ export class DevToolsManager {
     this.broadcastState()
   }
 
-  private dock(): void {
-    if (!this.view || !this.detached) return
+  public dock(): void {
     const win = this.detached
+    if (!win) return
+    this.returnToBrowser()
+    win.destroy()
+  }
+
+  private returnToBrowser(): void {
     this.detached = null
-    this.bounds = undefined
+    if (!this.view || this.owner.isDestroyed()) return
+    // Reuse the last dock bounds until the renderer measures the restored pane.
     this.owner.contentView.addChildView(this.view)
     this.layout()
-    win.destroy()
+    if (this.owner.isMinimized()) this.owner.restore()
     this.owner.focus()
     this.view.webContents.focus()
     this.broadcastState()
@@ -145,11 +184,14 @@ export class DevToolsManager {
 
   private release(): void {
     const { target, view } = this
+    this.ready = false
+    this.pickWhenReady = false
     this.target = null
     this.view = null
     if (target && !target.isDestroyed()) {
       target.off('destroyed', this.closeAll)
       target.off('devtools-closed', this.closeAll)
+      target.off('devtools-opened', this.onReady)
       target.closeDevTools()
     }
     if (view && !view.webContents.isDestroyed()) {
