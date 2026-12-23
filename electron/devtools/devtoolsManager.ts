@@ -1,6 +1,7 @@
 import { BrowserWindow, Menu, WebContentsView, type Rectangle, type WebContents } from 'electron'
 import { getBrowserLogoPath } from '../resources'
 import { reloadPage } from '../essentials/reload'
+import { installSettingsLayout } from './settingsLayout'
 
 const managers = new WeakMap<BrowserWindow, DevToolsManager>()
 
@@ -50,6 +51,13 @@ export class DevToolsManager {
         target.once('devtools-closed', this.closeAll)
         target.once('devtools-opened', this.onReady)
         view.webContents.once('destroyed', this.closeAll)
+        view.webContents.once('did-finish-load', () => {
+          const frontend = view.webContents
+          if (!frontend.getURL().startsWith('devtools://')) return
+          void frontend.executeJavaScript(`(${installSettingsLayout.toString()})()`).catch((error) => {
+            console.warn('[DevTools] Could not apply the Settings layout', error)
+          })
+        })
         view.webContents.on('before-input-event', (event, input) => {
           if (input.type !== 'keyDown' || input.isAutoRepeat) return
           const mod = process.platform === 'darwin' ? input.meta : input.control
