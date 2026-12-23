@@ -5,6 +5,16 @@ import { isExtraWindow } from '@/lib/extraWindow'
 import { webviewRegistry } from '@/lib/webviewRegistry'
 import { useBrowserStore } from '@/store/useBrowserStore'
 
+export function focusedTabId(): string | null {
+  const s = useBrowserStore.getState()
+  if (!s.splitTabId) return s.activeTabId
+  const f = s.focusedSplitTabId
+  if (f && (f === s.activeTabId || f === s.splitTabId || s.extraSplitTabIds.includes(f))) {
+    return f
+  }
+  return s.splitActivePane === 'secondary' ? s.splitTabId : s.activeTabId
+}
+
 /** webContents id of a tab's page (null while asleep or not attached yet) */
 export function webContentsIdOf(tabId: string | null | undefined): number | null {
   const el = webviewRegistry.get(tabId)

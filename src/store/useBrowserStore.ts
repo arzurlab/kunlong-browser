@@ -27,7 +27,6 @@ interface BrowserState {
   addInsecureHost: (host: string) => void
   devtoolsOpen: boolean
   devtoolsDetached: boolean
-  devtoolsWidth: number
   qrModal: { isOpen: boolean; url: string; title: string }
 
   // History Dialog State
@@ -107,9 +106,6 @@ interface BrowserState {
   setNavState: (canGoBack: boolean, canGoForward: boolean) => void
   setTabLoading: (tabId: string, loading: boolean) => void
   setHtmlFullscreen: (tabId: string | null) => void
-  setDevToolsOpen: (open: boolean) => void
-  setDevToolsDetached: (detached: boolean) => void
-  setDevToolsWidth: (width: number) => void
   setQrModal: (modal: { isOpen: boolean; url: string; title: string }) => void
 
   // Split View Actions
@@ -180,7 +176,6 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
   addInsecureHost: (host) => set((s) => (s.insecureHosts.includes(host) ? s : { insecureHosts: [...s.insecureHosts, host] })),
   devtoolsOpen: false,
   devtoolsDetached: false,
-  devtoolsWidth: 440,
   qrModal: { isOpen: false, url: '', title: '' },
   historyDialogOpen: false,
   setHistoryDialogOpen: (historyDialogOpen) => set({ historyDialogOpen }),
@@ -258,9 +253,6 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
       return { loadingTabs: next }
     }),
   setHtmlFullscreen: (htmlFullscreenTabId) => set({ htmlFullscreenTabId }),
-  setDevToolsOpen: (open) => set({ devtoolsOpen: open }),
-  setDevToolsDetached: (detached) => set({ devtoolsDetached: detached }),
-  setDevToolsWidth: (width) => set({ devtoolsWidth: width }),
   setQrModal: (qrModal) => set({ qrModal }),
 
   // Split View Actions
