@@ -59,11 +59,10 @@ import { isStoreDetailUrl } from '@/lib/extensionStores'
 const addressFor = (url: string | undefined): string => (url && !isStartPageUrl(url) ? url : '')
 
 interface TitleBarProps {
-  spaceName?: string
-  spaceColor?: string
+  spaceMenu: React.ReactNode
 }
 
-export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spaceColor = '#6366f1' }) => {
+export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
   const [isMaximized, setIsMaximized] = useState(false)
   const { settings, setSidebarCollapsed, setBlurLinks } = useSettings()
   const sidebarCollapsed = settings?.sidebarCollapsed ?? false
@@ -480,18 +479,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceName = 'Personal', spac
         {/* Logo (shown in the tab row instead when tabs are on top) */}
         {!topBarTabs && <BrandMark />}
 
-        {/* Space indicator (the tab row shows the space when tabs are on top) */}
-        <div
-          className={`items-center gap-1.5 px-2 py-0.5 rounded-full bg-muted border border-border shrink-0 max-w-[110px] ${
-            topBarTabs ? 'hidden' : 'hidden sm:flex'
-          }`}
-        >
-          <div
-            className="w-1.5 h-1.5 rounded-full shrink-0"
-            style={{ backgroundColor: spaceColor }}
-          />
-          <span className="text-xs font-normal text-foreground truncate">{spaceName}</span>
-        </div>
+        {!topBarTabs && spaceMenu}
 
         <NewYearCountdown compact />
         {/* Divider */}

@@ -11,12 +11,6 @@ import {
   PinOff,
   Copy,
   RotateCw,
-  ChevronDown,
-  Check,
-  PanelLeft,
-  Settings,
-  UserRound,
-  SlidersHorizontal,
   AppWindow,
   Loader2,
   Moon,
@@ -24,7 +18,6 @@ import {
   ShieldCheck
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useSpaces } from '@/hooks/useSpaces'
 import { useTabs } from '@/hooks/useTabs'
 import { useSettings } from '@/hooks/useSettings'
 import { openNewTab, isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
@@ -52,13 +45,6 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { Tab } from '@/types/api'
 
@@ -572,13 +558,14 @@ HorizonTab.displayName = 'HorizonTab'
  *   [brand] [space ▾ · pinned icons] [tab | active pill | sleeping] [+] ···drag··· [– □ ×]
  * Replaces the window's title bar; the address toolbar sits cleanly underneath.
  */
-export const TabStrip: React.FC = () => {
-  const { spaces, activeSpace, activeSpaceId, setActive } = useSpaces()
+export const TabStrip: React.FC<{ spaceMenu: React.ReactNode }> = ({ spaceMenu }) => {
+  const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
+  const activeSpace = useBrowserStore((s) => s.spaces.find((space) => space.id === s.activeSpaceId) || s.spaces[0])
   const { tabs, activeTabId, setActiveTab, removeTab, updateTab, createTab, closeOtherTabs, closeTabsToRight } =
     useTabs(activeSpaceId)
   const splitTabId = useBrowserStore((s) => s.splitTabId)
   const extraSplitTabIds = useBrowserStore((s) => s.extraSplitTabIds)
-  const { settings, updateSettings } = useSettings()
+  const { settings } = useSettings()
   const collapsed = !!settings?.sidebarCollapsed
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -745,59 +732,7 @@ export const TabStrip: React.FC = () => {
         {isExtraWindow && pinned.map(renderPinned)}
         {isMainWindow && (
           <div className="flex items-center gap-0.5 h-7 pl-0.5 pr-0.5 rounded-lg bg-muted/60 border border-border/40">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="flex items-center gap-1.5 h-6 pl-2 pr-1.5 rounded-md text-foreground hover:bg-background/50 transition-colors cursor-pointer"
-                  title="Switch space"
-                >
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: accent }} />
-                  <span className="text-[11.5px] font-normal truncate max-w-[120px]">{activeSpace?.name || 'Space'}</span>
-                  {activeSpace?.isolated && <UserRound className="w-3 h-3 text-primary shrink-0" />}
-                  <ChevronDown className="w-3 h-3 shrink-0 text-muted-foreground" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={6} className="w-56 rounded-xl p-1">
-                {spaces.map((space) => (
-                  <DropdownMenuItem key={space.id} onClick={() => void setActive(space.id)} className={menuItem}>
-                    <span className="w-4 flex justify-center">
-                      {space.id === activeSpaceId ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : (
-                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: space.color }} />
-                      )}
-                    </span>
-                    <span className="flex-1 truncate">{space.name}</span>
-                    {space.isolated && <UserRound className="w-3 h-3 text-primary" />}
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuItem onClick={() => emit('tct:new-space')} className={menuItem}>
-                  <span className="w-4 flex justify-center">
-                    <Plus className="w-3.5 h-3.5" />
-                  </span>
-                  New space…
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => emit('open-settings', { tab: 'tabs' })} className={menuItem}>
-                  <span className="w-4 flex justify-center">
-                    <Settings className="w-3.5 h-3.5" />
-                  </span>
-                  Space settings
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => emit('open-settings')} className={menuItem}>
-                  <span className="w-4 flex justify-center">
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                  </span>
-                  Settings
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => void updateSettings({ tabLayout: 'sidebar' })} className={menuItem}>
-                  <span className="w-4 flex justify-center">
-                    <PanelLeft className="w-3.5 h-3.5" />
-                  </span>
-                  Switch to Rail (side tabs)
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {spaceMenu}
             {pinned.length > 0 && <span className="w-px h-4 bg-border mx-0.5" />}
             {pinned.map(renderPinned)}
           </div>
