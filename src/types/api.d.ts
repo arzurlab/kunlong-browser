@@ -774,7 +774,6 @@ export interface ElectronAPI {
   };
   devtools: {
     reload: () => Promise<void>;
-    togglePicker: () => Promise<void>;
     open: (webContentsId?: number, bounds?: { x: number; y: number; width: number; height: number }) => Promise<void>;
     inspect: (webContentsId: number, x: number, y: number, bounds?: { x: number; y: number; width: number; height: number }) => Promise<void>;
     updateBounds: (bounds: { x: number; y: number; width: number; height: number }) => Promise<void>;

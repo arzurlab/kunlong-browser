@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactElement } from 'react'
-import { ExternalLink, MonitorSmartphone, PanelBottom, PanelLeft, PanelRight, RotateCw, SquareMousePointer, X } from 'lucide-react'
+import { ExternalLink, MonitorSmartphone, PanelBottom, PanelLeft, PanelRight, RotateCw, X } from 'lucide-react'
 import { modKey } from '@/lib/platform'
 import { api } from '@/lib/ipc'
 import { useBrowserStore } from '@/store/useBrowserStore'
@@ -87,11 +87,6 @@ export function DockedDevToolsPane({ children }: PropsWithChildren): ReactElemen
             }}
           />
           <div className="h-8 px-2 flex items-center gap-1 shrink-0 bg-muted/40 text-xs border-b border-border">
-            <button className={button} aria-label="Select an element"
-              title={`Select an element in the page (${modKey}+Shift+C)`}
-              onClick={() => void api.devtools.togglePicker()}>
-              <SquareMousePointer size={16} />
-            </button>
             <button className={button} aria-pressed={deviceToolbar} aria-label="Toggle device toolbar"
               title={`Toggle device toolbar (${modKey}+Shift+M)`} onClick={toggleDeviceToolbar}>
               <MonitorSmartphone size={16} />
