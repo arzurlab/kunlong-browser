@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { SpaceMenu } from '@/components/TitleBar/SpaceMenu'
 import { TitleBar } from '@/components/TitleBar/TitleBar'
 import { Sidebar } from '@/components/Sidebar/Sidebar'
 import { WebViewContainer } from '@/components/WebView/WebViewContainer'
@@ -74,7 +75,8 @@ function activeTabOf(s: ReturnType<typeof useBrowserStore.getState>, spaceId: st
 }
 
 export const App: React.FC = () => {
-  const { spaces, activeSpace, activeSpaceId } = useSpaces()
+  const { spaces, activeSpace, activeSpaceId, setActive } = useSpaces()
+  const spaceMenu = <SpaceMenu spaces={spaces} activeSpace={activeSpace} setActive={setActive} />
   // The root component must not subscribe to the tab list: it would re-render the whole UI on
   // every title / favicon / URL change. It only needs the count and the active tab's title + URL.
   const { removeTab, setActiveTab, reopenLastClosedTab } = useTabActions(activeSpaceId)
@@ -667,11 +669,8 @@ export const App: React.FC = () => {
               : 'relative z-20 shrink-0'
           } ${pageFullscreen ? 'hidden' : ''}`}
         >
-          {settings?.tabLayout === 'topbar' && <TabStrip />}
-          <TitleBar
-            spaceName={activeSpace?.name || 'Personal'}
-            spaceColor={activeSpace?.color || '#6366f1'}
-          />
+          {settings?.tabLayout === 'topbar' && <TabStrip spaceMenu={spaceMenu} />}
+          <TitleBar spaceMenu={spaceMenu} />
           {(() => {
             // Favorites bar: always / never / only on new tabs (start page)
             const mode = settings?.favoritesBar ?? 'always'
