@@ -2,6 +2,7 @@ import dotenv from 'dotenv'
 import os from 'os'
 import { app, BrowserWindow, ipcMain, session, nativeTheme, powerSaveBlocker, webContents, protocol } from 'electron'
 import { createMainWindow } from './windows/mainWindow'
+import { attachMouseNavigation } from './mouseNavigation'
 import { setupWindowsTaskbar } from './windows/taskbar'
 import { registerAllIpc } from './ipc'
 import { smartService } from './smart/smartService'
@@ -379,8 +380,9 @@ function openExtraWindow(spaceId: string = newExtraSpaceId(), url?: string): Bro
   return win
 }
 
-/** Back / forward buttons on the mouse or keyboard (Windows and Linux) */
+/** Handle direct mouse input over the UI and OS commands from keyboards or mouse drivers. */
 function attachMouseButtons(win: BrowserWindow): void {
+  attachMouseNavigation(win.webContents, (action) => win.webContents.send('keyboard-shortcut:trigger', action))
   win.on('app-command', (event, command) => {
     const action = command === 'browser-backward' ? 'back' : command === 'browser-forward' ? 'forward' : null
     if (!action) return
@@ -861,6 +863,9 @@ if (!gotSingleInstanceLock) {
 
         // Attach unified keyboard shortcut handler for webview contents
         attachKeyboardShortcuts(contents, true)
+        attachMouseNavigation(contents, (action) => {
+          windowFor(contents)?.webContents.send('keyboard-shortcut:trigger', action)
+        })
 
         // Ctrl + mouse wheel (one step per notch: the wheel reports several times)
         let lastWheelZoom = 0
