@@ -1,4 +1,5 @@
 import { BROWSER_FONTS } from '../shared/browserFonts'
+import { isSignInUrl } from '../shared/webSession'
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from '../shared/sidebar'
 import { sitePermissions, toPromptable } from './permissions/sitePermissions'
 import { PRIVATE_PARTITION } from './privacy/types'
@@ -863,17 +864,22 @@ export function setupWebContentsSecurity(contents: WebContents, mainWindow?: Bro
         /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
       const hasNamedWindowTarget =
         !!details.frameName && !/^_(?:blank|self|parent|top)$/i.test(details.frameName)
+      // Preserve the POST body for sign-in forms submitted from a popup too.
+      const userInitiated = hasRecentUserInput(contents)
+      const signInPost = !!details.postBody && isSignInUrl(rawUrl) && (userInitiated || isSignInUrl(contents.getURL()))
       const isAuthFlow =
+        signInPost ||
         /(?:^|\.)accounts\.google\.|accounts\.youtube\.com|\/o\/oauth2\/|\/gsi\/|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(rawUrl)
       const isOAuthEndpoint = /\/o\/oauth2\/|\/gsi\/|oauth2\.googleapis\.com/i.test(rawUrl)
       const wantsPopupWindow =
+        signInPost ||
         isSmallPopup ||
         details.disposition === 'new-window' ||
         isBlank ||
         (isAuthFlow && hasNamedWindowTarget) ||
         isOAuthEndpoint
 
-      if (wantsPopupWindow && (isAuthFlow || isBlank || hasRecentUserInput(contents)) && ['http:', 'https:', 'about:', ''].includes(protocol)) {
+      if (wantsPopupWindow && (isAuthFlow || isBlank || userInitiated) && ['http:', 'https:', 'about:', ''].includes(protocol)) {
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {

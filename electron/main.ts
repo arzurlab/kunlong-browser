@@ -28,6 +28,7 @@ import { extensionManager } from './extensions'
 import { passwordManager } from './passwords'
 import { BROWSER_FIRST, buildKeymap, keySignature, matchShortcut } from '../shared/shortcuts'
 import { isExtraSpaceId, newExtraSpaceId } from '../shared/extraWindow'
+import { isSignInUrl } from '../shared/webSession'
 import { tabsOf } from './essentials/windowOf'
 import { updateService } from './essentials/updater'
 import { screenShareService } from './essentials/screenShare'
@@ -999,17 +1000,21 @@ if (!gotSingleInstanceLock) {
               /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
             const hasNamedWindowTarget =
               !!details.frameName && !/^_(?:blank|self|parent|top)$/i.test(details.frameName)
+            // Routing a form to tabs:open-url would discard its POST body.
+            const userInitiated = hasRecentUserInput(contents)
+            const signInPost = !!details.postBody && isSignInUrl(rawUrl) && (userInitiated || isSignInUrl(contents.getURL()))
             const isAuthFlow =
+              signInPost ||
               /(?:^|\.)accounts\.google\.|accounts\.youtube\.com|\/o\/oauth2\/|\/gsi\/|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(
                 rawUrl
               )
             const isOAuthEndpoint = /\/o\/oauth2\/|\/gsi\/|oauth2\.googleapis\.com/i.test(rawUrl)
             const wantsPopupWindow =
+              signInPost ||
               isSmallPopup ||
               details.disposition === 'new-window' ||
               (isAuthFlow && hasNamedWindowTarget) ||
               isOAuthEndpoint
-            const userInitiated = hasRecentUserInput(contents)
             // window.open('') and about:blank: the page fills the window itself (receipts, print views, sign-in)
             const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)
             // Without a click or key press it is a popup the user did not ask for

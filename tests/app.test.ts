@@ -3,7 +3,10 @@ import { buildGroupBackup, restoreGroups, sanitizeBookmarks, sanitizeGroups, san
 import { SHORTCUT_ACTIONS } from '../shared/shortcuts'
 import type { Tab, TabGroup } from '../src/types/api'
 
-vi.mock('electron', () => ({ app: { getPreferredSystemLanguages: () => [] } }))
+vi.mock('electron', () => ({
+  app: { getPreferredSystemLanguages: () => [] },
+  session: { fromPartition: () => ({}) }
+}))
 vi.mock('@/store/useBrowserStore', () => ({ useBrowserStore: Object.assign(() => null, { getState: () => ({ settings: {} }) }) }))
 
 const group = (id: string, spaceId: string, parentId: string | null = null): TabGroup => ({
@@ -155,7 +158,39 @@ describe('load errors', async () => {
 })
 
 describe('web sessions', async () => {
-  const { DEFAULT_WEB_PARTITION, isSignInHostname, isSignInUrl } = await import('../shared/webSession')
+  it('keeps sign-in POSTs in the popup session while ordinary links still open as tabs', async () => {
+    const { setupWebContentsSecurity } = await import('../electron/security')
+    const setWindowOpenHandler = vi.fn()
+    const session = {}
+    const getURL = vi.fn(() => 'https://appleid.apple.com/auth/authorize')
+    const contents = { session, getURL, setWindowOpenHandler, on: vi.fn(), setWebRTCIPHandlingPolicy: vi.fn() }
+    setupWebContentsSecurity(contents as unknown as Electron.WebContents)
+    const open = setWindowOpenHandler.mock.calls[0][0]
+    const link = { url: 'https://github.com/login', disposition: 'foreground-tab', frameName: '_blank' }
+    expect(open(link).action).toBe('deny')
+    const popup = open({ ...link, postBody: { data: [] } })
+    expect(popup.action).toBe('allow')
+    expect(popup.overrideBrowserWindowOptions.webPreferences.session).toBe(session)
+    getURL.mockReturnValue('https://example.org/')
+    expect(open({ ...link, postBody: { data: [] } }).action).toBe('deny')
+    expect(open({ ...link, url: 'https://example.org/', postBody: { data: [] } }).action).toBe('deny')
+  })
+
+  const { DEFAULT_WEB_PARTITION, isSignInHostname, isSignInUrl, restorableTabUrl } = await import('../shared/webSession')
+
+  it('limits GitHub sign-in handling to its own login routes', () => {
+    expect(isSignInUrl('https://github.com/login')).toBe(true)
+    expect(isSignInUrl('https://github.com/session')).toBe(true)
+    expect(isSignInUrl('https://github.com.example.org/login')).toBe(false)
+    expect(isSignInUrl('https://github.com/org/repo')).toBe(false)
+    expect(restorableTabUrl('https://github.com/login?state=s&code=c')).toBe('https://github.com/login')
+    for (const url of [
+      'https://github.com/login?return_to=%2Forg',
+      'https://github.com/login/oauth/authorize?state=s&client_id=app',
+      'https://github.com/org/repo?code=c&state=s',
+      'https://github.com.example.org/login/callback?code=c&state=s'
+    ]) expect(restorableTabUrl(url)).toBe(url)
+  })
 
   it('uses persist:main as the shared web session partition', () => {
     expect(DEFAULT_WEB_PARTITION).toBe('persist:main')

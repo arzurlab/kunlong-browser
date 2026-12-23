@@ -18,6 +18,7 @@ import {
   TOR_PROXY_URL
 } from './types'
 import { getShieldInjectionScript } from './preloadShield'
+import { isGitHubSignIn } from '../../shared/webSession'
 import { lockDownSessionPermissions } from '../security'
 import { isAppUiFile } from '../appUi'
 import { downloadsService } from '../storage/downloadsService'
@@ -781,7 +782,7 @@ export class PrivacyEngine {
 
       // D. Query parameter stripping — ONLY on top-level navigations.
       // Never redirect fetch/XHR subresources: that breaks CORS & POST payloads.
-      if (isMainFrame && !signInContext && this.prefs.stripTrackingParams && parsed.search) {
+      if (isMainFrame && details.method === 'GET' && !signInContext && !isGitHubSignIn(parsed) && this.prefs.stripTrackingParams && parsed.search) {
         let stripped = false
         for (const param of Array.from(parsed.searchParams.keys())) {
           if (TRACKING_QUERY_PARAMS.has(param.toLowerCase())) {
@@ -804,8 +805,9 @@ export class PrivacyEngine {
 
       try {
         const parsed = new URL(details.url)
-        // Preserve the browser's unmodified request on Google account pages.
-        if (parsed.origin === 'https://accounts.google.com') return callback({})
+        // Preserve native headers on Google accounts and GitHub sign-in navigations.
+        if (parsed.origin === 'https://accounts.google.com' ||
+          (details.resourceType === 'mainFrame' && isGitHubSignIn(parsed))) return callback({})
 
         delete requestHeaders['X-Client-Data']
         delete requestHeaders['x-client-data']
@@ -930,7 +932,7 @@ export class PrivacyEngine {
 
         const parsed = new URL(url)
         // Never tamper with Canvas/WebGL/Audio/Navigator APIs on sign-in pages (breaks Google BotGuard)
-        if (isSignInHost(parsed.hostname)) return
+        if (isSignInHost(parsed.hostname) || isGitHubSignIn(parsed)) return
         const isWhitelisted = this.whitelist.has(parsed.origin)
 
         // 1. EasyList cosmetic filters (element hiding)
