@@ -4,6 +4,9 @@
  * Facebook Watch/Live, X/Twitter, Reddit, Instagram Reels, and any HTML5 video site.
  */
 
+import { stepVideoFeed } from '@shared/pictureInPicture'
+
+export const HAS_PIP_SCRIPT = '!!document.pictureInPictureElement || window.kunlongFeedPlayer?.closed === false'
 export const MINI_PLAYER_STYLE_ID = 'kunlong-mini-pip-style'
 export const MINI_PLAYER_VIDEO_ATTR = 'data-kunlong-pip-video'
 export const MINI_PLAYER_ANCESTOR_ATTR = 'data-kunlong-pip-ancestor'
@@ -16,6 +19,7 @@ export const MINI_PLAYER_HIDDEN_ATTR = 'data-kunlong-pip-hidden'
 export const DETECT_PLAYING_VIDEO_SCRIPT = `
 (() => {
   try {
+    if (${HAS_PIP_SCRIPT}) return { hasPlayingVideo: false };
     const collectVideos = (root) => {
       const list = [];
       if (!root || !root.querySelectorAll) return list;
@@ -105,11 +109,12 @@ export const ENTER_MINI_PLAYER_SCRIPT = `
     if (!target || target.paused) {
       const playing = videos.filter((v) => !v.paused && !v.ended && v.readyState >= 2 && (v.videoWidth || 0) >= 120);
       const pool = playing.length > 0 ? playing : videos.filter((v) => !v.ended && (v.videoWidth || 0) >= 120);
-      pool.sort((a, b) => {
-        const ra = a.getBoundingClientRect();
-        const rb = b.getBoundingClientRect();
-        return rb.width * rb.height - ra.width * ra.height;
-      });
+      const visibleArea = (v) => {
+        const r = v.getBoundingClientRect();
+        return Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left)) *
+          Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top));
+      };
+      pool.sort((a, b) => visibleArea(b) - visibleArea(a));
       target = pool[0] || target;
     }
 
@@ -229,9 +234,27 @@ export const ENTER_MINI_PLAYER_SCRIPT = `
 })();
 `
 
-/**
- * Cleanly restores the page back to its normal full-tab layout.
- */
+// Let the site's scroll container lay out normally while changing clips.
+// A return to the tab removes the style, cancelling the pending re-entry.
+export function stepMiniPlayerScript(direction: number) {
+  return `(async () => {
+    const style = document.getElementById('${MINI_PLAYER_STYLE_ID}');
+    const source = document.querySelector('[${MINI_PLAYER_VIDEO_ATTR}="true"]');
+    if (!style || !source || style.disabled) return;
+    style.disabled = true;
+    try {
+      (${stepVideoFeed.toString()})(source, ${Math.sign(direction)});
+      await new Promise(resolve => setTimeout(resolve, 400));
+      if (!style.isConnected) return;
+      source.removeAttribute('${MINI_PLAYER_VIDEO_ATTR}');
+      ${ENTER_MINI_PLAYER_SCRIPT}
+    } finally {
+      style.disabled = false;
+    }
+  })()`
+}
+
+/** Cleanly restores the page back to its normal full-tab layout. */
 export const EXIT_MINI_PLAYER_SCRIPT = `
 (() => {
   try {
@@ -344,7 +367,7 @@ export const GET_MINI_VIDEO_STATE_SCRIPT = `
 export const ENTER_NATIVE_PIP_SCRIPT = `
 (async () => {
   try {
-    if (document.pictureInPictureElement) return { active: true };
+    if (${HAS_PIP_SCRIPT}) return { active: true };
     let v = document.querySelector('[${MINI_PLAYER_VIDEO_ATTR}="true"]');
     if (!v || v.ended) {
       const videos = Array.from(document.querySelectorAll('video')).filter(

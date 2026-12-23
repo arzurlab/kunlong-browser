@@ -391,6 +391,7 @@ export const Schemas = {
     method: z.enum([
       'reload',
       'reloadIgnoringCache',
+      'togglePictureInPicture',
       'goBack',
       'goForward',
       'stop',

@@ -1,5 +1,6 @@
 import { shortcutLabel } from '@/lib/shortcuts'
 import { NewYearCountdown } from '@/components/NewYearCountdown'
+import { isVideoFeed } from '@shared/pictureInPicture'
 import { SeasonalEffects } from '@/components/SeasonalEffects'
 import React, { useEffect, useState, useRef } from 'react'
 import {
@@ -627,7 +628,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
           )}
 
           {/* Picture-in-picture shortcut while the tab is playing media */}
-          {!isFocused && activeTab?.isAudible && (
+          {!isFocused && (activeTab?.isAudible || isVideoFeed(activeTab?.url ?? '')) && (
             <button
               onClick={(e) => {
                 e.stopPropagation()

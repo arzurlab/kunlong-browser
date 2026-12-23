@@ -57,24 +57,3 @@ export const READABILITY_EXTRACTION_SCRIPT = `
   }
 })();
 `
-
-export const PICTURE_IN_PICTURE_SCRIPT = `
-(async function() {
-  try {
-    const video = document.querySelector('video');
-    if (!video) {
-      return { success: false, reason: 'No video element found on this page.' };
-    }
-
-    if (document.pictureInPictureElement) {
-      await document.exitPictureInPicture();
-      return { success: true, active: false };
-    } else {
-      await video.requestPictureInPicture();
-      return { success: true, active: true };
-    }
-  } catch (err) {
-    return { success: false, reason: String(err) };
-  }
-})();
-`

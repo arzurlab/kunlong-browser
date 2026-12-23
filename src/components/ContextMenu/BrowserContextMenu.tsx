@@ -550,6 +550,12 @@ export const BrowserContextMenu: React.FC = () => {
     const rect = el.getBoundingClientRect()
     const x = Math.round(menu.x - rect.left)
     const y = Math.round(menu.y - rect.top)
+    if (code === 'pip') {
+      void api.webview.call(menu.webContentsId, 'togglePictureInPicture', x, y).then(result => {
+        if (result?.reason) toast.info(result.reason)
+      })
+      return
+    }
     el?.executeJavaScript(
       `(() => { const m = document.elementsFromPoint(${x}, ${y}).find((e) => e instanceof HTMLMediaElement) || document.querySelector('video, audio'); if (m) { ${code} } })()`,
       true
@@ -701,7 +707,7 @@ export const BrowserContextMenu: React.FC = () => {
           <MenuItem icon={<RotateCw className="w-4 h-4" />} label={menu.mediaFlags?.isLooping ? 'Stop looping' : 'Loop'} onClick={mediaAction('m.loop = !m.loop')} />
           <MenuItem icon={<Check className="w-4 h-4" />} label={menu.mediaFlags?.isControlsVisible ? 'Hide controls' : 'Show controls'} onClick={mediaAction('m.controls = !m.controls')} />
           {menu.mediaType === 'video' && (
-            <MenuItem icon={<AppWindow className="w-4 h-4" />} label="Picture-in-Picture" onClick={mediaAction('m.requestPictureInPicture && m.requestPictureInPicture().catch(() => {})')} />
+            <MenuItem icon={<AppWindow className="w-4 h-4" />} label="Picture-in-Picture" onClick={mediaAction('pip')} />
           )}
           {openableMedia && (
             <>

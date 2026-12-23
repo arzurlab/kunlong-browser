@@ -1,3 +1,4 @@
+import { togglePictureInPicture } from '../essentials/pictureInPicture'
 import { reloadPage } from '../essentials/reload'
 import {
   app,
@@ -315,13 +316,18 @@ export function registerAllIpc(
     ipcMain,
     'webview:call',
     Schemas.webviewCall,
-    async (_, { webContentsId, method, args = [] }: { webContentsId: number; method: string; args?: any[] }) => {
+    async (event, { webContentsId, method, args = [] }: { webContentsId: number; method: string; args?: any[] }) => {
       const wc = webContents.fromId(webContentsId)
       if (!wc || wc.isDestroyed()) return false
 
       if (wc.getType() !== 'webview') {
         console.warn(`[Security] Rejected webview:call on non-webview contents id ${webContentsId}`)
         return false
+      }
+
+      if (method === 'togglePictureInPicture') {
+        if (wc.hostWebContents !== event.sender) return false
+        return togglePictureInPicture(wc, args)
       }
 
       // Saving a link or image: web addresses only (data: images are fine, file: is not)

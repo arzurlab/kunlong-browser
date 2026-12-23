@@ -1,3 +1,4 @@
+import { feedWindow } from './essentials/pictureInPicture'
 import dotenv from 'dotenv'
 import os from 'os'
 import { app, BrowserWindow, ipcMain, session, nativeTheme, powerSaveBlocker, webContents, protocol } from 'electron'
@@ -975,6 +976,8 @@ if (!gotSingleInstanceLock) {
         // Handle target="_blank", window.open(), and links opening new windows/tabs
         contents.setWindowOpenHandler((details) => {
           try {
+            const player = feedWindow(contents, details)
+            if (player) return player
             const rawUrl = details.url || ''
             let parsed: URL | null = null
             try {

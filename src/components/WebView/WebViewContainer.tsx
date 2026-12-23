@@ -31,9 +31,10 @@ import { PrivateStartPage } from '@/components/StartPage/PrivateStartPage'
 import { ReaderModeOverlay } from '@/components/ReaderMode/ReaderModeOverlay'
 import { MiniPlayerOverlay } from '@/components/MiniPlayer/MiniPlayerOverlay'
 import { FindInPageBar } from '@/components/FindInPage/FindInPageBar'
-import { READABILITY_EXTRACTION_SCRIPT, PICTURE_IN_PICTURE_SCRIPT } from '@/lib/readability'
+import { READABILITY_EXTRACTION_SCRIPT } from '@/lib/readability'
 import {
   DETECT_PLAYING_VIDEO_SCRIPT,
+  HAS_PIP_SCRIPT,
   ENTER_MINI_PLAYER_SCRIPT,
   EXIT_MINI_PLAYER_SCRIPT
 } from '@/lib/miniPlayerScripts'
@@ -41,7 +42,7 @@ import { useMiniPlayerStore } from '@/store/useMiniPlayerStore'
 import { getDomainZoom, setDomainZoom, getNextZoomIn, getNextZoomOut, extractDomain } from '@/lib/domainZoom'
 import { PROGRESS_SCRIPT, PROGRESS_MSG, PAGE_TEXT_SCRIPT, PAGE_BASE_SCRIPT, IS_READING_PAGE_SCRIPT, scrollToRatioScript } from '@/lib/pageScripts'
 import { saveReadingPosition, getReadingPosition, isLikelyReadingUrl } from '@/lib/readingProgress'
-import { webviewRegistry } from '@/lib/webviewRegistry'
+import { runInTab, webviewRegistry } from '@/lib/webviewRegistry'
 import { useSmartStore, focusBlockFor } from '@/store/useSmartStore'
 import { useMeetingStore } from '@/store/useMeetingStore'
 import { CompareToolbar } from '@/components/Smart/CompareToolbar'
@@ -1301,7 +1302,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
   const { tabs, activeTab, activeTabId, updateTab } = useTabs(spaceId)
   const { settings } = useSettings()
   // Isolated space = separate profile: its own cookies, logins and storage
-  const spaceIsolated = useBrowserStore((s) => !!s.spaces.find((sp) => sp.id === spaceId)?.isolated)
+  const spaces = useBrowserStore((s) => s.spaces)
   const setCommandBarOpen = useBrowserStore((s) => s.setCommandBarOpen)
 
   // Split View Store Accessors
@@ -1319,6 +1320,38 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
   const resolvedTheme = useThemeStore((s) => s.resolved)
   const isDark = resolvedTheme === 'dark'
   const webviewsRef = useRef<Map<string, any>>(new Map())
+  // Keep the same DOM nodes through the space change. The outgoing active tab
+  // needs to run its auto-player detection before we can discard its webview.
+  const [outgoing, setOutgoing] = useState({ spaceId, ids: [] as string[] })
+  if (outgoing.spaceId !== spaceId) {
+    const ids = [...webviewsRef.current.keys()].filter(id => !tabs.some(t => t.id === id))
+    setOutgoing({ spaceId, ids })
+  }
+  const backgroundTabs = useBrowserStore(s => outgoing.ids.length ? s.tabsBySpace : null)
+  const miniTabId = useMiniPlayerStore(s => s.tabId)
+  useEffect(() => {
+    if (!outgoing.ids.length) return
+    let cancelled = false
+    const timers = new Map<string, number>()
+    const check = async (id: string) => {
+      const active = await runInTab<boolean>(id, HAS_PIP_SCRIPT)
+      if (cancelled || id === useMiniPlayerStore.getState().tabId) return
+      if (active) {
+        timers.set(id, window.setTimeout(() => check(id), 1000))
+      } else {
+        setOutgoing(prev => prev.spaceId === spaceId
+          ? { spaceId, ids: prev.ids.filter(other => other !== id) }
+          : prev)
+      }
+    }
+    for (const id of outgoing.ids) {
+      if (id !== miniTabId) timers.set(id, window.setTimeout(() => check(id), 350))
+    }
+    return () => {
+      cancelled = true
+      for (const timer of timers.values()) window.clearTimeout(timer)
+    }
+  }, [outgoing, spaceId, miniTabId])
   const containerRef = useRef<HTMLDivElement>(null)
   const [canGoBack, setCanGoBack] = useState(false)
   const [canGoForward, setCanGoForward] = useState(false)
@@ -1433,8 +1466,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       if (!el || typeof el.executeJavaScript !== 'function') return
 
       try {
-        // Forward the toolbar click or shortcut as a user gesture to the video page.
-        const res = await el.executeJavaScript(PICTURE_IN_PICTURE_SCRIPT, true)
+        const res = await api.webview.call(el.getWebContentsId(), 'togglePictureInPicture')
         if (res && res.success) {
           toast.success(res.active ? 'Picture-in-Picture active' : 'Picture-in-Picture closed')
         } else {
@@ -1923,6 +1955,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
         .filter(
           (t) =>
             t.id !== store.activeTabId &&
+            t.id !== useMiniPlayerStore.getState().tabId &&
             t.id !== store.splitTabId &&
             !t.isPinned &&
             !t.isAudible &&
@@ -1932,7 +1965,11 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
         .sort((a, b) => b.last - a.last)
 
       candidates.forEach(({ t, last }, i) => {
-        if (now - last > timeoutMs || i >= maxAwakeBackground) store.setTabSleeping(t.id, true)
+        if (now - last > timeoutMs || i >= maxAwakeBackground) {
+          void runInTab<boolean>(t.id, HAS_PIP_SCRIPT).then(active => {
+            if (!active && useBrowserStore.getState().activeTabId !== t.id) store.setTabSleeping(t.id, true)
+          })
+        }
       })
     }
 
@@ -2057,8 +2094,12 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     // <webview> node when tabs are reordered, Chromium/Electron detaches and reloads it.
     // All panes are absolutely positioned, so DOM order has no visual effect.
     const stableTabs = useMemo(
-      () => [...tabs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-      [tabs]
+      () => {
+        const retained = spaces.flatMap(space => space.id === spaceId ? [] :
+          (backgroundTabs?.[space.id] ?? []).filter(tab => outgoing.ids.includes(tab.id)))
+        return [...tabs, ...retained].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      },
+      [tabs, spaces, spaceId, backgroundTabs, outgoing]
     )
 
     return (
@@ -2069,7 +2110,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
           isDraggingSplit ? 'is-split-resizing select-none' : ''
         }`}
       >
-        {tabs.length === 0 ? (
+        {tabs.length === 0 && (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center select-none bg-background">
             <div className="w-12 h-12 rounded-2xl bg-muted/60 border border-border flex items-center justify-center text-muted-foreground mb-3">
               <Globe className="w-6 h-6" />
@@ -2085,8 +2126,8 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
               Open New Tab
             </button>
           </div>
-        ) : (
-          stableTabs.map((tab) => {
+        )}
+        {stableTabs.map((tab) => {
             const isPrimary = tab.id === effectiveActiveId
             const isSecondary = isSplitActive && tab.id === splitTabId
             const extraIndex = isSplitActive ? validExtras.indexOf(tab.id) : -1
@@ -2180,7 +2221,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
 
             const partition = tab.isPrivate
               ? 'private-tabs'
-              : spaceIsolated
+              : spaces.find(sp => sp.id === tab.spaceId)?.isolated
               ? `persist:space-${tab.spaceId}`
               : DEFAULT_WEB_PARTITION
 
@@ -2192,7 +2233,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
                 isActive={isPaneActive}
                 isDark={isDark}
                 defaultZoom={settings?.defaultZoom || 100}
-                spaceId={spaceId || tab.spaceId}
+                spaceId={tab.spaceId}
                 paneStyle={paneStyle}
                 splitRole={splitRole}
                 isPaneFocused={isPaneFocused}
@@ -2208,8 +2249,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
                 onFocusPane={focusThisPane}
               />
             )
-          })
-        )}
+          })}
 
         {/* Resizable Draggable Splitter Bar (2-pane mode) */}
         {isSplitActive && validExtras.length === 0 && (

@@ -8,7 +8,9 @@ import {
 } from '@/store/useMiniPlayerStore'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { webviewRegistry } from '@/lib/webviewRegistry'
+import { isVideoFeed } from '@shared/pictureInPicture'
 import {
+  stepMiniPlayerScript,
   ENTER_NATIVE_PIP_SCRIPT,
   EXIT_NATIVE_PIP_SCRIPT,
   GET_MINI_VIDEO_STATE_SCRIPT,
@@ -50,6 +52,7 @@ export const MiniPlayerOverlay: React.FC<MiniPlayerOverlayProps> = ({ onReturnTo
   const clampToViewport = useMiniPlayerStore((s) => s.clampToViewport)
 
   const [hovered, setHovered] = useState(false)
+  const lastStep = useRef(-Infinity)
   const [activeCursor, setActiveCursor] = useState<string | null>(null)
   const dragStateRef = useRef<{
     type: 'move' | 'resize'
@@ -338,6 +341,13 @@ export const MiniPlayerOverlay: React.FC<MiniPlayerOverlayProps> = ({ onReturnTo
       <div
         role="region"
         aria-label="Floating video mini-player"
+        onWheel={(e) => {
+          if (e.ctrlKey || !e.deltaY || performance.now() - lastStep.current < 500) return
+          const el = webviewRegistry.get(tabId)
+          if (!el || !isVideoFeed(el.getURL())) return
+          lastStep.current = performance.now()
+          void el.executeJavaScript(stepMiniPlayerScript(e.deltaY), true).catch(() => {})
+        }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{
