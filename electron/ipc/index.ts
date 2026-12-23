@@ -267,10 +267,6 @@ export function registerAllIpc(
     await devToolsFor(event.sender).reload()
   })
 
-  secureHandle(ipcMain, 'devtools:toggle-picker', null, async (event) => {
-    devToolsFor(event.sender).togglePicker()
-  })
-
   secureHandle(ipcMain, 'devtools:open', Schemas.devtoolsOpen, async (event, { webContentsId, bounds }: { webContentsId?: number; bounds?: Rectangle }) => {
     if (webContentsId) {
       const wc = webContents.fromId(webContentsId)
