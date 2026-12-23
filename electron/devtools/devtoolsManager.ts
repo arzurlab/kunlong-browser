@@ -1,5 +1,6 @@
 import { BrowserWindow, Menu, WebContentsView, type Rectangle, type WebContents } from 'electron'
 import { getBrowserLogoPath } from '../resources'
+import { reloadPage } from '../essentials/reload'
 
 const managers = new WeakMap<BrowserWindow, DevToolsManager>()
 
@@ -52,7 +53,10 @@ export class DevToolsManager {
         view.webContents.on('before-input-event', (event, input) => {
           if (input.type !== 'keyDown' || input.isAutoRepeat) return
           const mod = process.platform === 'darwin' ? input.meta : input.control
-          if (input.key === 'F12' || (mod && input.shift && input.code === 'KeyI')) {
+          if (!input.alt && (input.key === 'F5' || (mod && input.code === 'KeyR'))) {
+            event.preventDefault()
+            void this.reload(input.shift || (mod && input.key === 'F5'))
+          } else if (input.key === 'F12' || (mod && input.shift && input.code === 'KeyI')) {
             event.preventDefault()
             this.closeAll()
           } else if (mod && input.shift && !input.alt && input.code === 'KeyM') {
@@ -75,6 +79,11 @@ export class DevToolsManager {
       this.closeAll()
       console.error('[DevTools] Failed to inspect page', error)
     }
+  }
+
+  public async reload(ignoreCache = false): Promise<void> {
+    const target = this.target
+    if (target && !target.isDestroyed()) await reloadPage(target, ignoreCache)
   }
 
   private onReady = (): void => {

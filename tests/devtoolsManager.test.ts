@@ -2,10 +2,12 @@ import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import type { BrowserWindow, WebContents } from 'electron'
 import { DevToolsManager } from '../electron/devtools/devtoolsManager'
+import { reloadPage } from '../electron/essentials/reload'
 import { BROWSER_FIRST, buildKeymap, matchShortcut } from '../shared/shortcuts'
 
 const { windows } = vi.hoisted(() => ({ windows: [] as EventEmitter[] }))
 vi.mock('../electron/resources', () => ({ getBrowserLogoPath: () => '' }))
+vi.mock('../electron/essentials/reload', () => ({ reloadPage: vi.fn() }))
 vi.mock('electron', () => ({
   BrowserWindow: class extends EventEmitter {
     constructor() {
@@ -57,6 +59,28 @@ function fixture(): {
 }
 
 describe('DevTools attachment', () => {
+  it('reloads only the inspected guest and keeps the frontend attached', async () => {
+    const { manager, owner, page } = fixture()
+    const first = page()
+    const second = page()
+    manager.open(first)
+    await manager.reload()
+    expect(reloadPage).toHaveBeenCalledWith(first, false)
+    manager.syncActiveTab(second)
+    manager.detach()
+    const frontend = owner.contentView.addChildView.mock.calls[1][0].webContents
+    const preventDefault = vi.fn()
+    frontend.emit('before-input-event', { preventDefault }, {
+      type: 'keyDown', key: 'F5', shift: true
+    })
+    expect(preventDefault).toHaveBeenCalledOnce()
+    expect(reloadPage).toHaveBeenLastCalledWith(second, true)
+    expect(second.openDevTools).toHaveBeenCalledOnce()
+    manager.closeAll()
+    await manager.reload()
+    expect(reloadPage).toHaveBeenCalledTimes(2)
+  })
+
   it('waits for the native picker and sends its shortcut only to the DevTools frontend', () => {
     const { manager, owner, page } = fixture()
     const guest = page()

@@ -773,6 +773,7 @@ export interface ElectronAPI {
     openExternal: (url: string) => Promise<void>;
   };
   devtools: {
+    reload: () => Promise<void>;
     togglePicker: () => Promise<void>;
     open: (webContentsId?: number, bounds?: { x: number; y: number; width: number; height: number }) => Promise<void>;
     inspect: (webContentsId: number, x: number, y: number, bounds?: { x: number; y: number; width: number; height: number }) => Promise<void>;
