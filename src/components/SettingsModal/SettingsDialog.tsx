@@ -369,6 +369,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
     setDohProvider,
     setProxy: setPrivacyProxy,
     applyMaxPrivacy,
+    resetMaxPrivacy,
     testProxy,
     clearBrowsingData: clearPrivacyBrowsingData
   } = usePrivacyShield()
@@ -1923,6 +1924,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   togglePref={togglePrivacyPref}
                   setProxy={setPrivacyProxy}
                   applyMaxPrivacy={applyMaxPrivacy}
+                  resetMaxPrivacy={resetMaxPrivacy}
                   testProxy={testProxy}
                 />
 
