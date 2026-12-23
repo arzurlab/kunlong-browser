@@ -1,12 +1,25 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { KeyRound, X } from 'lucide-react'
 import { api } from '@/lib/ipc'
+import { useBrowserStore } from '@/store/useBrowserStore'
 import type { PasswordSaveOffer } from '@/types/api'
 
 /** "Save password for example.com?" card under the address bar (like Chrome's key bubble) */
 export const PasswordSavePrompt: React.FC = () => {
   const [offer, setOffer] = useState<PasswordSaveOffer | null>(null)
   const [username, setUsername] = useState('')
+  const locked = useBrowserStore((s) => s.browserBlurred)
+  const prompt = useRef<HTMLDivElement>(null)
+
+  // A manual popover stays above menus and dialogs without blocking the page.
+  useLayoutEffect(() => {
+    const card = prompt.current
+    if (!card) return
+    card.popover = 'manual'
+    card.showPopover()
+    return () => card.hidePopover()
+  }, [offer, locked])
 
   useEffect(() => {
     if (!api.passwords?.onOffer) return
@@ -20,23 +33,33 @@ export const PasswordSavePrompt: React.FC = () => {
     })
   }, [])
 
-  if (!offer) return null
+  if (!offer || locked) return null
 
   const host = offer.origin.replace(/^https?:\/\//, '')
-  const respond = (action: 'save' | 'never' | 'dismiss') => {
+  const respond = (action: 'save' | 'never' | 'dismiss'): void => {
     void api.passwords.respond(offer.token, action, action === 'save' ? username : undefined)
     setOffer(null)
   }
 
-  return (
-    <div className="fixed top-12 right-4 z-[60] w-80 rounded-2xl bg-popover text-popover-foreground border border-border shadow-2xl p-4 animate-in fade-in slide-in-from-top-2 duration-200">
+  return createPortal(
+    <div
+      ref={prompt}
+      data-password-prompt
+      role="dialog"
+      aria-labelledby="password-prompt-title"
+      aria-describedby="password-prompt-site"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') respond('dismiss')
+      }}
+      className="fixed inset-auto top-12 right-4 m-0 pointer-events-auto w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-4rem)] overflow-auto rounded-2xl bg-popover text-popover-foreground border border-border shadow-2xl p-4 animate-in fade-in duration-200"
+    >
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
           <KeyRound className="w-4 h-4" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold text-foreground">{offer.isUpdate ? 'Update password?' : 'Save password?'}</div>
-          <div className="text-[11px] text-muted-foreground truncate">{host}</div>
+          <div id="password-prompt-title" className="text-sm font-semibold text-foreground">{offer.isUpdate ? 'Update password?' : 'Save password?'}</div>
+          <div id="password-prompt-site" className="text-[11px] text-muted-foreground truncate">{host}</div>
         </div>
         <button onClick={() => respond('dismiss')} className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted" aria-label="Close">
           <X className="w-3.5 h-3.5" />
@@ -78,6 +101,7 @@ export const PasswordSavePrompt: React.FC = () => {
         </div>
       </div>
       <p className="mt-3 text-[10.5px] text-muted-foreground">Encrypted on this device with your system account.</p>
-    </div>
+    </div>,
+    document.body
   )
 }

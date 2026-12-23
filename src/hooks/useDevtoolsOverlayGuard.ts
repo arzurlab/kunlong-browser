@@ -3,7 +3,7 @@ import { api } from '@/lib/ipc'
 
 /** Open Radix menus / popovers / selects (tooltips are ignored so hovering doesn't flicker DevTools) */
 const OVERLAY_SELECTOR =
-  '[data-radix-popper-content-wrapper] [role="menu"], [data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper-content-wrapper] [role="listbox"], [data-privacy-shield="true"], [data-browser-context-menu]'
+  '[data-radix-popper-content-wrapper] [role="menu"], [data-radix-popper-content-wrapper] [role="dialog"], [data-radix-popper-content-wrapper] [role="listbox"], [data-privacy-shield="true"], [data-browser-context-menu], [data-password-prompt]'
 
 /**
  * The docked DevTools is a native view drawn above the app, so menus opened near it (Tools,
@@ -17,7 +17,7 @@ export function useDevtoolsOverlayGuard(devtoolsOpen: boolean): void {
 
     let last = ''
     let frame = 0
-    const report = () => {
+    const report = (): void => {
       frame = 0
       const rects = Array.from(document.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR))
         .slice(0, 20)
@@ -31,16 +31,18 @@ export function useDevtoolsOverlayGuard(devtoolsOpen: boolean): void {
       last = key
       void send(rects)
     }
-    const schedule = () => {
+    const schedule = (): void => {
       if (!frame) frame = requestAnimationFrame(report)
     }
 
     const observer = new MutationObserver(schedule)
+    window.addEventListener('resize', schedule)
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state', 'style'] })
     schedule()
 
     return () => {
       observer.disconnect()
+      window.removeEventListener('resize', schedule)
       if (frame) cancelAnimationFrame(frame)
       void send([])
     }
