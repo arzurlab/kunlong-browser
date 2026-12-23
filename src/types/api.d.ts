@@ -773,12 +773,14 @@ export interface ElectronAPI {
     openExternal: (url: string) => Promise<void>;
   };
   devtools: {
+    togglePicker: () => Promise<void>;
     open: (webContentsId?: number, bounds?: { x: number; y: number; width: number; height: number }) => Promise<void>;
     inspect: (webContentsId: number, x: number, y: number, bounds?: { x: number; y: number; width: number; height: number }) => Promise<void>;
     updateBounds: (bounds: { x: number; y: number; width: number; height: number }) => Promise<void>;
     /** Open app menus/popovers: the docked DevTools hides while one overlaps it */
     setOverlayRects?: (rects: { x: number; y: number; width: number; height: number }[]) => Promise<void>;
     detach: () => Promise<void>;
+    dock: () => Promise<void>;
     close: () => Promise<void>;
     getState: () => Promise<DevToolsState>;
     syncActiveTab: (webContentsId: number) => Promise<void>;
