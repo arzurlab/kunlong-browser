@@ -1,3 +1,4 @@
+import { focusedTabId, webContentsIdOf } from '@/lib/tabLifecycle'
 import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react'
 import {
   Globe,
@@ -259,19 +260,13 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     } catch {}
   }, [tab.url])
 
-  // Reactive theme and DevTools active tab synchronizer
+  // Sync the page theme
   useEffect(() => {
     const el = webviewRef.current
     if (!el) return
     try {
       if (typeof el.executeJavaScript === 'function') {
         el.executeJavaScript(getThemeSyncScript(isDark)).catch(() => {})
-      }
-      if (isActive && typeof el.getWebContentsId === 'function') {
-        const wcId = el.getWebContentsId()
-        if (wcId && api.devtools?.syncActiveTab) {
-          api.devtools.syncActiveTab(wcId).catch(() => {})
-        }
       }
     } catch {
       // ignore
@@ -1318,16 +1313,6 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
   const toggleExtraSplitTab = useBrowserStore((s) => s.toggleExtraSplitTab)
   const closeSplitView = useBrowserStore((s) => s.closeSplitView)
 
-  const getFocusedTabId = useCallback((): string | null => {
-    const s = useBrowserStore.getState()
-    if (!s.splitTabId) return s.activeTabId
-    const f = s.focusedSplitTabId
-    if (f && (f === s.activeTabId || f === s.splitTabId || s.extraSplitTabIds.includes(f))) {
-      return f
-    }
-    return s.splitActivePane === 'secondary' ? s.splitTabId : s.activeTabId
-  }, [])
-
   const resolvedTheme = useThemeStore((s) => s.resolved)
   const isDark = resolvedTheme === 'dark'
   const webviewsRef = useRef<Map<string, any>>(new Map())
@@ -1570,6 +1555,23 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       ? splitTabId
       : activeTabId
 
+  const devtoolsOpen = useBrowserStore((s) => s.devtoolsOpen)
+  useEffect(() => {
+    if (!devtoolsOpen || !navTargetTabId) return
+    const page = webviewsRef.current.get(navTargetTabId)
+    if (!page) {
+      void api.devtools.close()
+      return
+    }
+    const sync = (): void => {
+      const id = webContentsIdOf(navTargetTabId)
+      if (id) void api.devtools.syncActiveTab(id)
+    }
+    sync()
+    page.addEventListener('dom-ready', sync)
+    return () => page.removeEventListener('dom-ready', sync)
+  }, [devtoolsOpen, navTargetTabId, webviewMounts])
+
   // Poll navigation state for focused webview (primary or clicked split pane)
   useEffect(() => {
     const focusedEl = navTargetTabId ? webviewsRef.current.get(navTargetTabId) : null
@@ -1636,7 +1638,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
   }, [activeTabId, navTargetTabId, updateTab, webviewMounts])
 
   const handleBack = useCallback(() => {
-    const targetId = getFocusedTabId() ?? activeTabId
+    const targetId = focusedTabId() ?? activeTabId
     const el = targetId ? webviewsRef.current.get(targetId) : null
     if (el && typeof el.goBack === 'function' && el.canGoBack()) {
       el.goBack()
@@ -1647,15 +1649,15 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       const title = start === PRIVATE_START_URL ? PRIVATE_START_TITLE : START_PAGE_TITLE
       void updateTab(targetId, { url: start || START_PAGE_URL, title, favicon: null })
     }
-  }, [activeTabId, getFocusedTabId, updateTab])
+  }, [activeTabId, updateTab])
 
   const handleForward = useCallback(() => {
-    const targetId = getFocusedTabId() ?? activeTabId
+    const targetId = focusedTabId() ?? activeTabId
     const el = targetId ? webviewsRef.current.get(targetId) : null
     if (el && typeof el.goForward === 'function' && el.canGoForward()) {
       el.goForward()
     }
-  }, [activeTabId, getFocusedTabId])
+  }, [activeTabId])
 
   const reloadTab = useCallback((tabId: string | null | undefined, hard = false) => {
     if (!tabId) return
@@ -1680,12 +1682,12 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
   }, [])
 
   const handleReload = useCallback(
-    (tabId?: string) => reloadTab(tabId ?? getFocusedTabId() ?? activeTabId),
-    [activeTabId, getFocusedTabId, reloadTab]
+    (tabId?: string) => reloadTab(tabId ?? focusedTabId() ?? activeTabId),
+    [activeTabId, reloadTab]
   )
   const handleHardReload = useCallback(
-    () => reloadTab(getFocusedTabId() ?? activeTabId, true),
-    [activeTabId, getFocusedTabId, reloadTab]
+    () => reloadTab(focusedTabId() ?? activeTabId, true),
+    [activeTabId, reloadTab]
   )
 
   const handlePrint = useCallback(() => {

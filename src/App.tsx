@@ -42,7 +42,7 @@ import { EssentialsRuntime } from '@/components/Essentials/EssentialsRuntime'
 import { ScreenSharePicker } from '@/components/Essentials/ScreenSharePicker'
 import { HttpAuthDialog } from '@/components/Essentials/HttpAuthDialog'
 import { PagePromptDialog } from '@/components/Essentials/PagePromptDialog'
-import { webContentsIdOf } from '@/lib/tabLifecycle'
+import { focusedTabId, webContentsIdOf } from '@/lib/tabLifecycle'
 
 // Lazy-loaded heavy dialogs & panels (cuts initial renderer bundle for faster cold start)
 const HistoryDialog = lazy(() => import('@/components/HistoryModal/HistoryDialog').then((m) => ({ default: m.HistoryDialog })))
@@ -102,7 +102,6 @@ export const App: React.FC = () => {
   }, [tabCount, activeSpaceId, tabsLoading])
   const { settings, setSidebarCollapsed, setBlurLinks } = useSettings()
   const setCommandBarOpen = useBrowserStore((s) => s.setCommandBarOpen)
-  const setDevToolsOpen = useBrowserStore((s) => s.setDevToolsOpen)
   const devtoolsOpen = useBrowserStore((s) => s.devtoolsOpen)
   useDevtoolsOverlayGuard(devtoolsOpen)
   useDismissOverlaysOnBlur()
@@ -503,12 +502,12 @@ export const App: React.FC = () => {
           window.dispatchEvent(new CustomEvent('tct:webview-zoom-reset'))
           break
         case 'toggle-devtools': {
-          const nextState = !useBrowserStore.getState().devtoolsOpen
-          setDevToolsOpen(nextState)
-          if (nextState) {
-            api.devtools?.open(webContentsIdOf(useBrowserStore.getState().activeTabId) ?? undefined)
+          if (useBrowserStore.getState().devtoolsOpen) {
+            void api.devtools.close()
           } else {
-            api.devtools?.close()
+            const id = webContentsIdOf(focusedTabId())
+            if (id) void api.devtools.open(id)
+            else toast('Open a web page to use Developer Tools')
           }
           break
         }
@@ -569,7 +568,7 @@ export const App: React.FC = () => {
           break
       }
     },
-    [removeTab, setActiveTab, reopenLastClosedTab, setCommandBarOpen, setSidebarCollapsed, setBlurLinks, setDevToolsOpen]
+    [removeTab, setActiveTab, reopenLastClosedTab, setCommandBarOpen, setSidebarCollapsed, setBlurLinks]
   )
 
   useEffect(() => {
@@ -695,11 +694,12 @@ export const App: React.FC = () => {
             <Sidebar hideTabs={settings?.tabLayout === 'topbar'} />
           </div>
 
-          <div className="flex flex-col flex-1 min-w-0 min-h-0 relative">
-            {!pageFullscreen && <GoogleSignInBanner key={activeTabId} url={activeTabUrl} />}
-            <WebViewContainer spaceId={activeSpaceId} />
-          </div>
-          <DockedDevToolsPane />
+          <DockedDevToolsPane>
+            <div className="flex flex-col flex-1 min-w-0 min-h-0 relative">
+              {!pageFullscreen && <GoogleSignInBanner key={activeTabId} url={activeTabUrl} />}
+              <WebViewContainer spaceId={activeSpaceId} />
+            </div>
+          </DockedDevToolsPane>
           <NotesDrawer />
           <Suspense fallback={null}>
             <AskPagePanel />

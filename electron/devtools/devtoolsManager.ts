@@ -1,358 +1,181 @@
-import { app, BrowserWindow, WebContentsView, type Rectangle, type WebContents } from 'electron'
+import { BrowserWindow, Menu, WebContentsView, type Rectangle, type WebContents } from 'electron'
 import { getBrowserLogoPath } from '../resources'
-import { themeManager } from '../theme/themeManager'
 
-const devtoolsScrollbarCss = `
-  :root, * {
-    scrollbar-width: thin !important;
-    scrollbar-color: rgba(128, 128, 144, 0.4) transparent !important;
+const managers = new WeakMap<BrowserWindow, DevToolsManager>()
+
+export function devToolsFor(sender: WebContents): DevToolsManager {
+  const win = BrowserWindow.fromWebContents(sender)
+  if (!win || win.webContents !== sender) throw new Error('Expected a browser window')
+  let manager = managers.get(win)
+  if (!manager) {
+    manager = new DevToolsManager(win)
+    managers.set(win, manager)
   }
-  ::-webkit-scrollbar {
-    width: 5px !important;
-    height: 5px !important;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent !important;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(128, 128, 144, 0.38) !important;
-    border-radius: 9999px !important;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(128, 128, 144, 0.65) !important;
-  }
-  ::-webkit-scrollbar-thumb:active {
-    background: rgba(128, 128, 144, 0.85) !important;
-  }
-  ::-webkit-scrollbar-corner {
-    background: transparent !important;
-  }
-  ::-webkit-scrollbar-button {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-  }
-`
+  return manager
+}
 
 export class DevToolsManager {
-  private mainWindow: BrowserWindow | null = null
-  private devToolsView: WebContentsView | null = null
-  private detachedWindow: BrowserWindow | null = null
-  private isDockedOpen: boolean = false
-  private currentTargetWebContents: WebContents | null = null
-  private currentBounds: Rectangle = { x: 0, y: 0, width: 0, height: 0 }
+  private target: WebContents | null = null
+  private view: WebContentsView | null = null
+  private detached: BrowserWindow | null = null
+  private bounds?: Rectangle
+  private overlays: Rectangle[] = []
 
-  public init(mainWindow: BrowserWindow): void {
-    this.mainWindow = mainWindow
-    this.mainWindow.on('resize', () => {
-      this.handleWindowResize()
+  constructor(private readonly owner: BrowserWindow) {
+    owner.once('closed', this.closeAll)
+    owner.webContents.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) this.closeAll()
     })
   }
 
-  private handleWindowResize(): void {
-    if (!this.mainWindow || this.mainWindow.isDestroyed() || !this.devToolsView || !this.isDockedOpen) {
-      return
-    }
+  public open(target: WebContents, bounds?: Rectangle, point?: { x: number; y: number }): void {
+    if (target.isDestroyed() || target.hostWebContents !== this.owner.webContents || target.getType() !== 'webview') return
+    if (bounds) this.updateBounds(bounds)
     try {
-      const { width: winWidth, height: winHeight } = this.mainWindow.getContentBounds()
-      const width = Math.min(Math.round(winWidth * 0.75), Math.max(280, this.currentBounds.width || 480))
-      const topY = this.currentBounds.y || 40
-      const newBounds: Rectangle = {
-        x: winWidth - width,
-        y: topY,
-        width,
-        height: Math.max(0, winHeight - topY)
+      if (this.target !== target) {
+        this.release()
+        // Electron requires a fresh, never-navigated frontend for each attachment.
+        const view = new WebContentsView({
+          webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+        })
+        this.view = view
+        this.target = target
+        const host = this.detached ?? this.owner
+        host.contentView.addChildView(view)
+        this.layout()
+        target.once('destroyed', this.closeAll)
+        target.once('devtools-closed', this.closeAll)
+        view.webContents.once('destroyed', this.closeAll)
+        view.webContents.on('before-input-event', (event, input) => {
+          if (input.type !== 'keyDown') return
+          const mod = process.platform === 'darwin' ? input.meta : input.control
+          if (input.key === 'F12' || (mod && input.shift && input.code === 'KeyI')) {
+            event.preventDefault()
+            this.closeAll()
+          } else if (mod && input.shift && input.code === 'KeyD') {
+            event.preventDefault()
+            if (this.detached) this.dock()
+            else this.detach()
+          }
+        })
+        target.setDevToolsWebContents(view.webContents)
+        target.openDevTools({ mode: 'detach' })
       }
-      this.currentBounds = newBounds
-      this.devToolsView.setBounds(newBounds)
-    } catch {}
-  }
-
-  public applyScrollbar(wc: WebContents): void {
-    if (!wc || wc.isDestroyed()) return
-    wc.insertCSS(devtoolsScrollbarCss).catch(() => {})
-  }
-
-  private ensureDevToolsView(): WebContentsView {
-    if (!this.devToolsView) {
-      this.devToolsView = new WebContentsView({
-        webPreferences: {
-          contextIsolation: true,
-          nodeIntegration: false,
-          nodeIntegrationInWorker: false,
-          sandbox: true,
-          webSecurity: true,
-          allowRunningInsecureContent: false
-        }
-      })
-      if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-        this.mainWindow.contentView.addChildView(this.devToolsView)
-      }
-      this.devToolsView.setVisible(false)
-
-      const apply = () => {
-        if (this.devToolsView && !this.devToolsView.webContents.isDestroyed()) {
-          this.applyScrollbar(this.devToolsView.webContents)
-        }
-      }
-      this.devToolsView.webContents.on('dom-ready', apply)
-      this.devToolsView.webContents.on('did-finish-load', apply)
-    }
-    return this.devToolsView
-  }
-
-  /**
-   * Open docked right-side DevTools
-   */
-  public openDocked(targetWebContents: WebContents, bounds?: Rectangle): void {
-    if (!this.mainWindow || this.mainWindow.isDestroyed()) return
-
-    // In production, forbid opening DevTools on the internal UI window
-    if (app.isPackaged && targetWebContents === this.mainWindow.webContents) {
-      console.warn('[Security] Blocked DevTools inspection on internal browser UI')
-      return
-    }
-
-    // If already open in a detached window, focus that window
-    if (this.detachedWindow && !this.detachedWindow.isDestroyed()) {
-      targetWebContents.setDevToolsWebContents(this.detachedWindow.webContents)
-      targetWebContents.openDevTools()
-      this.detachedWindow.show()
-      this.detachedWindow.focus()
-      return
-    }
-
-    const view = this.ensureDevToolsView()
-    this.currentTargetWebContents = targetWebContents
-
-    if (bounds) {
-      this.currentBounds = bounds
-      view.setBounds(bounds)
-    }
-
-    try {
-      targetWebContents.setDevToolsWebContents(view.webContents)
-      targetWebContents.openDevTools()
-      view.setVisible(true)
-      this.isDockedOpen = true
-      this.applyScrollbar(view.webContents)
-      setTimeout(() => this.applyScrollbar(view.webContents), 80)
-      setTimeout(() => this.applyScrollbar(view.webContents), 300)
+      if (point) target.inspectElement(point.x, point.y)
+      this.detached?.focus()
+      this.view?.webContents.focus()
       this.broadcastState()
-    } catch (err) {
-      console.error('[DevToolsManager] Failed to open docked DevTools:', err)
+    } catch (error) {
+      this.closeAll()
+      console.error('[DevTools] Failed to inspect page', error)
     }
   }
 
-  /**
-   * Inspect element at specific coordinates
-   */
-  public inspectElement(targetWebContents: WebContents, x: number, y: number, bounds?: Rectangle): void {
-    if (!this.mainWindow || this.mainWindow.isDestroyed()) return
-
-    // In production, forbid inspecting elements on the internal UI window
-    if (app.isPackaged && targetWebContents === this.mainWindow.webContents) {
-      console.warn('[Security] Blocked inspect element on internal browser UI')
-      return
-    }
-
-    // If detached window is active
-    if (this.detachedWindow && !this.detachedWindow.isDestroyed()) {
-      this.currentTargetWebContents = targetWebContents
-      targetWebContents.setDevToolsWebContents(this.detachedWindow.webContents)
-      targetWebContents.openDevTools()
-      targetWebContents.inspectElement(x, y)
-      this.detachedWindow.show()
-      this.detachedWindow.focus()
-      this.applyScrollbar(this.detachedWindow.webContents)
-      return
-    }
-
-    // Otherwise use docked pane
-    const view = this.ensureDevToolsView()
-    this.currentTargetWebContents = targetWebContents
-
-    if (bounds) {
-      this.currentBounds = bounds
-      view.setBounds(bounds)
-    }
-
-    try {
-      targetWebContents.setDevToolsWebContents(view.webContents)
-      targetWebContents.openDevTools()
-      view.setVisible(true)
-      this.isDockedOpen = true
-
-      targetWebContents.inspectElement(x, y)
-      view.webContents.focus()
-      this.applyScrollbar(view.webContents)
-      setTimeout(() => this.applyScrollbar(view.webContents), 80)
-      setTimeout(() => this.applyScrollbar(view.webContents), 300)
-      this.broadcastState()
-    } catch (err) {
-      console.error('[DevToolsManager] Error in inspectElement:', err)
-    }
+  public syncActiveTab(target: WebContents): void {
+    if (this.view && this.target !== target) this.open(target)
   }
 
-  /**
-   * Update docked view bounds on window resize or splitter drag
-   */
-  /** App menus/popovers currently open (window content coords) that the docked view would cover */
-  private overlayRects: Rectangle[] = []
-
-  /**
-   * The docked DevTools is a native view drawn above the app UI, so menus that reach into it
-   * would be hidden. Hide the view while an open menu overlaps it.
-   */
   public setOverlayRects(rects: Rectangle[]): void {
-    this.overlayRects = rects
-    this.applyOverlayVisibility()
-  }
-
-  private applyOverlayVisibility(): void {
-    if (!this.devToolsView || !this.isDockedOpen) return
-    const b = this.currentBounds
-    const covered = this.overlayRects.some(
-      (r) => r.x < b.x + b.width && r.x + r.width > b.x && r.y < b.y + b.height && r.y + r.height > b.y
-    )
-    try {
-      this.devToolsView.setVisible(!covered)
-    } catch {}
+    this.overlays = rects
+    this.layout()
   }
 
   public updateBounds(bounds: Rectangle): void {
-    this.currentBounds = bounds
-    if (this.devToolsView && this.isDockedOpen) {
-      this.devToolsView.setBounds(bounds)
-    }
+    this.bounds = bounds
+    this.layout()
   }
 
-  /**
-   * Detach DevTools to an independent BrowserWindow
-   */
+  private layout = (): void => {
+    if (!this.view) return
+    if (this.detached) {
+      const [width, height] = this.detached.getContentSize()
+      this.view.setBounds({ x: 0, y: 0, width, height })
+      this.view.setVisible(true)
+      return
+    }
+    // The renderer measures the actual pane, including sidebar and toolbar offsets.
+    const b = this.bounds
+    if (b) this.view.setBounds(b)
+    this.view.setVisible(!!b && !this.overlays.some(
+      (r) => r.x < b.x + b.width && r.x + r.width > b.x && r.y < b.y + b.height && r.y + r.height > b.y
+    ))
+  }
+
   public detach(): void {
-    if (!this.currentTargetWebContents || this.currentTargetWebContents.isDestroyed()) {
-      return
-    }
-
-    // Close docked pane first
-    this.closeDocked()
-
-    if (this.detachedWindow && !this.detachedWindow.isDestroyed()) {
-      this.detachedWindow.focus()
-      return
-    }
-
-    const startupTheme = themeManager.getStartupTheme()
-    const browserLogoPath = getBrowserLogoPath()
-
-    this.detachedWindow = new BrowserWindow({
+    if (!this.view || this.detached) return
+    const win = new BrowserWindow({
       title: 'Developer Tools - Kunlong',
-      icon: browserLogoPath,
+      icon: getBrowserLogoPath(),
       width: 900,
       height: 700,
-      backgroundColor: startupTheme.backgroundColor,
-      autoHideMenuBar: true,
-      webPreferences: {
-        nodeIntegration: false,
-        nodeIntegrationInWorker: false,
-        contextIsolation: true,
-        sandbox: true,
-        webSecurity: true,
-        allowRunningInsecureContent: false
-      }
+      show: false,
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
     })
-
-    const applyDetached = () => {
-      if (this.detachedWindow && !this.detachedWindow.webContents.isDestroyed()) {
-        this.applyScrollbar(this.detachedWindow.webContents)
-      }
+    this.detached = win
+    if (process.platform !== 'darwin') {
+      win.setMenu(Menu.buildFromTemplate([{ label: 'Dock back to browser', click: () => this.dock() }]))
     }
-    this.detachedWindow.webContents.on('dom-ready', applyDetached)
-    this.detachedWindow.webContents.on('did-finish-load', applyDetached)
-
-    this.detachedWindow.on('closed', () => {
-      this.detachedWindow = null
-      this.broadcastState()
+    win.on('resize', this.layout)
+    win.once('close', () => {
+      if (this.detached !== win) return
+      if (this.view) win.contentView.removeChildView(this.view)
+      this.detached = null
+      this.closeAll()
     })
-
-    try {
-      this.currentTargetWebContents.setDevToolsWebContents(this.detachedWindow.webContents)
-      this.currentTargetWebContents.openDevTools()
-      this.applyScrollbar(this.detachedWindow.webContents)
-      setTimeout(applyDetached, 80)
-      setTimeout(applyDetached, 300)
-      this.broadcastState()
-    } catch (err) {
-      console.error('[DevToolsManager] Failed to attach detached DevTools:', err)
-    }
-  }
-
-  /**
-   * Re-sync DevTools target when switching active tab
-   */
-  public syncActiveTab(targetWebContents: WebContents): void {
-    this.currentTargetWebContents = targetWebContents
-
-    if (this.detachedWindow && !this.detachedWindow.isDestroyed()) {
-      try {
-        targetWebContents.setDevToolsWebContents(this.detachedWindow.webContents)
-        targetWebContents.openDevTools()
-        this.applyScrollbar(this.detachedWindow.webContents)
-      } catch {}
-      return
-    }
-
-    if (this.isDockedOpen && this.devToolsView) {
-      try {
-        targetWebContents.setDevToolsWebContents(this.devToolsView.webContents)
-        targetWebContents.openDevTools()
-        this.applyScrollbar(this.devToolsView.webContents)
-      } catch {}
-    }
-  }
-
-  /**
-   * Close docked DevTools
-   */
-  public closeDocked(): void {
-    if (this.devToolsView) {
-      this.devToolsView.setVisible(false)
-      this.devToolsView.setBounds({ x: 0, y: 0, width: 0, height: 0 })
-    }
-    if (this.currentTargetWebContents && !this.currentTargetWebContents.isDestroyed()) {
-      try {
-        this.currentTargetWebContents.closeDevTools()
-      } catch {}
-    }
-    this.isDockedOpen = false
+    // Move the live view to preserve breakpoints, console history and panel selection.
+    win.contentView.addChildView(this.view)
+    this.layout()
+    win.show()
+    this.view.webContents.focus()
     this.broadcastState()
   }
 
-  /**
-   * Close all DevTools
-   */
-  public closeAll(): void {
-    this.closeDocked()
-    if (this.detachedWindow && !this.detachedWindow.isDestroyed()) {
-      this.detachedWindow.close()
-      this.detachedWindow = null
+  private dock(): void {
+    if (!this.view || !this.detached) return
+    const win = this.detached
+    this.detached = null
+    this.bounds = undefined
+    this.owner.contentView.addChildView(this.view)
+    this.layout()
+    win.destroy()
+    this.owner.focus()
+    this.view.webContents.focus()
+    this.broadcastState()
+  }
+
+  private release(): void {
+    const { target, view } = this
+    this.target = null
+    this.view = null
+    if (target && !target.isDestroyed()) {
+      target.off('destroyed', this.closeAll)
+      target.off('devtools-closed', this.closeAll)
+      target.closeDevTools()
     }
+    if (view && !view.webContents.isDestroyed()) {
+      view.webContents.off('destroyed', this.closeAll)
+      const host = this.detached ?? this.owner
+      if (!host.isDestroyed()) host.contentView.removeChildView(view)
+      view.webContents.close()
+    }
+  }
+
+  public closeAll = (): void => {
+    this.release()
+    this.bounds = undefined
+    const win = this.detached
+    this.detached = null
+    if (win && !win.isDestroyed()) win.destroy()
+    this.broadcastState()
   }
 
   public getState(): { isOpen: boolean; isDetached: boolean; isDocked: boolean } {
-    return {
-      isOpen: this.isDockedOpen || (this.detachedWindow !== null && !this.detachedWindow.isDestroyed()),
-      isDetached: this.detachedWindow !== null && !this.detachedWindow.isDestroyed(),
-      isDocked: this.isDockedOpen
-    }
+    return { isOpen: !!this.view, isDetached: !!this.detached, isDocked: !!this.view && !this.detached }
   }
 
   private broadcastState(): void {
-    if (this.mainWindow && !this.mainWindow.isDestroyed()) {
-      this.mainWindow.webContents.send('devtools:state-changed', this.getState())
+    if (!this.owner.isDestroyed() && !this.owner.webContents.isDestroyed()) {
+      this.owner.webContents.send('devtools:state-changed', this.getState())
     }
   }
 }
-
-export const devtoolsManager = new DevToolsManager()

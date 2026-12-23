@@ -25,7 +25,8 @@ import { useSmartStore } from '@/store/useSmartStore'
 import { SnoozeMenu } from '@/components/Smart/SnoozeMenu'
 import { useT } from '@/lib/i18n'
 import { isExtraWindow, canMoveToNewWindow } from '@/lib/extraWindow'
-import { moveTabToOtherWindow } from '@/lib/tabLifecycle'
+import { api } from '@/lib/ipc'
+import { moveTabToOtherWindow, webContentsIdOf } from '@/lib/tabLifecycle'
 import { droppedOutside } from './TabReorder'
 import type { Tab } from '@/types/api'
 
@@ -574,15 +575,20 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
             <span>{t('Close Tabs to Right')}</span>
           </ContextMenuItem>
         )}
-        {import.meta.env.DEV && (
+        {import.meta.env.DEV && !isStartPageUrl(tab.url) && !tab.isSleeping && (
           <>
             <ContextMenuSeparator className="my-1 bg-border" />
             <ContextMenuItem
-              onClick={() => useBrowserStore.getState().setDevToolsOpen(true)}
+              onClick={() => {
+                const id = webContentsIdOf(tab.id)
+                if (!id) return
+                onSelect()
+                void api.devtools.open(id)
+              }}
               className="text-xs rounded-lg cursor-pointer text-muted-foreground"
             >
               <Code2 className="w-3.5 h-3.5 mr-2" />
-              <span>Inspect UI Element</span>
+              <span>Inspect tab</span>
             </ContextMenuItem>
           </>
         )}

@@ -16,7 +16,6 @@ import { bookmarksService } from './storage/bookmarksService'
 import { applyNativeTheme } from './ipc/settings'
 import { themeManager } from './theme/themeManager'
 import { initAppPaths, runStartupMigration } from './storage/paths'
-import { devtoolsManager } from './devtools/devtoolsManager'
 import { privacyEngine, isSignInPage } from './privacy/privacyEngine'
 import { sitePermissions } from './permissions/sitePermissions'
 import { cookieAccess } from './permissions/cookieAccess'
@@ -227,7 +226,6 @@ function openMainWindow(): BrowserWindow {
     if (mainWindow === win) mainWindow = null
   })
   attachKeyboardShortcuts(win.webContents, false)
-  devtoolsManager.init(win)
   // Surface UI errors in the terminal (otherwise a renderer crash is just a black window)
   win.webContents.on('console-message', (details: any) => {
     const level = details?.level
@@ -1068,12 +1066,6 @@ if (!gotSingleInstanceLock) {
         // Edge-style comprehensive right-click context menu interceptor
         contents.on('context-menu', (event, params) => {
           event.preventDefault()
-
-          // Exclude DevTools windows so native Chromium DevTools menus still work
-          if (contents.isDevToolsFocused() || contents.getURL().startsWith('devtools://')) {
-            return
-          }
-
           const menuWin = windowFor(contents)
           if (menuWin) {
             menuWin.webContents.send('context-menu:open', {
@@ -1104,17 +1096,6 @@ if (!gotSingleInstanceLock) {
           }
         })
       }
-
-      // DevTools custom scrollbar styling fallback across all contexts
-      const checkDevTools = () => {
-        try {
-          if (!contents.isDestroyed() && contents.getURL().startsWith('devtools://')) {
-            devtoolsManager.applyScrollbar(contents)
-          }
-        } catch {}
-      }
-      contents.on('dom-ready', checkDevTools)
-      contents.on('did-finish-load', checkDevTools)
     })
 
     openMainWindow()
