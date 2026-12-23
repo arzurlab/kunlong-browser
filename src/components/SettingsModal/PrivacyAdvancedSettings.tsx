@@ -1,4 +1,5 @@
 import { shortcutLabel } from '@/lib/shortcuts'
+import { privacyPreset } from '@/hooks/usePrivacyShield'
 import React, { useEffect, useState } from 'react'
 import { Globe2, Loader2, ShieldAlert, ShieldCheck, Sparkles, EyeOff } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
@@ -14,6 +15,7 @@ interface Props {
   togglePref: (key: keyof PrivacyShieldPrefs) => void
   setProxy: (mode: ProxyMode, url?: string) => void
   applyMaxPrivacy: () => void
+  resetMaxPrivacy: () => void
   testProxy: () => Promise<ProxyTestResult>
 }
 
@@ -47,7 +49,9 @@ const ToggleRow: React.FC<{
   </div>
 )
 
-export const PrivacyAdvancedSettings: React.FC<Props> = ({ prefs, togglePref, setProxy, applyMaxPrivacy, testProxy }) => {
+export const PrivacyAdvancedSettings: React.FC<Props> = ({
+  prefs, togglePref, setProxy, applyMaxPrivacy, resetMaxPrivacy, testProxy
+}) => {
   const [customUrl, setCustomUrl] = useState(prefs.proxyUrl)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<ProxyTestResult | null>(null)
@@ -61,6 +65,7 @@ export const PrivacyAdvancedSettings: React.FC<Props> = ({ prefs, togglePref, se
   }, [prefs.proxyMode, prefs.proxyUrl])
 
   const customValid = PROXY_URL_RE.test(customUrl.trim())
+  const preset = privacyPreset(prefs)
 
   const runTest = async () => {
     setTesting(true)
@@ -75,18 +80,24 @@ export const PrivacyAdvancedSettings: React.FC<Props> = ({ prefs, togglePref, se
   return (
     <div className="space-y-3 pt-3 border-t border-border">
       {/* One-click preset */}
-      <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-between gap-3">
-        <div>
+      <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1 basis-64">
           <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-primary" /> Maximum Privacy
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Turns on every protection below, including clear-on-exit. Some sites may need the per-site shield toggle.
+            Apply enables all protections, including clearing site data on exit. Reset restores their defaults
+            and keeps your proxy, DNS provider and site exceptions.
           </p>
         </div>
-        <Button size="sm" onClick={applyMaxPrivacy} className="text-xs h-8 shrink-0 cursor-pointer">
-          Apply
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={resetMaxPrivacy} disabled={preset === 'default'} className="cursor-pointer">
+            Reset to defaults
+          </Button>
+          <Button size="sm" onClick={applyMaxPrivacy} disabled={preset === 'maximum'} className="cursor-pointer">
+            Apply
+          </Button>
+        </div>
       </div>
 
       {/* Proxy / Tor */}
