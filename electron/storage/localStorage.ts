@@ -5,6 +5,7 @@ import { getAppPaths } from './paths'
 import { safeStorageVault } from '../security'
 import { sanitizeOverrides } from '../../shared/shortcuts'
 import { isExtraSpaceId } from '../../shared/extraWindow'
+import { restorableTabUrl } from '../../shared/webSession'
 import type {
   Space,
   Tab,
@@ -152,6 +153,8 @@ class LocalStorageService {
         const parsed = JSON.parse(fileContent)
         if (parsed && Array.isArray(parsed.spaces) && Array.isArray(parsed.tabs) && parsed.settings) {
           this.data = parsed
+          // Older versions may have saved a one-time sign-in response.
+          for (const tab of this.data.tabs) tab.url = restorableTabUrl(tab.url)
           console.log('[LocalStorage] Loaded local private browser data from:', this.filePath)
           this.applyStartupPolicy()
           return
@@ -636,8 +639,11 @@ class LocalStorageService {
 
   /** State without private tabs (for disk writes and backups) */
   private getPersistableState(): LocalBrowserData {
-    if (!this.data.tabs.some((t) => t.isPrivate)) return this.data
-    return { ...this.data, tabs: this.data.tabs.filter((t) => !t.isPrivate) }
+    const tabs = this.data.tabs.filter((t) => !t.isPrivate).map((tab) => {
+      const url = restorableTabUrl(tab.url)
+      return url === tab.url ? tab : { ...tab, url }
+    })
+    return { ...this.data, tabs }
   }
 
   /** Spaces of extra windows that were open when the browser quit */
