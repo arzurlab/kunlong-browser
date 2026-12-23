@@ -122,7 +122,8 @@
     .scene-burst {
       animation: theme-burst 4.2s ease-out infinite;
     }
-    &[data-paused] * {
+    /* ThemeScene advances the keyframes only while this SVG is visible. */
+    & [class] {
       animation-play-state: paused;
     }
   }

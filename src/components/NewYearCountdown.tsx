@@ -19,6 +19,7 @@ function Countdown({ compact }: { compact: boolean }) {
     let timer: number
     const tick = () => {
       window.clearTimeout(timer)
+      if (document.hidden) return
       const date = new Date()
       setNow(date)
       const { milliseconds } = newYearCountdown(date)

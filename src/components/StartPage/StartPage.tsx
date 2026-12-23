@@ -68,6 +68,7 @@ import { useThemeStore } from '@/store/useThemeStore'
 import { BROWSER_THEMES } from '@shared/browserThemes'
 import { NewYearCountdown } from '@/components/NewYearCountdown'
 import { ThemeScene } from '@/components/ThemeScene'
+import { SeasonalEffects } from '@/components/SeasonalEffects'
 import { soundscape, type SoundscapeType } from '@/lib/soundscapes'
 import type { BookmarkItem, DownloadRecord, HistoryEntry, Tab } from '@/types/api'
 import {
@@ -2936,9 +2937,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     >
       {isActive && (
         <div aria-hidden="true" className="sticky top-0 z-30 h-0 pointer-events-none">
-          <div className="holiday-snow holiday-snow-page">
-            <div className="snow-crystals" />
-          </div>
+          <SeasonalEffects surface="page" />
           <div className="christmas-lights" />
         </div>
       )}

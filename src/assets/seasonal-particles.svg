@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Four 32px sprites per row: New Year, spring, summer, autumn. -->
+  <defs>
+    <path id="star" d="M0-14Q2-2 12 0Q2 2 0 14Q-2 2-12 0Q-2-2 0-14"/>
+    <g id="petal">
+      <path d="M0 13Q-17 2-6-13L0-9 6-13Q17 2 0 13"/>
+      <path fill="#fff" opacity=".45" d="M0 13Q7 2 0-9L6-13Q17 2 0 13"/>
+    </g>
+    <g id="bubble">
+      <circle r="13" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="2"/>
+      <path d="M-9-2Q-8-7-3-9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="leaf">
+      <path d="M0 11Q-18 3 0-14Q18 3 0 11"/>
+      <path d="M0 11Q-5 1 0-14Q18 3 0 11" fill="#9c371a" opacity=".45"/>
+      <path d="M0 15Q-4 3 0-8" stroke="#923a16" stroke-width="1.5" fill="none"/>
+    </g>
+  </defs>
+  <use href="#star" x="16" y="16" fill="#efb32a"/>
+  <path fill="#ff688f" d="M43 4h10v24H43z"/>
+  <path fill="#559eed" d="M74 5h12v22H74z"/>
+  <path fill="none" stroke="#c681ed" stroke-width="4" d="M102 24q-3-13 9-8t9-10"/>
+  <use href="#petal" x="16" y="48" fill="#f884ad"/>
+  <use href="#petal" x="48" y="48" fill="#ffacc1"/>
+  <use href="#petal" x="80" y="48" fill="#ee6689"/>
+  <use href="#leaf" x="112" y="48" fill="#83bd52"/>
+  <use href="#bubble" x="16" y="80" color="#36bfd8"/>
+  <use href="#bubble" x="48" y="80" color="#70d7ed"/>
+  <use href="#bubble" x="80" y="80" color="#399add"/>
+  <use href="#star" x="112" y="80" fill="#efb32a"/>
+  <use href="#leaf" x="16" y="112" fill="#ffac29"/>
+  <use href="#leaf" x="48" y="112" fill="#e96b25"/>
+  <use href="#leaf" x="80" y="112" fill="#ed5434"/>
+  <use href="#leaf" x="112" y="112" fill="#fec949"/>
+</svg>
