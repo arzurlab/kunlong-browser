@@ -178,6 +178,7 @@ export const KO: Record<string, string> = {
   'Toggle split view': '분할 보기 전환',
   'Focus address bar': '주소창 포커스',
   'Command bar': '명령 표시줄',
+  'Quick find & command palette': '빠른 찾기 및 명령 팔레트',
   'Hard reload (bypass cache)': '강제 새로고침 (캐시 무시)',
   'Reset zoom': '확대/축소 초기화',
   'Picture-in-picture video': '화면 속 화면 동영상',

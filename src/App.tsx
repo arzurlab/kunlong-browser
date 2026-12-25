@@ -55,6 +55,7 @@ const ExtensionsDialog = lazy(() => import('@/components/Extensions/ExtensionsDi
 const AboutDialog = lazy(() => import('@/components/Help/AboutDialog').then((m) => ({ default: m.AboutDialog })))
 const PasswordsDialog = lazy(() => import('@/components/Passwords/PasswordsDialog').then((m) => ({ default: m.PasswordsDialog })))
 const TabSearchDialog = lazy(() => import('@/components/TabSearch/TabSearchDialog').then((m) => ({ default: m.TabSearchDialog })))
+const QuickFindDialog = lazy(() => import('@/components/QuickFind/QuickFindDialog').then((m) => ({ default: m.QuickFindDialog })))
 const ShortcutHelpDialog = lazy(() => import('@/components/ShortcutHelp/ShortcutHelpDialog').then((m) => ({ default: m.ShortcutHelpDialog })))
 const OnboardingDialog = lazy(() => import('@/components/Onboarding/OnboardingDialog').then((m) => ({ default: m.OnboardingDialog })))
 const PrivacyReportDialog = lazy(() => import('@/components/PrivacyReport/PrivacyReportDialog').then((m) => ({ default: m.PrivacyReportDialog })))
@@ -450,6 +451,9 @@ export const App: React.FC = () => {
         case 'open-command-bar':
           setCommandBarOpen(true, '', 'navigate')
           break
+        case 'open-quick-find':
+          window.dispatchEvent(new CustomEvent('tct:open-quick-find'))
+          break
         case 'toggle-sidebar': {
           const cur = settingsRef.current
           // Horizon layout has no rail: don't silently flip its hidden collapse state
@@ -729,6 +733,7 @@ export const App: React.FC = () => {
           <DownloadsDialog />
           <BookmarksDialog />
           <TabSearchDialog />
+          <QuickFindDialog />
           <ShortcutHelpDialog />
           <OnboardingDialog />
           <PrivacyReportDialog />

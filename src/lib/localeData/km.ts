@@ -178,6 +178,7 @@ export const KM: Record<string, string> = {
   'Toggle split view': 'បិទបើកទិដ្ឋភាពបំបែក',
   'Focus address bar': 'ផ្តោតលើរបារអាសយដ្ឋាន',
   'Command bar': 'របារពាក្យបញ្ជា',
+  'Quick find & command palette': 'ស្វែងរករហ័ស និងផ្ទាំងពាក្យបញ្ជា',
   'Hard reload (bypass cache)': 'ផ្ទុកឡើងវិញទាំងស្រុង (រំលងឃ្លាំងសម្ងាត់)',
   'Reset zoom': 'កំណត់ការពង្រីកឡើងវិញ',
   'Picture-in-picture video': 'វីដេអូរូបភាពក្នុងរូបភាព',

@@ -1,0 +1,345 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronRight, CornerDownLeft, Globe, Search } from 'lucide-react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { useBrowserStore } from '@/store/useBrowserStore'
+import { useThemeStore } from '@/store/useThemeStore'
+import { isPrivateWindow } from '@/lib/privateWindow'
+import { filterQuickFindItems, type QuickFindItem } from '@/lib/quickFind'
+import { modKey } from '@/lib/platform'
+import { displayCombo, combosFor } from '@shared/shortcuts'
+import { api } from '@/lib/ipc'
+
+const emit = (name: string, detail?: unknown) => window.dispatchEvent(new CustomEvent(name, { detail }))
+const runShortcut = (action: string) => emit('tct:shortcut-action', action)
+
+const SYMBOL_MAP: Record<string, string> = {
+  Mod: modKey === '⌘' ? '⌘' : 'Ctrl',
+  Shift: modKey === '⌘' ? '⇧' : 'Shift',
+  Alt: modKey === '⌘' ? '⌥' : 'Alt',
+  Tab: modKey === '⌘' ? '⇥' : 'Tab',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  Escape: 'Esc'
+}
+
+function formatShortcut(actionId: string | undefined, overrides: Record<string, string[]> | undefined): string {
+  if (!actionId) return ''
+  const combos = combosFor(actionId, overrides)
+  const first = combos[0]
+  if (!first) return ''
+  const parts = displayCombo(first, SYMBOL_MAP.Mod).map((part) => SYMBOL_MAP[part] ?? part)
+  return modKey === '⌘' ? parts.join('') : parts.join('+')
+}
+
+/** Ctrl+Shift+P: Quick find palette for commands, spaces, and open tabs */
+export const QuickFindDialog: React.FC = () => {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  const spaces = useBrowserStore((s) => s.spaces)
+  const tabsBySpace = useBrowserStore((s) => s.tabsBySpace)
+  const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
+  const activeTabId = useBrowserStore((s) => s.activeTabId)
+  const shortcutOverrides = useBrowserStore((s) => s.settings?.shortcuts)
+
+  useEffect(() => {
+    const onOpen = () => {
+      setOpen((prev) => !prev)
+    }
+    window.addEventListener('tct:open-quick-find', onOpen)
+    return () => window.removeEventListener('tct:open-quick-find', onOpen)
+  }, [])
+
+  useEffect(() => {
+    if (open) {
+      setQuery('')
+      setSelectedIndex(0)
+      requestAnimationFrame(() => inputRef.current?.focus())
+    }
+  }, [open])
+
+  const items = useMemo(
+    () =>
+      filterQuickFindItems({
+        query,
+        spaces,
+        tabsBySpace,
+        activeSpaceId,
+        activeTabId,
+        isPrivateWindow
+      }),
+    [query, spaces, tabsBySpace, activeSpaceId, activeTabId]
+  )
+
+  useEffect(() => {
+    setSelectedIndex(0)
+  }, [query])
+
+  useEffect(() => {
+    if (!open || !listRef.current) return
+    const activeEl = listRef.current.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`)
+    activeEl?.scrollIntoView({ block: 'nearest' })
+  }, [selectedIndex, open])
+
+  const openShortcutsSettings = () => {
+    setOpen(false)
+    emit('open-settings', { tab: 'shortcuts' })
+  }
+
+  const executeItem = async (item: QuickFindItem) => {
+    if (item.kind === 'command' && item.id === 'switch-space') {
+      setQuery('space ')
+      setSelectedIndex(0)
+      requestAnimationFrame(() => inputRef.current?.focus())
+      return
+    }
+
+    setOpen(false)
+    const store = useBrowserStore.getState()
+
+    if (item.kind === 'space') {
+      if (store.activeSpaceId !== item.space.id) {
+        store.setActiveSpaceId(item.space.id)
+        for (const sp of store.spaces) store.updateSpaceInStore(sp.id, { isActive: sp.id === item.space.id })
+        try {
+          await api.spaces.setActive(item.space.id)
+        } catch {}
+      }
+      return
+    }
+
+    if (item.kind === 'tab') {
+      if (store.activeSpaceId !== item.spaceId) {
+        store.setActiveSpaceId(item.spaceId)
+        for (const sp of store.spaces) store.updateSpaceInStore(sp.id, { isActive: sp.id === item.spaceId })
+        try {
+          await api.spaces.setActive(item.spaceId)
+        } catch {}
+      }
+      store.setActiveTabId(item.tab.id)
+      return
+    }
+
+    switch (item.id) {
+      case 'toggle-theme':
+        void useThemeStore.getState().toggleTheme()
+        break
+      case 'toggle-pin-tab': {
+        const tabs = store.activeSpaceId ? store.tabsBySpace[store.activeSpaceId] || [] : []
+        const active = tabs.find((t) => t.id === store.activeTabId)
+        if (active) {
+          const next = !active.isPinned
+          store.updateTabInStore(active.id, { isPinned: next })
+          void api.tabs.update(active.id, { isPinned: next }).catch(() => {})
+        }
+        break
+      }
+      case 'toggle-mute-tab': {
+        if (store.activeTabId) emit('tct:toggle-mute-tab', { tabId: store.activeTabId })
+        break
+      }
+      case 'open-bookmarks':
+        store.setBookmarksDialogOpen(true)
+        break
+      case 'open-history':
+        if (!isPrivateWindow) store.setHistoryDialogOpen(true)
+        break
+      case 'open-downloads':
+        emit('open-downloads')
+        break
+      case 'open-passwords':
+        emit('tct:open-passwords')
+        break
+      case 'open-task-manager':
+        store.setTaskManagerOpen(true)
+        break
+      case 'open-extensions':
+        emit('tct:open-extensions')
+        break
+      case 'open-privacy-report':
+        emit('tct:open-privacy-report')
+        break
+      case 'shortcut-help':
+        emit('tct:open-shortcut-help')
+        break
+      case 'open-settings':
+        emit('open-settings')
+        break
+      case 'tab-search':
+        emit('tct:open-tab-search')
+        break
+      case 'ask-page':
+        emit('tct:ask-page')
+        break
+      case 'toggle-find':
+        emit('tct:toggle-find')
+        break
+      case 'toggle-notes':
+        emit('tct:toggle-notes')
+        break
+      case 'toggle-pip':
+        emit('tct:toggle-pip')
+        break
+      case 'toggle-split-view':
+        emit('tct:toggle-split-view')
+        break
+      case 'toggle-reader-mode':
+        emit('tct:toggle-reader-mode')
+        break
+      case 'toggle-zen-mode':
+        store.setZenMode(!store.zenMode)
+        break
+      default:
+        runShortcut(item.id)
+        break
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault()
+      openShortcutsSettings()
+      return
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      if (items.length === 0) return
+      setSelectedIndex((i) => (i + 1) % items.length)
+      return
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (items.length === 0) return
+      setSelectedIndex((i) => (i - 1 + items.length) % items.length)
+      return
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      const selected = items[selectedIndex]
+      if (selected) void executeItem(selected)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="w-[440px] max-w-[calc(100vw-2rem)] p-0 gap-0 overflow-hidden rounded-2xl bg-popover/95 backdrop-blur-2xl border border-border/80 shadow-2xl [&>button]:hidden"
+      >
+        <DialogTitle className="sr-only">Quick Find</DialogTitle>
+
+        {/* Search input header */}
+        <div className="p-2 border-b border-border/60">
+          <div className="flex items-center gap-2 px-3 h-10 rounded-xl bg-muted/60 border border-border/50">
+            <Search className="w-4 h-4 text-muted-foreground shrink-0" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Search commands, spaces, and tabs..."
+              className="flex-1 bg-transparent border-none outline-none text-[13.5px] text-foreground placeholder:text-muted-foreground"
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </div>
+        </div>
+
+        {/* Results list */}
+        <div ref={listRef} className="max-h-[410px] overflow-y-auto p-1.5 space-y-0.5">
+          {items.length === 0 ? (
+            <div className="py-10 text-center text-xs text-muted-foreground">No matching commands, spaces, or tabs.</div>
+          ) : (
+            items.map((item, idx) => {
+              const isSelected = idx === selectedIndex
+              const shortcut = item.kind === 'command' ? formatShortcut(item.shortcutActionId, shortcutOverrides) : ''
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-index={idx}
+                  onMouseEnter={() => setSelectedIndex(idx)}
+                  onClick={() => void executeItem(item)}
+                  className={`w-full flex items-center justify-between gap-3 px-3 py-1.5 rounded-lg text-left text-[13px] transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-primary text-primary-foreground font-medium'
+                      : 'text-foreground hover:bg-accent'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {item.kind === 'space' && (
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0 border border-background/40"
+                        style={{ backgroundColor: item.space.color || '#6366f1' }}
+                      />
+                    )}
+                    {item.kind === 'tab' &&
+                      (item.tab.favicon ? (
+                        <img
+                          src={item.tab.favicon}
+                          alt=""
+                          className="w-3.5 h-3.5 rounded-sm shrink-0"
+                          onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
+                        />
+                      ) : (
+                        <Globe className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground'}`} />
+                      ))}
+                    <span className="truncate">{item.label}</span>
+                    {item.kind === 'tab' && (
+                      <span className={`text-[11px] truncate shrink-0 max-w-[120px] ${isSelected ? 'text-primary-foreground/75' : 'text-muted-foreground'}`}>
+                        {item.spaceName}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className={`flex items-center gap-1.5 shrink-0 text-[11.5px] font-mono ${isSelected ? 'text-primary-foreground/90' : 'text-muted-foreground'}`}>
+                    {shortcut && <span>{shortcut}</span>}
+                    {item.kind === 'command' && item.hasArrow && <ChevronRight className="w-3.5 h-3.5 opacity-80" />}
+                    {((item.kind === 'space' && item.isActive) || (item.kind === 'tab' && item.isActive)) && (
+                      <span className={`text-[10px] font-sans px-1.5 py-0.5 rounded ${isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
+                        Current
+                      </span>
+                    )}
+                  </div>
+                </button>
+              )
+            })
+          )}
+        </div>
+
+        {/* Footer matching quick-find palette */}
+        <div className="flex items-center justify-end gap-4 px-3 py-2 border-t border-border/60 bg-muted/30 text-[11.5px] text-muted-foreground select-none">
+          <button
+            type="button"
+            onClick={openShortcutsSettings}
+            className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
+          >
+            <span>Change Keybinding</span>
+            <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-background border border-border/70 font-mono text-[10.5px]">
+              {modKey === '⌘' ? '⌘↵' : 'Ctrl+↵'}
+            </kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const selected = items[selectedIndex]
+              if (selected) void executeItem(selected)
+            }}
+            className="flex items-center gap-1.5 hover:text-foreground transition-colors cursor-pointer"
+          >
+            <span>Action</span>
+            <kbd className="inline-flex items-center px-1.5 py-0.5 rounded bg-background border border-border/70">
+              <CornerDownLeft className="w-3 h-3" />
+            </kbd>
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

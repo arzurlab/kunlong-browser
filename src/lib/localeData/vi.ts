@@ -178,6 +178,7 @@ export const VI: Record<string, string> = {
   'Toggle split view': 'Bật/tắt chế độ chia đôi',
   'Focus address bar': 'Chọn thanh địa chỉ',
   'Command bar': 'Thanh lệnh',
+  'Quick find & command palette': 'Tìm nhanh & bảng lệnh',
   'Hard reload (bypass cache)': 'Tải lại cứng (bỏ qua bộ nhớ đệm)',
   'Reset zoom': 'Đặt lại thu phóng',
   'Picture-in-picture video': 'Video hình trong hình',

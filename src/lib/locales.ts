@@ -226,6 +226,7 @@ const BASE_TRANSLATIONS: Record<string, BaseRow> = {
   'Toggle split view': ['Alternar vista dividida', 'Activer la vue partagée', 'Geteilte Ansicht umschalten'],
   'Focus address bar': ['Ir a la barra de direcciones', "Aller à la barre d'adresse", 'Adressleiste fokussieren'],
   'Command bar': ['Barra de comandos', 'Barre de commandes', 'Befehlsleiste'],
+  'Quick find & command palette': ['Búsqueda rápida y paleta de comandos', 'Recherche rapide et palette de commandes', 'Schnellsuche & Befehlspalette'],
   'Hard reload (bypass cache)': ['Recargar sin caché', 'Recharger sans cache', 'Neu laden ohne Cache'],
   'Reset zoom': ['Restablecer zoom', 'Réinitialiser le zoom', 'Zoom zurücksetzen'],
   'Picture-in-picture video': ['Vídeo en imagen en imagen', "Vidéo en image dans l'image", 'Video als Bild im Bild'],
