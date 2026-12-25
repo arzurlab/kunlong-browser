@@ -3,6 +3,7 @@ import { getBrowserLogoPath } from '../resources'
 import { reloadPage } from '../essentials/reload'
 import { installSettingsLayout } from './settingsLayout'
 import { installNetworkHelp } from './networkHelp'
+import { installLighthouseFix } from './lighthouseFix'
 
 const managers = new WeakMap<BrowserWindow, DevToolsManager>()
 
@@ -107,6 +108,9 @@ export class DevToolsManager {
     void frontend.executeJavaScript(
       `import('./ui/legacy/legacy.js').then(${installNetworkHelp.toString()})`
     ).catch((error) => console.warn('[DevTools] Network panel help unavailable', error))
+    void frontend.executeJavaScript(
+      `import('./ui/legacy/legacy.js').then(${installLighthouseFix.toString()})`
+    ).catch((error) => console.warn('[DevTools] Lighthouse fix unavailable', error))
   }
 
   public togglePicker(): void {
