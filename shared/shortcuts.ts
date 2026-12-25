@@ -84,6 +84,8 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
  */
 export const BROWSER_FIRST = new Set([
   'toggle-devtools',
+  'reload',
+  'hard-reload',
   'new-tab',
   'new-window',
   'new-private-tab',

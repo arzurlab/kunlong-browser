@@ -112,7 +112,7 @@ export async function openFavorite(url: string, title: string, mode: OpenMode = 
 
   if (mode === 'current' && active && !active.isPrivate) {
     if (active.url === url) {
-      window.dispatchEvent(new CustomEvent('tct:webview-reload'))
+      window.dispatchEvent(new CustomEvent('tct:webview-reload', { detail: { tabId: active.id } }))
       return
     }
     window.dispatchEvent(new CustomEvent('tct:webview-navigate', { detail: { tabId: active.id, url } }))
