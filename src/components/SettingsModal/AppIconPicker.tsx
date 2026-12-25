@@ -47,7 +47,7 @@ export const AppIconPicker: React.FC<AppIconPickerProps> = ({ value, disabled = 
                 onClick={() => {
                   if (id !== current) onChange(id)
                 }}
-                className="group relative flex flex-col items-center gap-2 rounded-2xl p-1.5 text-center outline-none transition-transform duration-200 ease-out active:scale-[0.97] disabled:opacity-50 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60"
+                className="group relative flex flex-col items-center justify-start gap-2 rounded-2xl p-1.5 text-center outline-none transition-transform duration-200 ease-out active:scale-[0.97] disabled:opacity-50 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60"
               >
                 <div className="relative flex aspect-square w-full max-w-[76px] items-center justify-center rounded-[18px] p-1.5 transition-colors duration-200 hover:bg-muted/50">
                   {isSelected && (

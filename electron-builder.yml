@@ -7,7 +7,6 @@ directories:
 
 files:
   - out/**/*
-  - resources/app-icons/**/*
   - resources/bright-vibe-logo.png
   - resources/browser-logo.png
   - resources/icon.ico
@@ -28,6 +27,9 @@ extraResources:
   # Extensions that ship with the browser (see electron/builtinExtensions.ts)
   - from: resources/builtin-extensions
     to: builtin-extensions
+  # Alternate app icons (.ico/.png) must live outside app.asar so Windows Shell shortcuts can read them
+  - from: resources/app-icons
+    to: app-icons
 
 asar: true
 compression: maximum

@@ -41,4 +41,11 @@ describe('app icons', async () => {
     expect(saved.appIcon).toBe(appIcon)
     expect(resolveAppIcon(saved.appIcon)).toBe(appIcon)
   })
+
+  it('ships app icons in extraResources (outside app.asar) for Windows shortcuts', () => {
+    const builderConfig = fs.readFileSync(path.join(process.cwd(), 'electron-builder.yml'), 'utf8')
+    expect(builderConfig).toContain('from: resources/app-icons')
+    expect(builderConfig).toContain('to: app-icons')
+    expect(builderConfig).not.toContain('- resources/app-icons/**/*')
+  })
 })

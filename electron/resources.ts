@@ -7,6 +7,22 @@ let currentAppIcon: AppIconId = DEFAULT_APP_ICON
 const nativeIconCache = new Map<string, NativeImage>()
 
 /**
+ * Windows Shell (.lnk shortcuts, JumpList, taskbar) cannot read files packed inside app.asar.
+ * Only paths outside app.asar (or inside app.asar.unpacked) are real files on disk.
+ */
+function isRealDiskPath(filePath: string): boolean {
+  const normalized = path.normalize(filePath)
+  const insideAsar =
+    normalized.includes(`${path.sep}app.asar${path.sep}`) ||
+    normalized.endsWith(`${path.sep}app.asar`)
+  return !insideAsar
+}
+
+function existsOnRealDisk(filePath: string): boolean {
+  return isRealDiskPath(filePath) && fs.existsSync(filePath)
+}
+
+/**
  * Returns the currently active app icon id used by the main process.
  */
 export function getActiveAppIcon(): AppIconId {
@@ -15,21 +31,24 @@ export function getActiveAppIcon(): AppIconId {
 
 /**
  * Resolves a resource file from resources/app-icons/<name>.<ext> across dev and packaged builds.
+ * Prefers real unpacked files on disk (outside app.asar) so OS APIs can read them.
  */
-function findAppIconAsset(iconId: AppIconId, ext: 'ico' | 'png'): string | null {
+function findAppIconAsset(iconId: AppIconId, ext: 'ico' | 'png', requireRealDisk = false): string | null {
   const meta = APP_ICON_META[iconId]
   const fileName = `${meta.file}.${ext}`
   const candidates = [
-    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'app-icons', fileName),
+    // Packaged extraResources: <install>/resources/app-icons/<file>
     path.join(process.resourcesPath, 'app-icons', fileName),
-    path.join(process.resourcesPath, 'resources', 'app-icons', fileName),
+    // Development: <repo>/resources/app-icons/<file>
     path.join(process.cwd(), 'resources', 'app-icons', fileName),
+    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'app-icons', fileName),
+    path.join(process.resourcesPath, 'resources', 'app-icons', fileName),
     path.join(__dirname, '../../resources/app-icons', fileName),
     path.join(__dirname, '../resources/app-icons', fileName)
   ]
 
   for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
+    if (requireRealDisk ? existsOnRealDisk(candidate) : fs.existsSync(candidate)) {
       return candidate
     }
   }
@@ -39,7 +58,8 @@ function findAppIconAsset(iconId: AppIconId, ext: 'ico' | 'png'): string | null 
 
 /**
  * Resolves the Windows .ico or platform native icon accurately in development (process.cwd())
- * and packaged builds (process.resourcesPath).
+ * and packaged builds (process.resourcesPath). Always prefers real disk files (outside app.asar)
+ * so Windows Start Menu shortcuts and JumpLists never render a blank white icon.
  */
 export function getAppIconPath(iconId?: AppIconId): string {
   const target = resolveAppIcon(iconId ?? currentAppIcon)
@@ -47,11 +67,11 @@ export function getAppIconPath(iconId?: AppIconId): string {
   const isMac = process.platform === 'darwin'
 
   if (isWin) {
-    const selectedIco = findAppIconAsset(target, 'ico')
+    const selectedIco = findAppIconAsset(target, 'ico', true)
     if (selectedIco) return selectedIco
   }
 
-  const selectedPng = findAppIconAsset(target, 'png')
+  const selectedPng = findAppIconAsset(target, 'png', true)
   if (selectedPng) return selectedPng
 
   const candidates: string[] = []
@@ -76,22 +96,24 @@ export function getAppIconPath(iconId?: AppIconId): string {
 
   // Cross-platform fallbacks
   candidates.push(
-    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'bright-vibe-logo.png'),
+    path.join(process.resourcesPath, 'bright-vibe-logo.png'),
     path.join(process.cwd(), 'resources', 'bright-vibe-logo.png'),
-    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'browser-logo.png'),
     path.join(process.resourcesPath, 'browser-logo.png'),
-    path.join(process.resourcesPath, 'resources', 'browser-logo.png'),
     path.join(process.cwd(), 'resources', 'browser-logo.png'),
     path.join(process.cwd(), 'build', 'icon.png'),
-    path.join(process.cwd(), 'resources', 'icon.png'),
-    path.join(__dirname, '../../resources/browser-logo.png'),
-    path.join(__dirname, '../resources/browser-logo.png')
+    path.join(process.cwd(), 'resources', 'icon.png')
   )
 
   for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
+    if (existsOnRealDisk(candidate)) {
       return candidate
     }
+  }
+
+  // On Windows packaged builds, the executable itself embeds the app icon;
+  // returning an app.asar path would break Start Menu shortcuts & taskbar icons.
+  if (isWin && app.isPackaged) {
+    return process.execPath
   }
 
   return path.join(process.cwd(), 'resources', 'bright-vibe-logo.png')
@@ -109,7 +131,20 @@ export function getAppNativeIcon(iconId?: AppIconId): NativeImage {
   const loaded = nativeImage.createFromPath(iconPath)
   if (!loaded.isEmpty()) {
     nativeIconCache.set(iconPath, loaded)
+    return loaded
   }
+
+  // If the real-disk path couldn't be decoded, try reading the icon from app.asar as a last resort
+  const asarFallback = findAppIconAsset(target, process.platform === 'win32' ? 'ico' : 'png', false)
+    ?? findAppIconAsset(target, 'png', false)
+  if (asarFallback) {
+    const fromAsar = nativeImage.createFromPath(asarFallback)
+    if (!fromAsar.isEmpty()) {
+      nativeIconCache.set(asarFallback, fromAsar)
+      return fromAsar
+    }
+  }
+
   return loaded
 }
 
@@ -119,16 +154,16 @@ export function getAppNativeIcon(iconId?: AppIconId): NativeImage {
  */
 export function getBrowserLogoPath(iconId?: AppIconId): string {
   const target = resolveAppIcon(iconId ?? currentAppIcon)
-  const selectedPng = findAppIconAsset(target, 'png')
+  const selectedPng = findAppIconAsset(target, 'png', true) ?? findAppIconAsset(target, 'png', false)
   if (selectedPng) return selectedPng
 
   const candidates = [
-    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'bright-vibe-logo.png'),
+    path.join(process.resourcesPath, 'bright-vibe-logo.png'),
     path.join(process.cwd(), 'resources', 'bright-vibe-logo.png'),
-    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'browser-logo.png'),
+    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'bright-vibe-logo.png'),
     path.join(process.resourcesPath, 'browser-logo.png'),
-    path.join(process.resourcesPath, 'resources', 'browser-logo.png'),
     path.join(process.cwd(), 'resources', 'browser-logo.png'),
+    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'browser-logo.png'),
     path.join(__dirname, '../../resources/browser-logo.png'),
     path.join(__dirname, '../resources/browser-logo.png'),
     path.join(process.cwd(), 'build', 'icon.png')

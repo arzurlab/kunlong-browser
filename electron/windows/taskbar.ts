@@ -4,6 +4,18 @@ import path from 'path'
 import fs from 'fs'
 import { getAppIconPath } from '../resources'
 
+function getShortcutIconPath(): string {
+  const iconPath = getAppIconPath()
+  const normalized = path.normalize(iconPath)
+  const insideAsar =
+    normalized.includes(`${path.sep}app.asar${path.sep}`) ||
+    normalized.endsWith(`${path.sep}app.asar`)
+  if (!insideAsar && fs.existsSync(iconPath)) {
+    return iconPath
+  }
+  return process.execPath
+}
+
 /**
  * Optimizes the Windows Taskbar identity, context menu (JumpList), and icon.
  * Ensures the app displays the official branded name (e.g. "Kunlong") and custom icon
@@ -33,7 +45,7 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
     const programsPath = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')
     if (fs.existsSync(programsPath)) {
       const shortcutPath = path.join(programsPath, `${displayName}.lnk`)
-      const iconPath = getAppIconPath()
+      const iconPath = getShortcutIconPath()
       const isPackaged = app.isPackaged
 
       const target = process.execPath
@@ -71,7 +83,7 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
 
   // 3. Populate Windows JumpList tasks for right-click context menu ("New Window", "New Incognito Window")
   try {
-    const iconPath = getAppIconPath()
+    const iconPath = getShortcutIconPath()
     app.setUserTasks([
       {
         program: process.execPath,
