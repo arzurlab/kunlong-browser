@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, CornerDownLeft, Globe, Search } from 'lucide-react'
+import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
@@ -133,6 +134,10 @@ export const QuickFindDialog: React.FC = () => {
         const tabs = store.activeSpaceId ? store.tabsBySpace[store.activeSpaceId] || [] : []
         const active = tabs.find((t) => t.id === store.activeTabId)
         if (active) {
+          if (active.isPrivate) {
+            toast('Private tabs cannot be pinned', { description: 'Pinned tabs are restored after restart.' })
+            break
+          }
           const next = !active.isPinned
           store.updateTabInStore(active.id, { isPinned: next })
           void api.tabs.update(active.id, { isPinned: next }).catch(() => {})
@@ -190,9 +195,6 @@ export const QuickFindDialog: React.FC = () => {
         break
       case 'toggle-reader-mode':
         emit('tct:toggle-reader-mode')
-        break
-      case 'toggle-zen-mode':
-        store.setZenMode(!store.zenMode)
         break
       default:
         runShortcut(item.id)
