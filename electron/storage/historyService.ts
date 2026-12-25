@@ -17,6 +17,9 @@ class HistoryService {
   private filePath: string = ''
   private lastVisitRef: { url: string; time: number } = { url: '', time: 0 }
   private saveTimeout: NodeJS.Timeout | null = null
+  private saveInFlight = false
+  private saveQueued = false
+  private saveGen = 0
 
   public init(): void {
     try {
@@ -46,11 +49,11 @@ class HistoryService {
     if (this.saveTimeout) {
       clearTimeout(this.saveTimeout)
     }
-    // History can hold 10k entries; batch writes so browsing doesn't stall the main process
-    // (which also runs every webRequest/ad-block callback).
+    // History can hold 10k entries; batch and write asynchronously so browsing doesn't stall
+    // the main process (which also runs every webRequest/ad-block callback).
     this.saveTimeout = setTimeout(() => {
       this.saveTimeout = null
-      this.persist()
+      void this.persistAsync()
     }, 2000)
   }
 
@@ -59,12 +62,42 @@ class HistoryService {
     if (this.saveTimeout) {
       clearTimeout(this.saveTimeout)
       this.saveTimeout = null
-      this.persist()
+    }
+    this.saveQueued = false
+    this.persist()
+  }
+
+  private async persistAsync(): Promise<void> {
+    if (!this.filePath) return
+    if (this.saveInFlight) {
+      this.saveQueued = true
+      return
+    }
+    this.saveInFlight = true
+    const gen = ++this.saveGen
+    const tmpPath = `${this.filePath}.${Date.now()}.tmp`
+    try {
+      await fs.promises.writeFile(tmpPath, JSON.stringify(this.entries), 'utf-8')
+      if (gen !== this.saveGen) {
+        await fs.promises.unlink(tmpPath).catch(() => {})
+        return
+      }
+      await fs.promises.rename(tmpPath, this.filePath)
+    } catch (err) {
+      console.error('[HistoryService] Failed to persist history:', err)
+      await fs.promises.unlink(tmpPath).catch(() => {})
+    } finally {
+      this.saveInFlight = false
+      if (this.saveQueued) {
+        this.saveQueued = false
+        void this.persistAsync()
+      }
     }
   }
 
   private persist(): void {
     if (!this.filePath) return
+    this.saveGen++
     try {
       const tmpPath = `${this.filePath}.tmp`
       fs.writeFileSync(tmpPath, JSON.stringify(this.entries), 'utf-8')

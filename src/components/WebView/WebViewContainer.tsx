@@ -233,14 +233,18 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         }
 
         // 4. SPA Route & In-Page Navigation Protection:
-        // When scrolling down on YouTube Shorts, Instagram Reels, TikTok, Twitter, Reddit, etc.,
-        // the page updates the URL in-page via history.replaceState/pushState.
-        // NEVER force loadURL to refresh the page on scroll!
+        // When scrolling or interacting on SPAs (YouTube Shorts, Instagram Reels, TikTok, Twitter,
+        // Reddit, dashboards, etc.), the page updates the URL in-page via history.replaceState/pushState.
+        // If tab.url arrives slightly out of order with a trailing slash/hash/same-origin SPA update,
+        // NEVER force loadURL to refresh the page!
         try {
           const liveUrlObj = new URL(live)
           const targetUrlObj = new URL(tab.url)
           if (liveUrlObj.origin === targetUrlObj.origin) {
+            const liveNoHash = `${liveUrlObj.origin}${liveUrlObj.pathname}${liveUrlObj.search}`.replace(/\/+$/, '')
+            const targetNoHash = `${targetUrlObj.origin}${targetUrlObj.pathname}${targetUrlObj.search}`.replace(/\/+$/, '')
             if (
+              liveNoHash === targetNoHash ||
               liveUrlObj.pathname === targetUrlObj.pathname ||
               (targetUrlObj.pathname === '/' && liveUrlObj.pathname.length > 1) ||
               (liveUrlObj.pathname.startsWith('/shorts') && targetUrlObj.pathname.startsWith('/shorts')) ||
@@ -263,7 +267,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     } catch {}
   }, [tab.url])
 
-  // Sync the page theme
+  // Sync the page theme only when isDark actually changes (dom-ready / did-finish-load already run it)
   useEffect(() => {
     const el = webviewRef.current
     if (!el) return
@@ -274,7 +278,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     } catch {
       // ignore
     }
-  }, [isDark, isActive])
+  }, [isDark])
 
   // Apply persistent per-domain zoom level
   const applyDomainZoom = useCallback((targetUrl?: string) => {
@@ -552,10 +556,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         lastNavigatedFromWebviewUrlRef.current = navUrl
         currentNavUrlRef.current = navUrl
         const navTitle = typeof el.getTitle === 'function' ? el.getTitle() : tab.title
-        useBrowserStore.getState().updateTabInStore(tab.id, {
-          url: navUrl,
-          title: navTitle || tab.title
-        })
+        // onUpdateTabRef already updates the store immediately before sending IPC
         onUpdateTabRef.current(tab.id, {
           url: navUrl,
           title: navTitle || tab.title
@@ -1646,7 +1647,9 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     focusedEl.addEventListener('did-navigate-in-page', updateNavState)
     focusedEl.addEventListener('did-stop-loading', updateNavState)
 
-    const interval = setInterval(updateNavState, 1000)
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') updateNavState()
+    }, 1000)
     return () => {
       clearInterval(interval)
       try {

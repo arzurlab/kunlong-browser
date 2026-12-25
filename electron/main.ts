@@ -103,11 +103,11 @@ app.commandLine.appendSwitch('pull-to-refresh', '0')
 app.commandLine.appendSwitch('overscroll-history-navigation', '0')
 app.commandLine.appendSwitch('disable-overscroll-edge-effect')
 
-// High-performance hardware acceleration & zero-copy pipeline
+// High-performance hardware acceleration & zero-copy pipeline (respects Chromium GPU blocklist
+// so buggy/older drivers on Windows, macOS, and Linux don't hang or spike GPU/VRAM)
 app.commandLine.appendSwitch('enable-gpu-rasterization')
 app.commandLine.appendSwitch('enable-zero-copy')
 app.commandLine.appendSwitch('enable-native-gpu-memory-buffers')
-app.commandLine.appendSwitch('ignore-gpu-blocklist')
 
 // Optimization Switches (Clean telemetry & background overhead reduction)
 app.commandLine.appendSwitch('disable-breakpad')
@@ -120,9 +120,10 @@ app.commandLine.appendSwitch('disable-default-apps')
 
 // Cloudflare high-performance DoH with resilient system fallback and preconnect leak prevention
 // Disable PullToRefreshEffect, OverscrollHistoryNavigation and SlideToNavigate so pages only refresh via F5 or Refresh button
+// Keep CalculateNativeWinOcclusion enabled so Windows stops rendering occluded/covered windows.
 app.commandLine.appendSwitch(
   'disable-features',
-  'PreconnectToSearch,Prerender2,CalculateNativeWinOcclusion,AutofillServerCommunication,PullToRefreshEffect,OverscrollHistoryNavigation,SlideToNavigate' +
+  'PreconnectToSearch,Prerender2,AutofillServerCommunication,PullToRefreshEffect,OverscrollHistoryNavigation,SlideToNavigate' +
     (os.totalmem() / 1024 ** 3 <= 8.5 ? ',BackForwardCache' : '')
 )
 
@@ -146,13 +147,11 @@ const enabledFeatures = [
 
 // --- 1. Linux Deep Optimization (Ubuntu 22.04 LTS, Debian, Fedora, Arch) ---
 // - Enables native Wayland via Ozone with X11 fallback
-// - Enables VA-API hardware video acceleration (prevents 100% CPU on 1080p/4K YouTube playback)
+// - Enables VA-API hardware video acceleration (respecting driver checks to avoid hangs/CPU spikes)
 // - Integrates PipeWire for low-latency audio and screensharing
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('ozone-platform-hint', 'auto')
-  app.commandLine.appendSwitch('enable-gpu-rasterization')
-  app.commandLine.appendSwitch('ignore-gpu-blocklist')
-  enabledFeatures.push('VaapiVideoDecoder', 'VaapiVideoEncoder', 'VaapiIgnoreDriverChecks', 'WaylandWindowDecorations', 'WebRTCPipeWireCapturer')
+  enabledFeatures.push('VaapiVideoDecoder', 'VaapiVideoEncoder', 'WaylandWindowDecorations', 'WebRTCPipeWireCapturer')
 }
 
 // --- 2. Windows Deep Optimization (Windows 10, Windows 11 x64 & ARM64 Copilot+ PCs) ---
@@ -163,7 +162,6 @@ if (process.platform === 'win32') {
   // The Microsoft Store package brings its own identity; a different id would break its taskbar entry
   if (!process.windowsStore) app.setAppUserModelId(appPaths.channelMeta.appId)
   app.commandLine.appendSwitch('use-angle', 'd3d11')
-  app.commandLine.appendSwitch('enable-gpu-rasterization')
   enabledFeatures.push('D3D11VideoDecoder')
 }
 
@@ -173,8 +171,6 @@ if (process.platform === 'win32') {
 // - App Nap support: lets background windows enter low-power sleep while preserving audio
 if (process.platform === 'darwin') {
   app.commandLine.appendSwitch('use-angle', 'metal')
-  app.commandLine.appendSwitch('enable-zero-copy')
-  app.commandLine.appendSwitch('enable-native-gpu-memory-buffers')
   enabledFeatures.push('Metal', 'AppNap', 'MacSysmemMemoryBudget')
   try {
     const { systemPreferences } = require('electron')
