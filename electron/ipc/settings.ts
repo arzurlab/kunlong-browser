@@ -5,7 +5,10 @@ import { applySpellcheck } from '../essentials/spellcheck'
 import { safeBrowsing } from '../essentials/safeBrowsing'
 import type { UpdateSettingsData } from '../../src/types/api'
 import { localStorageService } from '../storage/localStorage'
+import { getAppPaths } from '../storage/paths'
 import { themeManager } from '../theme/themeManager'
+import { applyAppIcon } from '../resources'
+import { refreshWindowsTaskbarIcon } from '../windows/taskbar'
 import { secureHandle, Schemas } from '../security'
 
 export async function syncSearchEngineCookies(_isDark: boolean): Promise<void> {
@@ -66,6 +69,15 @@ export function register(ipcMain: IpcMain): void {
       for (const ses of [...getPersistentTabSessions(), session.fromPartition(PRIVATE_PARTITION)]) applySpellcheck(ses, updated)
     }
     if (data.safeBrowsing) void safeBrowsing.refresh()
+    if (data.appIcon !== undefined) {
+      applyAppIcon(updated.appIcon)
+      try {
+        const paths = getAppPaths()
+        refreshWindowsTaskbarIcon(paths.channelMeta.appId, paths.channelMeta.displayName)
+      } catch (err) {
+        console.warn('[Settings] Failed to refresh taskbar icon:', err)
+      }
+    }
     // Other windows show the same settings
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed() && win.webContents !== event.sender) win.webContents.send('settings:changed', updated)

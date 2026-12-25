@@ -31,7 +31,7 @@ import { useSpaces } from '@/hooks/useSpaces'
 import { useSettings } from '@/hooks/useSettings'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { SEARCH_ENGINES, type SearchEngineId } from '@/lib/searchEngines'
-import browserLogo from '@/assets/logo.png'
+import { AppIconImage } from '@/components/AppIconImage'
 import {
   Dialog,
   DialogContent,
@@ -457,10 +457,9 @@ export const SpaceSwitcher: React.FC<SpaceSwitcherProps> = ({ collapsed = false 
             <div className="p-5 pb-3 border-b border-border bg-muted/30 shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <img
-                    src={browserLogo}
+                  <AppIconImage
                     alt="Kunlong"
-                    className="w-8 h-8 object-contain shrink-0"
+                    className="w-8 h-8 shrink-0"
                     draggable={false}
                   />
                   <div>

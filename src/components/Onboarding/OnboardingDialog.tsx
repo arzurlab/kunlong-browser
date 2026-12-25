@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Layers, EyeOff, Shield, Command, Download, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { modKey } from '@/lib/platform'
-import browserLogo from '@/assets/logo.png'
+import { AppIconImage } from '@/components/AppIconImage'
 import { openLegal } from '@/components/Legal/LegalDialog'
 
 const STORAGE_KEY = 'tct_onboarding_done_v1'
@@ -121,7 +121,7 @@ export const OnboardingDialog: React.FC = () => {
       >
         <div className="px-6 pt-7 pb-5 text-center">
           {step === 0 ? (
-            <img src={browserLogo} alt="Kunlong" className="mx-auto mb-4 w-14 h-14 object-contain drop-shadow-md" draggable={false} />
+            <AppIconImage alt="Kunlong" className="mx-auto mb-4 w-14 h-14 drop-shadow-md" draggable={false} />
           ) : (
             <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
               <Icon className="w-7 h-7" />

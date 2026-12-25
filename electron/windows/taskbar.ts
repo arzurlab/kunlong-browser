@@ -97,6 +97,16 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
 
 const MUI_CACHE = 'HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache'
 
+/**
+ * Refreshes the Windows Start Menu shortcut and JumpList icons after the user switches app icon.
+ */
+export function refreshWindowsTaskbarIcon(releaseAppId: string, releaseName: string): void {
+  if (process.platform !== 'win32' || process.windowsStore) return
+  setupWindowsTaskbar(releaseAppId, releaseName)
+  // Ask Windows Explorer to reload cached shortcut icons without restarting the shell
+  execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {})
+}
+
 /** Removes this program's own cached name, only when it is the old "Electron" one */
 function forgetOldWindowsName(): void {
   for (const field of ['FriendlyAppName', 'ApplicationCompany']) {

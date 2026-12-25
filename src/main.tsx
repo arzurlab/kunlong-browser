@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import { browserFonts, resolveBrowserFont } from '@shared/browserFonts'
+import { APP_ICON_SRC, preloadAppIcons, useAppIconId } from './lib/appIcons'
 import { useBrowserStore } from './store/useBrowserStore'
 import { SettingsStandaloneApp } from './components/SettingsModal/SettingsStandaloneApp'
 import { isSettingsWindow } from './lib/settingsWindow'
@@ -57,6 +58,23 @@ function BrowserTypography() {
   return null
 }
 
+function AppIconSync() {
+  const iconId = useAppIconId()
+  React.useEffect(() => {
+    preloadAppIcons()
+    const href = APP_ICON_SRC[iconId]
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      link.type = 'image/png'
+      document.head.appendChild(link)
+    }
+    if (link.href !== href) link.href = href
+  }, [iconId])
+  return null
+}
+
 const rootElement = document.getElementById('root')
 
 if (rootElement) {
@@ -64,6 +82,7 @@ if (rootElement) {
     <React.StrictMode>
       <RootErrorBoundary>
         <BrowserTypography />
+        <AppIconSync />
         {isSettingsWindow ? <SettingsStandaloneApp /> : <App />}
       </RootErrorBoundary>
     </React.StrictMode>

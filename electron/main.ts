@@ -52,7 +52,8 @@ import {
   ensureProfileSession,
   profilePartitionFor
 } from './sessions'
-import { getAppNativeIcon, getBrowserLogoPath } from './resources'
+import { applyAppIcon, getAppNativeIcon, getBrowserLogoPath } from './resources'
+import { DEFAULT_APP_ICON } from '../shared/appIcons'
 import {
   setupIsolatedTabSession,
   lockDownSessionPermissions,
@@ -668,6 +669,10 @@ if (!gotSingleInstanceLock) {
 
     // Initialize 100% private local storage on user's machine
     localStorageService.init()
+    const savedAppIcon = applyAppIcon(localStorageService.getSettings().appIcon)
+    if (savedAppIcon !== DEFAULT_APP_ICON) {
+      setupWindowsTaskbar(appPaths.channelMeta.appId, appPaths.channelMeta.displayName)
+    }
     passwordManager.init(() => mainWindow)
     historyService.init()
     notesService.init()

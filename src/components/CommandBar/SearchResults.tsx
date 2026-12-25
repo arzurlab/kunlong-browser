@@ -1,7 +1,7 @@
 import { shortcutLabel } from '@/lib/shortcuts'
 import React, { useState, useEffect } from 'react'
 import { Globe, Search, Layers, ExternalLink, ArrowRight, Plus, History, Printer, FileDown, Download, Star, Sparkles, Activity, Maximize2, ZoomIn, AppWindow, EyeOff, LayoutTemplate, ShieldCheck, Keyboard, RotateCcw, FileText, Columns2, Video, FileSearch, Eye, AlarmClock, Wrench } from 'lucide-react'
-import browserLogo from '@/assets/logo-sm.png'
+import { AppIconImage } from '@/components/AppIconImage'
 import { placeNewTab } from '@/lib/tabPlacement'
 import {
   CommandGroup,
@@ -66,7 +66,7 @@ const TabFavicon: React.FC<{ tab: Tab }> = ({ tab }) => {
         {isPrivateStartUrl(tab.url) ? (
           <EyeOff className="w-3.5 h-3.5 text-violet-500" />
         ) : (
-          <img src={browserLogo} alt="" className="w-3.5 h-3.5 object-contain" draggable={false} />
+          <AppIconImage alt="" className="w-3.5 h-3.5" draggable={false} />
         )}
       </div>
     )
@@ -563,7 +563,7 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               className="flex items-center gap-3 py-2 px-3 rounded-xl cursor-pointer"
             >
               <div className="w-8 h-8 rounded-xl bg-muted/60 text-primary border border-border flex items-center justify-center shrink-0">
-                <img src={browserLogo} alt="" className="w-4 h-4 object-contain" draggable={false} />
+                <AppIconImage alt="" className="w-4 h-4" draggable={false} />
               </div>
               <div className="flex-1 min-w-0">
                 <span className="font-semibold text-foreground text-xs">Start Page</span>

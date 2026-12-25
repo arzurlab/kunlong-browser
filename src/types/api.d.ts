@@ -216,6 +216,7 @@ export interface Settings {
   themeAnimations?: boolean;
   startPageSceneAnimations?: boolean;
   browserFont?: import('../../shared/browserFonts').BrowserFont;
+  appIcon?: import('../../shared/appIcons').AppIconId;
   startupBehavior?: StartupBehavior;
   startupCustomUrls?: string[];
   downloadPath?: string;
@@ -316,6 +317,7 @@ export interface UpdateSettingsData {
   themeAnimations?: boolean;
   startPageSceneAnimations?: boolean;
   browserFont?: import('../../shared/browserFonts').BrowserFont;
+  appIcon?: import('../../shared/appIcons').AppIconId;
   startupBehavior?: StartupBehavior;
   startupCustomUrls?: string[];
   downloadPath?: string;

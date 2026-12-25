@@ -16,7 +16,7 @@ import {
   Video,
   X
 } from 'lucide-react'
-import browserLogo from '@/assets/logo-sm.png'
+import { AppIconImage } from '@/components/AppIconImage'
 
 export type StartPageLayout = 'lumora' | 'zen' | 'cutout' | 'classic'
 export type StartPageWallpaper = 'aurora' | 'midnight' | 'ocean' | 'sunset' | 'ember' | 'minimal'
@@ -506,10 +506,9 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
             }`}
           >
             <div className="flex items-center gap-2 shrink-0 whitespace-nowrap min-w-0">
-              <img
-                src={browserLogo}
+              <AppIconImage
                 alt="Kunlong"
-                className="w-5 h-5 object-contain shrink-0"
+                className="w-5 h-5 shrink-0"
                 draggable={false}
               />
               <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: accent }} />
@@ -1012,10 +1011,9 @@ export const ZenStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
           <div className="relative z-30 flex items-center justify-between gap-3 px-5 sm:px-7 pt-4">
             <div className="flex items-center gap-4 min-w-0">
               <div className="inline-flex items-center gap-2 shrink-0 whitespace-nowrap">
-                <img
-                  src={browserLogo}
+                <AppIconImage
                   alt="Kunlong"
-                  className="w-5 h-5 object-contain shrink-0"
+                  className="w-5 h-5 shrink-0"
                   draggable={false}
                 />
                 <SpaceDot accent={accent} />
@@ -1250,10 +1248,9 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
         {/* Top Header */}
         <header className="relative z-30 flex items-center justify-between gap-3 px-2">
           <div className="inline-flex items-center gap-2 shrink-0 whitespace-nowrap">
-            <img
-              src={browserLogo}
+            <AppIconImage
               alt="Kunlong"
-              className="w-5 h-5 object-contain shrink-0"
+              className="w-5 h-5 shrink-0"
               draggable={false}
             />
             <SpaceDot accent={accent} />
@@ -1625,10 +1622,9 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
           {/* Top-center inverted Space notch */}
           <div className="absolute -top-px left-1/2 -translate-x-1/2 z-30">
             <div className="h-7 px-3.5 rounded-b-[16px] bg-background border-x border-b border-border/75 dark:border-white/[0.09] flex items-center gap-2 shadow-2xs whitespace-nowrap">
-              <img
-                src={browserLogo}
+              <AppIconImage
                 alt="Kunlong"
-                className="w-4 h-4 object-contain shrink-0"
+                className="w-4 h-4 shrink-0"
                 draggable={false}
               />
               <SpaceDot accent={accent} />

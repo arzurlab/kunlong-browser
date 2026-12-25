@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { api } from '@/lib/ipc'
-import browserLogo from '@/assets/logo.png'
+import { AppIconImage } from '@/components/AppIconImage'
 import type { AboutInfo } from '@/types/api'
 
 /** Help > About Kunlong. Open with `tct:open-about`. */
@@ -46,7 +46,7 @@ export const AboutDialog: React.FC = () => {
           <DialogTitle className="sr-only">About {appInfo.name}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col items-center text-center gap-2 -mt-2">
-          <img src={browserLogo} alt="" className="w-16 h-16" />
+          <AppIconImage alt="" className="w-16 h-16" />
           <div className="text-lg font-bold text-foreground">{appInfo.name}</div>
           <div className="text-xs text-muted-foreground">A fast, private browser for focused work</div>
         </div>

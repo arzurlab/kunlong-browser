@@ -1,4 +1,5 @@
 import { BROWSER_FONTS } from '../shared/browserFonts'
+import { APP_ICONS } from '../shared/appIcons'
 import { isSignInUrl } from '../shared/webSession'
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from '../shared/sidebar'
 import { sitePermissions, toPromptable } from './permissions/sitePermissions'
@@ -216,6 +217,7 @@ export const Schemas = {
     themeAnimations: z.boolean().optional(),
     startPageSceneAnimations: z.boolean().optional(),
     browserFont: z.enum(BROWSER_FONTS).optional(),
+    appIcon: z.enum(APP_ICONS).optional(),
     startupBehavior: z.enum(['new-tab', 'previous-session', 'custom-urls']).optional(),
     startupCustomUrls: z.array(z.string()).optional(),
     downloadPath: z.string().optional(),

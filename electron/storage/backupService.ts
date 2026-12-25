@@ -212,6 +212,7 @@ export class BackupService {
           themeAnimations: s.themeAnimations,
           startPageSceneAnimations: s.startPageSceneAnimations,
           browserFont: s.browserFont,
+          appIcon: s.appIcon,
           startupBehavior: s.startupBehavior,
           startupCustomUrls: s.startupCustomUrls || [],
           askWhereToSave: s.askWhereToSave,

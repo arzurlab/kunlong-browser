@@ -20,6 +20,9 @@ import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
 import { ACCENT_PRESETS } from '@/lib/theme'
 import { BrowserFontPicker } from './BrowserFontPicker'
+import { AppIconPicker } from './AppIconPicker'
+import { AppIconImage } from '@/components/AppIconImage'
+import { APP_ICON_META } from '@shared/appIcons'
 import { ThemePicker } from './ThemePicker'
 import { ThemeScene } from '@/components/ThemeScene'
 import type { ThemeMode, AccentPreset, WebColorScheme, StartupBehavior, AutoArchiveDuration } from '@/types/api'
@@ -28,7 +31,6 @@ import { modKey, getPlatformDescription, isMac } from '@/lib/platform'
 import { shortcutLabel } from '@/lib/shortcuts'
 import { useHeaderPins } from '@/lib/headerPins'
 import { WindowControls } from '@/components/TitleBar/WindowControls'
-import browserLogo from '@/assets/logo.png'
 import { usePrivacyShield } from '@/hooks/usePrivacyShield'
 import { api } from '@/lib/ipc'
 import {
@@ -377,7 +379,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
     await setThemeModeStore('dark')
     await setTheme('dark')
     await setAccentPreset('kunlong-blue')
-    await updateSettings({ themeAnimations: true, startPageSceneAnimations: true, browserFont: 'system' })
+    await updateSettings({ themeAnimations: true, startPageSceneAnimations: true, browserFont: 'system', appIcon: 'bright-vibe' })
     await setWebColorSchemeStore('match-browser')
     await persistWebColorScheme('match-browser')
     setDefaultSearchEngine('duckduckgo')
@@ -505,10 +507,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
             {/* App Identity Status Card (standalone mode) */}
             {standalone && !searchLower && (
               <div className="mx-3 mb-2 p-2.5 rounded-xl bg-muted/40 border border-border/60 flex items-center gap-2.5 shrink-0">
-                <img
-                  src={browserLogo}
+                <AppIconImage
                   alt="Kunlong"
-                  className="w-8 h-8 object-contain shrink-0"
+                  className="w-8 h-8 shrink-0"
                   draggable={false}
                 />
                 <div className="min-w-0">
@@ -783,6 +784,19 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     />
                   </label>
                 </div>
+
+                <AppIconPicker
+                  value={settings?.appIcon}
+                  disabled={!settings}
+                  onChange={(appIcon) => {
+                    void updateSettings({ appIcon })
+                    toast.info(`${t('App icon set to')} ${t(APP_ICON_META[appIcon].label)}`, {
+                      id: 'app-icon-restart-toast',
+                      description: t('Restart Kunlong to update the taskbar app icon.'),
+                      duration: 5000
+                    })
+                  }}
+                />
 
                 <BrowserFontPicker
                   value={settings?.browserFont}
@@ -2074,10 +2088,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                 <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={browserLogo}
+                      <AppIconImage
                         alt="Kunlong Logo"
-                        className="w-10 h-10 object-contain shrink-0"
+                        className="w-10 h-10 shrink-0"
                         draggable={false}
                       />
                       <div>
@@ -2168,10 +2181,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
         <DialogHeader className="px-5 py-3.5 border-b border-border bg-muted/30 shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <img
-                src={browserLogo}
+              <AppIconImage
                 alt="Kunlong"
-                className="w-8 h-8 object-contain shrink-0"
+                className="w-8 h-8 shrink-0"
                 draggable={false}
               />
               <div>
