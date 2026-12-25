@@ -40,6 +40,7 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
 
   { id: 'focus-address-bar', group: 'Navigation', label: 'Focus address bar', defaults: ['Mod+L', 'Alt+D', 'F6', 'Mod+E'] },
   { id: 'open-command-bar', group: 'Navigation', label: 'Command bar', defaults: ['Mod+K'] },
+  { id: 'open-quick-find', group: 'Navigation', label: 'Quick find & command palette', defaults: ['Mod+Shift+P'] },
   { id: 'reload', group: 'Navigation', label: 'Reload', defaults: ['Mod+R', 'F5'] },
   { id: 'hard-reload', group: 'Navigation', label: 'Hard reload (bypass cache)', defaults: ['Mod+Shift+R', 'Mod+F5'] },
   { id: 'back', group: 'Navigation', label: 'Back', defaults: ['Alt+ArrowLeft', 'Mod+['] },
@@ -62,7 +63,7 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
 
   { id: 'toggle-sidebar', group: 'Browser', label: 'Toggle sidebar', defaults: ['Mod+Shift+,'] },
   { id: 'toggle-blur-links', group: 'Browser', label: 'Blur links', defaults: ['Mod+Shift+L'] },
-  { id: 'toggle-blur-browser', group: 'Browser', label: 'Blur browser', defaults: ['Mod+Shift+P'] },
+  { id: 'toggle-blur-browser', group: 'Browser', label: 'Blur browser', defaults: ['Mod+Shift+H'] },
   { id: 'open-favorites', group: 'Browser', label: 'Favorites', defaults: ['Mod+Shift+O'] },
   { id: 'toggle-favorites-bar', group: 'Browser', label: 'Show / hide favorites bar', defaults: ['Mod+Shift+B'] },
   { id: 'toggle-notes', group: 'Browser', label: 'Space notes', defaults: ['Mod+Shift+M'] },

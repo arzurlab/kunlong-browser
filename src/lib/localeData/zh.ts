@@ -178,6 +178,7 @@ export const ZH: Record<string, string> = {
   'Toggle split view': '切换分屏视图',
   'Focus address bar': '聚焦地址栏',
   'Command bar': '命令栏',
+  'Quick find & command palette': '快速查找与命令面板',
   'Hard reload (bypass cache)': '强制重新加载（绕过缓存）',
   'Reset zoom': '重置缩放',
   'Picture-in-picture video': '画中画视频',

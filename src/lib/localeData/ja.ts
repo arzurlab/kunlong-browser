@@ -178,6 +178,7 @@ export const JA: Record<string, string> = {
   'Toggle split view': '分割ビューを切り替え',
   'Focus address bar': 'アドレスバーにフォーカス',
   'Command bar': 'コマンドバー',
+  'Quick find & command palette': 'クイック検索とコマンドパレット',
   'Hard reload (bypass cache)': 'スーパーリロード（キャッシュ無視）',
   'Reset zoom': 'ズームをリセット',
   'Picture-in-picture video': 'ピクチャーインピクチャー動画',

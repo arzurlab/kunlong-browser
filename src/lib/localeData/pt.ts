@@ -178,6 +178,7 @@ export const PT: Record<string, string> = {
   'Toggle split view': 'Alternar tela dividida',
   'Focus address bar': 'Focar barra de endereço',
   'Command bar': 'Barra de comandos',
+  'Quick find & command palette': 'Busca rápida e paleta de comandos',
   'Hard reload (bypass cache)': 'Recarregar sem cache',
   'Reset zoom': 'Redefinir zoom',
   'Picture-in-picture video': 'Vídeo em imagem em imagem',

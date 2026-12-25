@@ -178,6 +178,7 @@ export const ID: Record<string, string> = {
   'Toggle split view': 'Alihkan tampilan terbagi',
   'Focus address bar': 'Fokus bilah alamat',
   'Command bar': 'Bilah perintah',
+  'Quick find & command palette': 'Pencarian cepat & palet perintah',
   'Hard reload (bypass cache)': 'Muat ulang keras (lewati cache)',
   'Reset zoom': 'Atur ulang zoom',
   'Picture-in-picture video': 'Video gambar-dalam-gambar',

@@ -178,6 +178,7 @@ export const RU: Record<string, string> = {
   'Toggle split view': 'Переключить разделённый экран',
   'Focus address bar': 'Перейти к адресной строке',
   'Command bar': 'Панель команд',
+  'Quick find & command palette': 'Быстрый поиск и палитра команд',
   'Hard reload (bypass cache)': 'Жёсткая перезагрузка (без кэша)',
   'Reset zoom': 'Сбросить масштаб',
   'Picture-in-picture video': 'Видео в режиме картинка в картинке',
