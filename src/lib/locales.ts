@@ -62,6 +62,8 @@ const BASE_TRANSLATIONS: Record<string, BaseRow> = {
   'Zen mode': ['Modo zen', 'Mode zen', 'Zen-Modus'],
   'Blur links': ['Desenfocar enlaces', 'Flouter les liens', 'Links unscharf machen'],
   'Blur browser': ['Desenfocar navegador', 'Flouter le navigateur', 'Browser unscharf machen'],
+  'Switch to light mode': ['Cambiar a modo claro', 'Passer en mode clair', 'Zum hellen Modus wechseln'],
+  'Switch to dark mode': ['Cambiar a modo oscuro', 'Passer en mode sombre', 'Zum dunklen Modus wechseln'],
   'Space Notes': ['Notas del espacio', "Notes de l'espace", 'Bereichsnotizen'],
   'Space notes': ['Notas del espacio', "Notes de l'espace", 'Bereichsnotizen'],
   'Watch this page for changes': ['Vigilar cambios en esta página', 'Surveiller les changements de cette page', 'Seite auf Änderungen überwachen'],

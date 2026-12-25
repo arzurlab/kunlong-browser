@@ -17,6 +17,8 @@ export const RU: Record<string, string> = {
   'Zen mode': 'Дзен-режим',
   'Blur links': 'Размыть ссылки',
   'Blur browser': 'Размыть весь браузер',
+  'Switch to light mode': 'Переключить на светлую тему',
+  'Switch to dark mode': 'Переключить на тёмную тему',
   'Space Notes': 'Заметки пространства',
   'Space notes': 'Заметки пространства',
   'Watch this page for changes': 'Следить за изменениями страницы',

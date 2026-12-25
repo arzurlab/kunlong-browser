@@ -17,6 +17,8 @@ export const PT: Record<string, string> = {
   'Zen mode': 'Modo zen',
   'Blur links': 'Desfocar links',
   'Blur browser': 'Desfocar navegador',
+  'Switch to light mode': 'Mudar para modo claro',
+  'Switch to dark mode': 'Mudar para modo escuro',
   'Space Notes': 'Notas do espaço',
   'Space notes': 'Notas do espaço',
   'Watch this page for changes': 'Monitorar alterações nesta página',

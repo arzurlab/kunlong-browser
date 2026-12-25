@@ -178,6 +178,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const toggleHeaderPin = useHeaderPins((s) => s.toggle)
   const isBlurLinksPinned = headerPinned.includes('blur-links')
   const isBlurBrowserPinned = headerPinned.includes('blur-browser')
+  const isThemePinned = headerPinned.includes('theme')
   const appInfo = useBrowserStore((s) => s.appInfo)
   const tabsBySpace = useBrowserStore((s) => s.tabsBySpace)
   const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
@@ -605,9 +606,22 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
               <div className="space-y-6">
                 {/* Theme Mode Visual Previews */}
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
-                    {t('Theme Mode')}
-                  </h4>
+                  <div className="flex items-center justify-between mb-2.5">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      {t('Theme Mode')}
+                    </h4>
+                    <Button
+                      type="button"
+                      variant={isThemePinned ? 'secondary' : 'outline'}
+                      size="sm"
+                      onClick={() => toggleHeaderPin('theme')}
+                      title={isThemePinned ? 'Unpin Dark / Light mode button from toolbar' : 'Pin Dark / Light mode button to toolbar'}
+                      className="h-7 px-2 text-[11px] gap-1 cursor-pointer"
+                    >
+                      {isThemePinned ? <PinOff className="w-3 h-3 text-primary" /> : <Pin className="w-3 h-3" />}
+                      <span>{isThemePinned ? 'Pinned' : 'Pin'}</span>
+                    </Button>
+                  </div>
                   <div className="grid grid-cols-3 gap-2.5">
                     {/* Light Mode Preview Card */}
                     <button

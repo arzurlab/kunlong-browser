@@ -17,6 +17,8 @@ export const KM: Record<string, string> = {
   'Zen mode': 'របៀបស្ងប់ស្ងាត់',
   'Blur links': 'ព្រិលតំណភ្ជាប់',
   'Blur browser': 'ព្រិលកម្មវិធីរុករកទាំងមូល',
+  'Switch to light mode': 'ប្តូរទៅរបៀបភ្លឺ',
+  'Switch to dark mode': 'ប្តូរទៅរបៀបងងឹត',
   'Space Notes': 'កំណត់ចំណាំលំហ',
   'Space notes': 'កំណត់ចំណាំលំហ',
   'Watch this page for changes': 'តាមដានការផ្លាស់ប្តូរទំព័រនេះ',
