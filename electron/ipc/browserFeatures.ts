@@ -1,4 +1,4 @@
-import { app, shell, type IpcMain, type BrowserWindow } from 'electron'
+import { app, BrowserWindow, shell, type IpcMain } from 'electron'
 import { z } from 'zod'
 import { secureHandle } from '../security'
 import { getDefaultBrowserStatus, setAsDefaultBrowser } from '../defaultBrowser'
@@ -6,6 +6,11 @@ import { extensionManager } from '../extensions'
 import { takePendingLaunchUrls } from '../launchUrls'
 import { fetchSearchSuggestions } from '../searchSuggest'
 import { passwordManager } from '../passwords'
+import { localStorageService } from '../storage/localStorage'
+import { getAppPaths } from '../storage/paths'
+import { devServerUrl } from '../appUi'
+import { applyAppIcon } from '../resources'
+import { refreshWindowsTaskbarIcon } from '../windows/taskbar'
 
 const S = {
   extId: z.string().min(1).max(120),
@@ -57,6 +62,37 @@ export function register(ipcMain: IpcMain, getMainWindow: () => BrowserWindow | 
     v8: process.versions.v8,
     platform: `${process.platform} ${process.arch}`
   }))
+
+  secureHandle(ipcMain, 'app:relaunch', null, async () => {
+    setTimeout(() => {
+      try {
+        localStorageService.flushSave()
+      } catch (err) {
+        console.warn('[App] Could not flush storage before relaunch:', err)
+      }
+      // In dev mode (electron-vite dev), exiting stops the Vite dev server, causing a black screen
+      // in the relaunched Electron window. Refresh the icon silently and reload open windows instead.
+      if (!app.isPackaged && devServerUrl()) {
+        try {
+          const paths = getAppPaths()
+          const appId = `${paths.channelMeta.appId}.dev`
+          const displayName = `${paths.channelMeta.displayName} (development)`
+          applyAppIcon(localStorageService.getSettings().appIcon, { appId, displayName })
+          refreshWindowsTaskbarIcon(paths.channelMeta.appId, paths.channelMeta.displayName)
+        } catch (err) {
+          console.warn('[App] Could not refresh app icon in dev mode:', err)
+        }
+        for (const win of BrowserWindow.getAllWindows()) {
+          if (!win.isDestroyed()) win.webContents.reload()
+        }
+        return
+      }
+      app.releaseSingleInstanceLock()
+      app.relaunch()
+      app.exit(0)
+    }, 150)
+    return true
+  })
 
   secureHandle(ipcMain, 'search:suggest', S.suggest, async (_, query: string, engine: string) =>
     fetchSearchSuggestions(query, engine)

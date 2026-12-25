@@ -1,4 +1,4 @@
-import { BrowserWindow, nativeTheme, session, type IpcMain } from 'electron'
+import { app, BrowserWindow, nativeTheme, session, type IpcMain } from 'electron'
 import { getPersistentTabSessions } from '../sessions'
 import { PRIVATE_PARTITION } from '../privacy/types'
 import { applySpellcheck } from '../essentials/spellcheck'
@@ -70,11 +70,16 @@ export function register(ipcMain: IpcMain): void {
     }
     if (data.safeBrowsing) void safeBrowsing.refresh()
     if (data.appIcon !== undefined) {
-      applyAppIcon(updated.appIcon)
       try {
         const paths = getAppPaths()
-        refreshWindowsTaskbarIcon(paths.channelMeta.appId, paths.channelMeta.displayName)
+        const releaseAppId = paths.channelMeta.appId
+        const releaseName = paths.channelMeta.displayName
+        const appId = app.isPackaged ? releaseAppId : `${releaseAppId}.dev`
+        const displayName = app.isPackaged ? releaseName : `${releaseName} (development)`
+        applyAppIcon(updated.appIcon, { appId, displayName })
+        refreshWindowsTaskbarIcon(releaseAppId, releaseName)
       } catch (err) {
+        applyAppIcon(updated.appIcon)
         console.warn('[Settings] Failed to refresh taskbar icon:', err)
       }
     }

@@ -669,7 +669,11 @@ if (!gotSingleInstanceLock) {
 
     // Initialize 100% private local storage on user's machine
     localStorageService.init()
-    const savedAppIcon = applyAppIcon(localStorageService.getSettings().appIcon)
+    const appIconMeta = {
+      appId: app.isPackaged ? appPaths.channelMeta.appId : `${appPaths.channelMeta.appId}.dev`,
+      displayName: app.isPackaged ? appPaths.channelMeta.displayName : `${appPaths.channelMeta.displayName} (development)`
+    }
+    const savedAppIcon = applyAppIcon(localStorageService.getSettings().appIcon, appIconMeta)
     if (savedAppIcon !== DEFAULT_APP_ICON) {
       setupWindowsTaskbar(appPaths.channelMeta.appId, appPaths.channelMeta.displayName)
     }

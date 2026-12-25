@@ -81,7 +81,11 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
     console.warn('[Windows Taskbar] Failed to configure Start Menu shortcut:', err)
   }
 
-  // 3. Populate Windows JumpList tasks for right-click context menu ("New Window", "New Incognito Window")
+  // 3. If the user pinned Kunlong to the Windows Taskbar, update that .lnk shortcut in place
+  // so the new icon applies without forcing the user to unpin and re-pin.
+  updatePinnedTaskbarShortcuts(appId, displayName, getShortcutIconPath())
+
+  // 4. Populate Windows JumpList tasks for right-click context menu ("New Window", "New Incognito Window")
   try {
     const iconPath = getShortcutIconPath()
     app.setUserTasks([
@@ -110,7 +114,61 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
 const MUI_CACHE = 'HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache'
 
 /**
- * Refreshes the Windows Start Menu shortcut and JumpList icons after the user switches app icon.
+ * Updates any pinned Windows Taskbar shortcut (.lnk) belonging to this exact executable
+ * so switching app icons updates pinned icons in place without unpinning/re-pinning.
+ */
+export function updatePinnedTaskbarShortcuts(appId: string, displayName: string, iconPath: string): number {
+  if (process.platform !== 'win32' || process.windowsStore) return 0
+  let updated = 0
+
+  try {
+    const pinnedDir = path.join(
+      app.getPath('appData'),
+      'Microsoft',
+      'Internet Explorer',
+      'Quick Launch',
+      'User Pinned',
+      'TaskBar'
+    )
+    if (!fs.existsSync(pinnedDir)) return 0
+
+    const exeNorm = path.normalize(process.execPath).toLowerCase()
+    const cwdNorm = path.normalize(process.cwd()).toLowerCase()
+    const isPackaged = app.isPackaged
+
+    for (const entry of fs.readdirSync(pinnedDir)) {
+      if (!entry.toLowerCase().endsWith('.lnk')) continue
+      const shortcutPath = path.join(pinnedDir, entry)
+      try {
+        const info = shell.readShortcutLink(shortcutPath)
+        const targetNorm = info.target ? path.normalize(info.target).toLowerCase() : ''
+        if (targetNorm !== exeNorm) continue
+        if (!isPackaged && !(info.args || '').toLowerCase().includes(cwdNorm)) continue
+
+        const ok = shell.writeShortcutLink(shortcutPath, 'update', {
+          target: info.target,
+          args: info.args,
+          cwd: info.cwd,
+          appUserModelId: appId,
+          icon: iconPath,
+          iconIndex: 0,
+          description: info.description || displayName
+        })
+        if (ok) updated++
+      } catch {
+        // Ignore unreadable shortcuts belonging to other apps
+      }
+    }
+  } catch (err) {
+    console.warn('[Windows Taskbar] Failed to update pinned taskbar shortcuts:', err)
+  }
+
+  return updated
+}
+
+/**
+ * Refreshes the Windows Start Menu shortcut, pinned taskbar shortcut, and JumpList icons
+ * after the user switches app icon.
  */
 export function refreshWindowsTaskbarIcon(releaseAppId: string, releaseName: string): void {
   if (process.platform !== 'win32' || process.windowsStore) return

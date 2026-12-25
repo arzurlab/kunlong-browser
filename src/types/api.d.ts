@@ -673,6 +673,8 @@ export interface ElectronAPI {
     getName: () => string;
     getChannel: () => ReleaseChannel;
     about: () => Promise<AboutInfo>;
+    /** Relaunches the app (e.g. to refresh the OS taskbar icon after switching app icons) */
+    relaunch: () => Promise<boolean>;
     /** URLs the OS asked Kunlong to open before the UI was ready */
     takePendingUrls: () => Promise<string[]>;
   };

@@ -790,10 +790,16 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   disabled={!settings}
                   onChange={(appIcon) => {
                     void updateSettings({ appIcon })
-                    toast.info(`${t('App icon set to')} ${t(APP_ICON_META[appIcon].label)}`, {
+                    toast.success(`${t('App icon set to')} ${t(APP_ICON_META[appIcon].label)}`, {
                       id: 'app-icon-restart-toast',
-                      description: t('Restart Kunlong to update the taskbar app icon.'),
-                      duration: 5000
+                      description: t('Updated live. If the taskbar icon still looks old, click Refresh.'),
+                      duration: 6000,
+                      action: {
+                        label: t('Refresh'),
+                        onClick: () => {
+                          void api.app?.relaunch?.()
+                        }
+                      }
                     })
                   }}
                 />

@@ -63,6 +63,7 @@ const hardenedApi: ElectronAPI = {
     getName: () => initialAppInfo.name,
     getChannel: () => initialAppInfo.channel,
     about: () => ipcRenderer.invoke('app:about'),
+    relaunch: () => ipcRenderer.invoke('app:relaunch'),
     takePendingUrls: () => ipcRenderer.invoke('app:take-pending-urls')
   },
 

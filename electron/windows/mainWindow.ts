@@ -3,7 +3,7 @@ import { join } from 'path'
 import { existsSync } from 'fs'
 import { getAppPaths } from '../storage/paths'
 import { themeManager } from '../theme/themeManager'
-import { getAppNativeIcon, getBrowserLogoPath } from '../resources'
+import { getAppIconPath, getAppNativeIcon, getBrowserLogoPath } from '../resources'
 import { setupMainWindowSecurity } from '../security'
 import { devServerUrl } from '../appUi'
 import { getInitialWindowState, trackWindowState } from './windowState'
@@ -80,9 +80,21 @@ export function createMainWindow(options: CreateWindowOptions = {}): BrowserWind
     }
   })
 
-  // Explicitly apply native icon to window handle for Windows Taskbar & Alt-Tab
+  // Explicitly apply native icon & Windows taskbar identity to window handle
   if (process.platform === 'win32') {
-    mainWindow.setIcon(appIcon)
+    const iconPath = getAppIconPath()
+    const isRealDiskIcon = !iconPath.includes('\\app.asar\\') && !iconPath.includes('/app.asar/')
+    const appId = app.isPackaged ? paths.channelMeta.appId : `${paths.channelMeta.appId}.dev`
+    const displayName = app.isPackaged ? paths.channelMeta.displayName : `${paths.channelMeta.displayName} (development)`
+    mainWindow.setIcon(isRealDiskIcon ? iconPath : appIcon)
+    if (isRealDiskIcon) {
+      mainWindow.setAppDetails({
+        appId,
+        appIconPath: iconPath,
+        appIconIndex: 0,
+        relaunchDisplayName: displayName
+      })
+    }
   }
 
   // Attach strict security controls (WebRTC leak prevention, navigation blockers, anti-tampering)

@@ -179,25 +179,42 @@ export function getBrowserLogoPath(iconId?: AppIconId): string {
 }
 
 /**
- * Applies the selected app icon live to all open BrowserWindows and the macOS Dock.
+ * Applies the selected app icon silently and live to all open BrowserWindows,
+ * Windows taskbar IPropertyStore metadata (setAppDetails), and the macOS Dock.
  */
-export function applyAppIcon(iconId?: AppIconId): AppIconId {
+export function applyAppIcon(
+  iconId?: AppIconId,
+  windowsMeta?: { appId: string; displayName: string }
+): AppIconId {
   const target = resolveAppIcon(iconId ?? currentAppIcon)
   currentAppIcon = target
 
   try {
+    const iconPath = getAppIconPath(target)
     const icon = getAppNativeIcon(target)
-    if (!icon.isEmpty()) {
-      if (process.platform === 'darwin' && app.dock) {
-        const dockPng = getBrowserLogoPath(target)
-        const dockIcon = nativeImage.createFromPath(dockPng)
-        app.dock.setIcon(dockIcon.isEmpty() ? icon : dockIcon)
-      }
-      if (process.platform !== 'darwin') {
-        for (const win of BrowserWindow.getAllWindows()) {
-          if (!win.isDestroyed()) {
-            win.setIcon(icon)
+    const realDiskIcon = existsOnRealDisk(iconPath) ? iconPath : null
+
+    if (process.platform === 'darwin' && app.dock && !icon.isEmpty()) {
+      const dockPng = getBrowserLogoPath(target)
+      const dockIcon = nativeImage.createFromPath(dockPng)
+      app.dock.setIcon(dockIcon.isEmpty() ? icon : dockIcon)
+    }
+
+    if (process.platform !== 'darwin') {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (win.isDestroyed()) continue
+        if (process.platform === 'win32' && realDiskIcon) {
+          win.setIcon(realDiskIcon)
+          if (windowsMeta) {
+            win.setAppDetails({
+              appId: windowsMeta.appId,
+              appIconPath: realDiskIcon,
+              appIconIndex: 0,
+              relaunchDisplayName: windowsMeta.displayName
+            })
           }
+        } else if (!icon.isEmpty()) {
+          win.setIcon(icon)
         }
       }
     }
