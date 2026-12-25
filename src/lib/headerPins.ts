@@ -22,11 +22,13 @@ import {
   Camera,
   Highlighter,
   EyeOff,
-  MonitorOff
+  MonitorOff,
+  SunMoon
 } from 'lucide-react'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { usePomodoroStore } from '@/store/usePomodoroStore'
 import { useMeetingStore } from '@/store/useMeetingStore'
+import { useThemeStore } from '@/store/useThemeStore'
 
 const emit = (name: string) => window.dispatchEvent(new CustomEvent(name))
 
@@ -77,7 +79,12 @@ export const HEADER_FEATURES = {
   highlights: { label: 'Highlights', icon: Highlighter, iconCls: 'text-yellow-500', run: () => emit('tct:open-highlights') },
   privacy: { label: 'Privacy Report', icon: ShieldCheck, iconCls: 'text-emerald-500', run: () => emit('tct:open-privacy-report') },
   'blur-links': { label: 'Blur links', icon: EyeOff, run: () => emit('tct:toggle-blur-links') },
-  'blur-browser': { label: 'Blur browser', icon: MonitorOff, run: () => emit('tct:toggle-blur-browser') }
+  'blur-browser': { label: 'Blur browser', icon: MonitorOff, run: () => emit('tct:toggle-blur-browser') },
+  theme: {
+    label: 'Dark / Light mode',
+    icon: SunMoon,
+    run: () => void useThemeStore.getState().toggleTheme()
+  }
 } satisfies Record<string, HeaderFeature>
 
 export type HeaderFeatureId = keyof typeof HEADER_FEATURES

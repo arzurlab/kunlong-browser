@@ -17,6 +17,8 @@ export const JA: Record<string, string> = {
   'Zen mode': '禅モード',
   'Blur links': 'リンクをぼかす',
   'Blur browser': 'ブラウザ全体をぼかす',
+  'Switch to light mode': 'ライトモードに切り替え',
+  'Switch to dark mode': 'ダークモードに切り替え',
   'Space Notes': 'スペースメモ',
   'Space notes': 'スペースメモ',
   'Watch this page for changes': 'このページの変更を監視',

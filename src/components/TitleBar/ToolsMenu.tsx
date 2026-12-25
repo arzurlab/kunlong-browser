@@ -64,7 +64,9 @@ import {
   Paintbrush,
   Highlighter,
   MapPin,
-  Volume2
+  Volume2,
+  Sun,
+  Moon
 } from 'lucide-react'
 import { api } from '@/lib/ipc'
 import { useT } from '@/lib/i18n'
@@ -80,6 +82,7 @@ import { shortcutLabel } from '@/lib/shortcuts'
 import { openNewTab } from '@/lib/startPage'
 import { placeNewTab } from '@/lib/tabPlacement'
 import { useHeaderPins, type HeaderFeatureId } from '@/lib/headerPins'
+import { useThemeStore } from '@/store/useThemeStore'
 import { useExtensionsBar } from './ExtensionsPopover'
 import { useFavoritesButton } from '@/lib/favorites'
 
@@ -231,6 +234,8 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
   const zenMode = useBrowserStore((s) => s.zenMode)
   const blurLinks = useBrowserStore((s) => !!s.settings?.blurLinks)
   const browserBlurred = useBrowserStore((s) => s.browserBlurred)
+  const resolvedTheme = useThemeStore((s) => s.resolved)
+  const isDark = resolvedTheme === 'dark'
 
   // Split View state from store
   const activeSpaceId = useBrowserStore((s) => s.activeSpaceId)
@@ -464,6 +469,13 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
             <Separator />
             <SubItem icon={Maximize} label="Full screen" onSelect={() => void api.window.toggleFullScreen?.()} />
             <SubItem icon={PanelLeft} label="Show / hide sidebar" kbd={`${modKey}+B`} onSelect={() => runAction('toggle-sidebar')} />
+            <MenuRow
+              icon={isDark ? Sun : Moon}
+              iconCls={isDark ? 'text-amber-400' : 'text-indigo-500'}
+              pinId="theme"
+              label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              onSelect={() => void useThemeStore.getState().toggleTheme()}
+            />
             <MenuRow
               icon={blurLinks ? EyeOff : Eye}
               iconCls={blurLinks ? 'text-primary' : undefined}

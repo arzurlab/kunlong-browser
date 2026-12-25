@@ -153,7 +153,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   },
 
   toggleTheme: async () => {
-    const current = get().mode
+    const current = get().resolved
     const next: ThemeMode = current === 'dark' ? 'light' : 'dark'
     await get().setThemeMode(next)
   },
