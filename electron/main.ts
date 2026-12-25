@@ -41,6 +41,7 @@ import { safeBrowsing } from './essentials/safeBrowsing'
 import { addressService } from './essentials/addresses'
 import { pageTools } from './essentials/pageTools'
 import { applySpellcheck } from './essentials/spellcheck'
+import { CUSTOM_SCROLLBAR_CSS, OVERSCROLL_GUARD_CSS } from './essentials/scrollbarCss'
 import { attachPagePreload, pagePrompts } from './essentials/pagePreloads'
 import { z } from 'zod'
 import {
@@ -912,45 +913,10 @@ if (!gotSingleInstanceLock) {
           }
         })
 
-        const customScrollbarCss = `
-          /* Horizontal only (blocks swipe-back). Vertical 'overscroll-behavior: none' on the root
-             breaks mouse-wheel scrolling on many sites (verified on duckduckgo.com). Pull-to-refresh
-             is already disabled via Chromium switches. */
-          html, body {
-            overscroll-behavior-x: none !important;
-          }
-          :root, html, body, * {
-            scrollbar-width: thin !important;
-            scrollbar-color: rgba(130, 130, 150, 0.4) transparent !important;
-          }
-          ::-webkit-scrollbar {
-            width: 6px !important;
-            height: 6px !important;
-          }
-          ::-webkit-scrollbar-track {
-            background: transparent !important;
-          }
-          ::-webkit-scrollbar-thumb {
-            background: rgba(130, 130, 150, 0.4) !important;
-            border-radius: 9999px !important;
-            border: 1px solid transparent !important;
-            background-clip: padding-box !important;
-          }
-          ::-webkit-scrollbar-thumb:hover {
-            background: rgba(150, 150, 180, 0.7) !important;
-          }
-          ::-webkit-scrollbar-corner {
-            background: transparent !important;
-          }
-          ::-webkit-scrollbar-button {
-            display: none !important;
-            width: 0 !important;
-            height: 0 !important;
-          }
-        `
         contents.on('dom-ready', () => {
           if (isSignInPage(contents.getURL())) return
-          contents.insertCSS(customScrollbarCss).catch(() => {})
+          contents.insertCSS(OVERSCROLL_GUARD_CSS).catch(() => {})
+          contents.insertCSS(CUSTOM_SCROLLBAR_CSS, { cssOrigin: 'user' }).catch(() => {})
           const isDark = nativeTheme.shouldUseDarkColors
           contents.executeJavaScript(getWebviewThemeScript(isDark)).catch(() => {})
           contents.executeJavaScript(`
