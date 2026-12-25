@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { SHORTCUT_ACTIONS } from '@shared/shortcuts'
-import { QUICK_FIND_COMMANDS, filterQuickFindItems } from '@/lib/quickFind'
+import { BROWSER_THEMES } from '@shared/browserThemes'
+import { ACCENT_OPTIONS } from '@/lib/theme'
+import { QUICK_FIND_COMMANDS, buildQuickFindThemeItems, filterQuickFindItems } from '@/lib/quickFind'
 import type { Space, Tab } from '@/types/api'
 
 const sampleSpaces: Space[] = [
@@ -125,5 +127,76 @@ describe('quick find command palette (Ctrl+Shift+P)', () => {
     expect(items.some((i) => i.kind === 'command' && i.id === 'open-history')).toBe(false)
     expect(items.some((i) => i.kind === 'command' && i.id === 'new-window')).toBe(false)
     expect(items.some((i) => i.kind === 'command' && i.id === 'new-private-tab')).toBe(false)
+    expect(items.some((i) => i.kind === 'command' && i.id === 'open-highlights')).toBe(false)
+    expect(items.some((i) => i.kind === 'command' && i.id === 'open-snoozed-tabs')).toBe(false)
+    expect(items.some((i) => i.kind === 'command' && i.id === 'open-smart-tools')).toBe(false)
+  })
+
+  it('exposes theme picker, theme modes, and direct theme search results', () => {
+    const allThemes = buildQuickFindThemeItems('', 'ide-dracula')
+    expect(allThemes).toHaveLength(BROWSER_THEMES.length + ACCENT_OPTIONS.length)
+    expect(allThemes.find((t) => t.themeId === 'ide-dracula')?.isActive).toBe(true)
+
+    const themeQuery = filterQuickFindItems({
+      query: 'theme',
+      spaces: sampleSpaces,
+      tabsBySpace: sampleTabs,
+      activeSpaceId: 'sp-1',
+      activeTabId: 't-1',
+      currentAccent: 'ide-dracula'
+    })
+    expect(themeQuery.some((i) => i.kind === 'command' && i.id === 'choose-theme')).toBe(true)
+    expect(themeQuery.some((i) => i.kind === 'command' && i.id === 'toggle-theme')).toBe(true)
+    expect(themeQuery.some((i) => i.kind === 'command' && i.id === 'theme-mode-dark')).toBe(true)
+    expect(themeQuery.some((i) => i.kind === 'command' && i.id === 'theme-mode-light')).toBe(true)
+    expect(themeQuery.some((i) => i.kind === 'command' && i.id === 'theme-mode-system')).toBe(true)
+
+    const draculaQuery = filterQuickFindItems({
+      query: 'dracula',
+      spaces: sampleSpaces,
+      tabsBySpace: sampleTabs,
+      activeSpaceId: 'sp-1',
+      activeTabId: 't-1',
+      currentAccent: 'ide-dracula'
+    })
+    expect(draculaQuery.some((i) => i.kind === 'theme' && i.themeId === 'ide-dracula' && i.isActive)).toBe(true)
+  })
+
+  it('includes previously missing navigation, view, page, and tools commands', () => {
+    const ids = new Set(QUICK_FIND_COMMANDS.map((c) => c.id))
+    for (const expected of [
+      'hard-reload',
+      'back',
+      'forward',
+      'zoom-in',
+      'zoom-out',
+      'zoom-reset',
+      'print-page',
+      'save-page',
+      'view-source',
+      'toggle-favorites-bar',
+      'open-favorites',
+      'read-aloud',
+      'translate-page',
+      'open-focus-timer',
+      'open-meeting-mode',
+      'open-addresses',
+      'open-space-templates',
+      'open-boosts',
+      'hide-element',
+      'open-highlights',
+      'open-snoozed-tabs',
+      'open-smart-tools',
+      'clear-data',
+      'open-about',
+      'open-onboarding',
+      'toggle-fullscreen',
+      'open-command-bar',
+      'focus-address-bar',
+      'switch-tab-last',
+      'open-extensions-folder'
+    ]) {
+      expect(ids.has(expected), expected).toBe(true)
+    }
   })
 })
