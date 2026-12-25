@@ -12,11 +12,15 @@ import {
   type ProxyMode,
   type ProxyTestResult,
   type PrivacyReport,
+  type StorageClearTarget,
+  type StorageUsageInfo,
+  type ClearStorageResult,
   DEFAULT_PRIVACY_SHIELD_PREFS,
   DOH_TEMPLATES,
   PRIVATE_PARTITION,
   TOR_PROXY_URL
 } from './types'
+import { clearSelectedStorageData, measureLocalStorageUsage } from './storageData'
 import { getShieldInjectionScript } from './preloadShield'
 import { isGitHubSignIn } from '../../shared/webSession'
 import { lockDownSessionPermissions } from '../security'
@@ -1183,6 +1187,41 @@ export class PrivacyEngine {
 
   public getStats(): PrivacyStats {
     return { ...this.stats }
+  }
+
+  public async getStorageUsage(): Promise<StorageUsageInfo> {
+    const tabSessions = [session.fromPartition(SHARED_TAB_PARTITION), ...getProfileSessions()]
+    let reportTotalEvents = 0
+    for (const day of Object.values(this.daily)) {
+      reportTotalEvents += (day.ads || 0) + (day.trackers || 0) + (day.https || 0)
+    }
+    return measureLocalStorageUsage({
+      userDataDir: app.getPath('userData'),
+      reportPath: this.reportPath,
+      reportSiteCount: Object.keys(this.siteTotals).length,
+      reportTotalEvents,
+      defaultSession: session.defaultSession,
+      tabSessions
+    })
+  }
+
+  public async clearStorage(targets: StorageClearTarget[]): Promise<ClearStorageResult> {
+    const result = await clearSelectedStorageData({
+      targets,
+      defaultSession: session.defaultSession,
+      sessions: this.getSessions(),
+      resetReport: () => this.resetReport()
+    })
+    const usage = await this.getStorageUsage().catch(() => undefined)
+    if (result.errors.length > 0) {
+      console.error('[PrivacyEngine] Some storage targets failed to clear:', result.errors)
+    }
+    return {
+      success: result.success,
+      cleared: result.cleared,
+      ...(result.errors.length > 0 ? { errors: result.errors } : {}),
+      ...(usage ? { usage } : {})
+    }
   }
 
   /**

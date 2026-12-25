@@ -1,7 +1,7 @@
 import { BrowserWindow, type IpcMain } from 'electron'
 import { privacyEngine } from '../privacy/privacyEngine'
 import { privacyPinService, type PrivacyPinStatus } from '../privacy/privacyPin'
-import type { PrivacyShieldPrefs } from '../privacy/types'
+import type { PrivacyShieldPrefs, StorageClearTarget } from '../privacy/types'
 import { secureHandle, Schemas } from '../security'
 
 function broadcastPinStatus(status: PrivacyPinStatus): void {
@@ -49,6 +49,19 @@ export function register(ipcMain: IpcMain): void {
   secureHandle(ipcMain, 'privacy:clear-browsing-data', null, async () => {
     return privacyEngine.clearBrowsingData()
   })
+
+  secureHandle(ipcMain, 'privacy:get-storage-usage', null, async () => {
+    return privacyEngine.getStorageUsage()
+  })
+
+  secureHandle(
+    ipcMain,
+    'privacy:clear-storage',
+    Schemas.privacyClearStorage,
+    async (_, payload: { targets: StorageClearTarget[] }) => {
+      return privacyEngine.clearStorage(payload.targets)
+    }
+  )
 
   // Step-Away Browser Blur PIN lock
   secureHandle(ipcMain, 'privacy:pin-status', null, async () => {

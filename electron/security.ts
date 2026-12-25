@@ -447,7 +447,10 @@ export const Schemas = {
     })
     .partial(),
   privacyTargetUrl: z.string().min(1),
-  privacyToggleOrigin: z.string().min(1)
+  privacyToggleOrigin: z.string().min(1),
+  privacyClearStorage: z.object({
+    targets: z.array(z.enum(['cache', 'report', 'session', 'cookies'])).min(1).max(4)
+  })
 }
 
 // ==============================================================================

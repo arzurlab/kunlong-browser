@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { PrivacyAdvancedSettings } from './PrivacyAdvancedSettings'
 import { PrivacyPinSection } from './PrivacyPinSection'
+import { LocalStorageCleanupSection } from './LocalStorageCleanupSection'
 import {
   Dialog,
   DialogContent,
@@ -49,7 +50,6 @@ import {
   Sun,
   Monitor,
   MonitorOff,
-  Trash2,
   RefreshCw,
   Globe,
   RotateCcw,
@@ -365,24 +365,13 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
     prefs: privacyPrefs,
     masterStatus: privacyMasterStatus,
     stats: privacyStats,
-    isClearing: isClearingPrivacyData,
     togglePref: togglePrivacyPref,
     setDohProvider,
     setProxy: setPrivacyProxy,
     applyMaxPrivacy,
     resetMaxPrivacy,
-    testProxy,
-    clearBrowsingData: clearPrivacyBrowsingData
+    testProxy
   } = usePrivacyShield()
-
-  const handleClearCache = async () => {
-    const success = await clearPrivacyBrowsingData()
-    if (success) {
-      toast.success('Browsing cache and temporary site data cleared!')
-    } else {
-      toast.error('Failed to clear browsing data')
-    }
-  }
 
   const handleResetSettings = async () => {
     await setThemeModeStore('dark')
@@ -1942,29 +1931,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   testProxy={testProxy}
                 />
 
-                {/* Clear Browsing Data Card */}
-                <div className="pt-2 border-t border-border">
-                  <div className="p-3 rounded-xl bg-muted/40 border border-border flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold text-foreground">
-                        Clear Browsing Cache & Temp Data
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Safely cleans cache and visited site storage without resetting your settings or spaces
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleClearCache}
-                      disabled={isClearingPrivacyData}
-                      className="text-xs flex items-center gap-1.5 h-8 shrink-0 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span>{isClearingPrivacyData ? 'Clearing...' : 'Clear Cache'}</span>
-                    </Button>
-                  </div>
-                </div>
+                {/* Local Storage & Browsing Data (granular clear: cache, report, sessions, cookies) */}
+                <LocalStorageCleanupSection />
               </div>
             )}
 
