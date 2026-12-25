@@ -87,3 +87,27 @@ export interface PrivacyReport {
   totals: { ads: number; trackers: number; https: number }
   topSites: Array<{ origin: string; ads: number; trackers: number; total: number }>
 }
+
+export type StorageClearTarget = 'cache' | 'report' | 'session' | 'cookies'
+
+export interface StorageCategoryUsage {
+  bytes: number
+  count?: number
+  sites?: number
+}
+
+export interface StorageUsageInfo {
+  cache: StorageCategoryUsage
+  report: StorageCategoryUsage
+  session: StorageCategoryUsage
+  cookies: StorageCategoryUsage
+  totalBytes: number
+  measuredAt: number
+}
+
+export interface ClearStorageResult {
+  success: boolean
+  cleared: StorageClearTarget[]
+  errors?: string[]
+  usage?: StorageUsageInfo
+}

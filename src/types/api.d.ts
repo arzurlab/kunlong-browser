@@ -810,6 +810,8 @@ export interface ElectronAPI {
     toggleSiteShield: (origin: string) => Promise<boolean>;
     getStats: () => Promise<PrivacyStats>;
     clearBrowsingData: () => Promise<{ success: boolean }>;
+    getStorageUsage: () => Promise<StorageUsageInfo>;
+    clearStorage: (targets: StorageClearTarget[]) => Promise<ClearStorageResult>;
     testProxy: () => Promise<ProxyTestResult>;
     getReport: (days?: number) => Promise<PrivacyReport>;
     resetReport: () => Promise<boolean>;
@@ -994,6 +996,30 @@ export interface PrivacyReport {
   days: Array<{ date: string; ads: number; trackers: number; https: number }>;
   totals: { ads: number; trackers: number; https: number };
   topSites: Array<{ origin: string; ads: number; trackers: number; total: number }>;
+}
+
+export type StorageClearTarget = 'cache' | 'report' | 'session' | 'cookies';
+
+export interface StorageCategoryUsage {
+  bytes: number;
+  count?: number;
+  sites?: number;
+}
+
+export interface StorageUsageInfo {
+  cache: StorageCategoryUsage;
+  report: StorageCategoryUsage;
+  session: StorageCategoryUsage;
+  cookies: StorageCategoryUsage;
+  totalBytes: number;
+  measuredAt: number;
+}
+
+export interface ClearStorageResult {
+  success: boolean;
+  cleared: StorageClearTarget[];
+  errors?: string[];
+  usage?: StorageUsageInfo;
 }
 
 export interface PrivacyPinStatus {

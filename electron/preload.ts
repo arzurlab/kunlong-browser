@@ -267,6 +267,9 @@ const hardenedApi: ElectronAPI = {
     toggleSiteShield: (origin: string) => ipcRenderer.invoke('privacy:toggle-site-shield', origin),
     getStats: () => ipcRenderer.invoke('privacy:get-stats'),
     clearBrowsingData: () => ipcRenderer.invoke('privacy:clear-browsing-data'),
+    getStorageUsage: () => ipcRenderer.invoke('privacy:get-storage-usage'),
+    clearStorage: (targets: Array<'cache' | 'report' | 'session' | 'cookies'>) =>
+      ipcRenderer.invoke('privacy:clear-storage', { targets }),
     testProxy: () => ipcRenderer.invoke('privacy:test-proxy'),
     getReport: (days?: number) => ipcRenderer.invoke('privacy:get-report', days),
     resetReport: () => ipcRenderer.invoke('privacy:reset-report'),
