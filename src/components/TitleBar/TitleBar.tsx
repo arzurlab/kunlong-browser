@@ -29,6 +29,7 @@ import { isPrivateWindow } from '@/lib/privateWindow'
 import { placeNewTab } from '@/lib/tabPlacement'
 import { focusedTabId } from '@/lib/tabLifecycle'
 import { DownloadsButton } from './DownloadsButton'
+import { UpdateButton } from './UpdateButton'
 import { PrivatePill } from '@/components/PrivateWindow/PrivateWindowBadge'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useSettings } from '@/hooks/useSettings'
@@ -834,6 +835,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
           <SplitViewPopover />
         </div>
         {isPrivateWindow && <PrivatePill />}
+        <UpdateButton />
         <ToolsMenu hasActiveDownload={hasActiveDownload} />
 
         {!isMac && !topBarTabs && (

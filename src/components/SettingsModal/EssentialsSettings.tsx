@@ -11,10 +11,12 @@ import { useT } from '@/lib/i18n'
 import { LANGUAGES } from '@/lib/locales'
 import { modKey } from '@/lib/platform'
 import { useRoutes } from '@/lib/routes'
+import { useUpdateState } from '@/hooks/useUpdateState'
+import { updateStatusDescription } from '@/lib/updateStatus'
 import { shortcutRecording } from '@/lib/shortcuts'
 import { TRANSLATE_LANGUAGES } from '@/lib/translatePage'
 import { SHORTCUT_ACTIONS, RESERVED_COMBOS, combosFor, comboFromInput, displayCombo, isAssignableCombo } from '@shared/shortcuts'
-import type { SafeBrowsingStatus, UpdateState } from '@/types/essentials'
+import type { SafeBrowsingStatus } from '@/types/essentials'
 
 const card = 'rounded-2xl border border-border bg-muted/20 divide-y divide-border'
 const row = 'flex items-center justify-between gap-4 p-4'
@@ -295,43 +297,18 @@ export const SafeBrowsingCard: React.FC = () => {
   )
 }
 
-function updateText(s: UpdateState | null): string {
-  switch (s?.phase) {
-    case 'unsupported':
-      return s.reason ?? 'This version does not update itself'
-    case 'checking':
-      return 'Checking for updates…'
-    case 'available':
-      return `Version ${s.version} found`
-    case 'downloading':
-      return `Downloading ${s.version ?? 'the update'}… ${s.percent ?? 0}%`
-    case 'ready':
-      return `Version ${s.version} is ready to install`
-    case 'none':
-      return 'You have the latest version'
-    case 'error':
-      return s.error ?? 'The update check failed'
-    default:
-      return 'Not checked yet'
-  }
-}
-
 /** Settings > About: updates */
 export const UpdateCard: React.FC = () => {
   const t = useT()
   const { settings, updateSettings } = useSettings()
-  const [state, setState] = useState<UpdateState | null>(null)
-  useEffect(() => {
-    api.essentials.updates.state().then(setState).catch(() => {})
-    return api.essentials.updates.onState(setState)
-  }, [])
+  const state = useUpdateState()
   const busy = ['checking', 'available', 'downloading'].includes(state?.phase ?? '')
 
   return (
     <div className={card}>
       <div className={row}>
         <RowText icon={Download} title={t('Updates')}>
-          <span aria-live="polite">{updateText(state)}</span>
+          <span aria-live="polite">{updateStatusDescription(state)}</span>
         </RowText>
         {state?.phase === 'ready' ? (
           <Button size="sm" className="h-8 text-xs" onClick={() => void api.essentials.updates.install()}>
