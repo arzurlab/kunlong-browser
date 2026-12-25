@@ -144,6 +144,7 @@ mac:
   extendInfo:
     NSCameraUsageDescription: Kunlong needs access to your camera for video calls and web conferencing.
     NSMicrophoneUsageDescription: Kunlong needs access to your microphone for audio recording and voice calls.
+    NSLocalNetworkUsageDescription: Kunlong needs access to your local network to open local servers, routers, and devices by IP address or hostname.
     NSDocumentsFolderUsageDescription: Kunlong needs access to your Documents folder for saving files.
     NSDownloadsFolderUsageDescription: Kunlong needs access to your Downloads folder for saving downloaded web files.
     CFBundleDocumentTypes:

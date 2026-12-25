@@ -1,4 +1,5 @@
 /** Plain-language texts for pages that could not be loaded (Chromium net error codes) */
+import { isLocalOrPrivateAddress } from './searchEngines'
 
 export interface LoadError {
   title: string
@@ -37,8 +38,15 @@ export function describeLoadError(errorCode: number, description: string, url: s
     case -101:
     case -324:
       return e('The site closed the connection', `${site} ended the connection without sending the page.`)
-    case -21:
     case -109:
+      if (host && isLocalOrPrivateAddress(host)) {
+        return e(
+          'Local address can’t be reached',
+          `${site} could not be reached. Check that the server is running on your network and that Kunlong is allowed under Local Network in System Settings → Privacy & Security → Local Network (macOS).`
+        )
+      }
+      return e('The site can’t be reached', `Check your internet connection, or try again: ${site} could not be reached.`)
+    case -21:
     case -104:
       return e('The site can’t be reached', `Check your internet connection, or try again: ${site} could not be reached.`)
     case -130:

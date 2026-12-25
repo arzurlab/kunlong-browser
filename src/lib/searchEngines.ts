@@ -663,7 +663,7 @@ export function evaluateQuickAnswer(raw: string): QuickAnswer | null {
  * Checks whether a bare host (with optional port/path/query/hash) refers to a
  * local dev server or private-network address that should default to http://.
  */
-function isLocalOrPrivateAddress(input: string): boolean {
+export function isLocalOrPrivateAddress(input: string): boolean {
   const withoutPath = input.split(/[/?#]/, 1)[0] || ''
   let host = withoutPath.toLowerCase()
 
