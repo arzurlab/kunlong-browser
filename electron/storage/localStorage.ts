@@ -171,14 +171,48 @@ class LocalStorageService {
   }
 
   private saveTimeout: NodeJS.Timeout | null = null
+  private saveInFlight = false
+  private saveQueued = false
 
   private save(): void {
     if (this.saveTimeout) {
       clearTimeout(this.saveTimeout)
     }
     this.saveTimeout = setTimeout(() => {
-      this.flushSave()
-    }, 250)
+      this.saveTimeout = null
+      void this.persistAsync()
+    }, 500)
+  }
+
+  private async persistAsync(): Promise<void> {
+    if (this.saveInFlight) {
+      this.saveQueued = true
+      return
+    }
+    this.saveInFlight = true
+    let tmpPath: string | null = null
+    try {
+      if (!this.filePath) {
+        this.filePath = getAppPaths().stateFilePath
+      }
+      const dir = path.dirname(this.filePath)
+      await fs.promises.mkdir(dir, { recursive: true })
+      tmpPath = `${this.filePath}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`
+      // Private tabs live in memory only: never written to disk
+      await fs.promises.writeFile(tmpPath, JSON.stringify(this.getPersistableState()), 'utf-8')
+      await fs.promises.rename(tmpPath, this.filePath)
+    } catch (err) {
+      console.error('[LocalStorage] Failed to write browser data atomically to disk:', err)
+      if (tmpPath) {
+        await fs.promises.unlink(tmpPath).catch(() => {})
+      }
+    } finally {
+      this.saveInFlight = false
+      if (this.saveQueued) {
+        this.saveQueued = false
+        void this.persistAsync()
+      }
+    }
   }
 
   public flushSave(): void {
@@ -186,6 +220,7 @@ class LocalStorageService {
       clearTimeout(this.saveTimeout)
       this.saveTimeout = null
     }
+    this.saveQueued = false
     let tmpPath: string | null = null
     try {
       if (!this.filePath) {

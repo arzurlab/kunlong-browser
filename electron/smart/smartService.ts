@@ -56,6 +56,8 @@ class SmartService {
   private filePath = ''
   private data: SmartFile = { snoozes: [], watches: [], focusRules: [] }
   private saveTimer: NodeJS.Timeout | null = null
+  private saveInFlight = false
+  private saveQueued = false
   private getMainWindow: () => BrowserWindow | null = () => null
   private rendererReady = false
   private snoozeTimer: NodeJS.Timeout | null = null
@@ -94,7 +96,7 @@ class SmartService {
     if (this.saveTimer) clearTimeout(this.saveTimer)
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null
-      this.persist()
+      void this.persistAsync()
     }, 500)
   }
 
@@ -102,7 +104,31 @@ class SmartService {
     if (this.saveTimer) {
       clearTimeout(this.saveTimer)
       this.saveTimer = null
+      this.saveQueued = false
       this.persist()
+    }
+  }
+
+  private async persistAsync(): Promise<void> {
+    if (!this.filePath) return
+    if (this.saveInFlight) {
+      this.saveQueued = true
+      return
+    }
+    this.saveInFlight = true
+    const tmp = `${this.filePath}.${Date.now()}.tmp`
+    try {
+      await fs.promises.writeFile(tmp, JSON.stringify(this.data), 'utf-8')
+      await fs.promises.rename(tmp, this.filePath)
+    } catch (err) {
+      console.error('[Smart] Failed to save smart.json:', err)
+      await fs.promises.unlink(tmp).catch(() => {})
+    } finally {
+      this.saveInFlight = false
+      if (this.saveQueued) {
+        this.saveQueued = false
+        void this.persistAsync()
+      }
     }
   }
 
@@ -320,7 +346,7 @@ class SmartService {
         sandbox: true,
         webSecurity: true,
         allowRunningInsecureContent: false,
-        backgroundThrottling: false,
+        backgroundThrottling: true,
         spellcheck: false
       }
     })
