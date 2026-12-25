@@ -1,5 +1,6 @@
 import { DeviceViewport } from '@/components/DevTools/DeviceViewport'
 import { focusedTabId } from '@/lib/tabLifecycle'
+import { getTabsToSleep } from '@/lib/tabSleep'
 import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react'
 import {
   Globe,
@@ -1940,50 +1941,46 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     toast.success('Opened in split view')
   }
 
-  // Memory Saver: hibernate idle background tabs, and on low/medium RAM devices also cap how many
-  // background tabs stay awake (least-recently-used go to sleep first). A sleeping tab's webview is
-  // unmounted, which frees its whole renderer process.
+  // Memory Saver: hibernate genuinely idle background tabs without thrashing on tab switches.
+  // A sleeping tab's webview is unmounted (freeing its renderer process) and reloads when woken.
   useEffect(() => {
     const memorySaverEnabled = settings?.memorySaverEnabled ?? true
     if (!memorySaverEnabled || !spaceId) return
 
     const deviceGb = (navigator as any).deviceMemory as number | undefined
-    const maxAwakeBackground = !deviceGb ? 8 : deviceGb <= 2 ? 2 : deviceGb <= 4 ? 4 : deviceGb < 8 ? 6 : 10
-    const lowRam = !!deviceGb && deviceGb <= 4
 
     const check = () => {
       const store = useBrowserStore.getState()
       const currentTabs = store.tabsBySpace[spaceId] || []
-      let timeoutMs = (settings?.sleepTimeoutMinutes || 30) * 60 * 1000
-      if (lowRam) timeoutMs = Math.min(timeoutMs, 10 * 60 * 1000)
-      const now = Date.now()
-
-      const candidates = currentTabs
-        .filter(
-          (t) =>
-            t.id !== store.activeTabId &&
-            t.id !== useMiniPlayerStore.getState().tabId &&
-            t.id !== store.splitTabId &&
-            !t.isPinned &&
-            !t.isAudible &&
-            !t.isSleeping
-        )
-        .map((t) => ({ t, last: new Date(t.lastVisited || t.createdAt).getTime() || 0 }))
-        .sort((a, b) => b.last - a.last)
-
-      candidates.forEach(({ t, last }, i) => {
-        if (now - last > timeoutMs || i >= maxAwakeBackground) {
-          void runInTab<boolean>(t.id, HAS_PIP_SCRIPT).then(active => {
-            if (!active && useBrowserStore.getState().activeTabId !== t.id) store.setTabSleeping(t.id, true)
-          })
-        }
+      const toSleep = getTabsToSleep(currentTabs, {
+        memorySaverEnabled,
+        sleepTimeoutMinutes: settings?.sleepTimeoutMinutes,
+        activeTabId: store.activeTabId,
+        splitTabId: store.splitTabId,
+        extraSplitTabIds: store.extraSplitTabIds,
+        miniPlayerTabId: useMiniPlayerStore.getState().tabId,
+        deviceMemoryGb: deviceGb,
+        now: Date.now()
       })
+
+      for (const t of toSleep) {
+        void runInTab<boolean>(t.id, HAS_PIP_SCRIPT).then((active) => {
+          const latest = useBrowserStore.getState()
+          if (
+            !active &&
+            latest.activeTabId !== t.id &&
+            latest.splitTabId !== t.id &&
+            !latest.extraSplitTabIds.includes(t.id)
+          ) {
+            latest.setTabSleeping(t.id, true)
+          }
+        })
+      }
     }
 
-    check()
     const interval = setInterval(check, 30000)
     return () => clearInterval(interval)
-  }, [spaceId, settings?.memorySaverEnabled, settings?.sleepTimeoutMinutes, activeTabId])
+  }, [spaceId, settings?.memorySaverEnabled, settings?.sleepTimeoutMinutes])
 
   const lastOpenedUrlRef = useRef<{ url: string; time: number }>({ url: '', time: 0 })
 
