@@ -27,6 +27,7 @@ import { api } from '@/lib/ipc'
 import { minimizeWithPip } from '@/lib/minimizeWithPip'
 import { isPrivateWindow } from '@/lib/privateWindow'
 import { placeNewTab } from '@/lib/tabPlacement'
+import { focusedTabId } from '@/lib/tabLifecycle'
 import { DownloadsButton } from './DownloadsButton'
 import { PrivatePill } from '@/components/PrivateWindow/PrivateWindowBadge'
 import { useBrowserStore } from '@/store/useBrowserStore'
@@ -317,7 +318,12 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
         : activeTab?.id
     return !!targetId && !!s.loadingTabs[targetId]
   })
-  const handleReload = () => window.dispatchEvent(new CustomEvent(isLoading ? 'tct:webview-stop' : 'tct:webview-reload'))
+  const handleReload = () => {
+    const targetId = focusedTabId() ?? activeTab?.id
+    window.dispatchEvent(
+      new CustomEvent(isLoading ? 'tct:webview-stop' : 'tct:webview-reload', targetId ? { detail: { tabId: targetId } } : undefined)
+    )
+  }
   const topBarTabs = settings?.tabLayout === 'topbar'
 
 
@@ -329,7 +335,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
 
     if (activeTab) {
       if (activeTab.url === targetUrl) {
-        window.dispatchEvent(new CustomEvent('tct:webview-reload'))
+        window.dispatchEvent(new CustomEvent('tct:webview-reload', { detail: { tabId: activeTab.id } }))
       } else {
         window.dispatchEvent(
           new CustomEvent('tct:webview-navigate', {

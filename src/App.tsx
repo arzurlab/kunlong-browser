@@ -34,6 +34,7 @@ import { isStartPageUrl } from '@/lib/startPage'
 import { matchShortcut } from '@shared/shortcuts'
 import { currentKeymap, shortcutRecording } from '@/lib/shortcuts'
 import { webviewRegistry } from '@/lib/webviewRegistry'
+import { focusedTabId } from '@/lib/tabLifecycle'
 import { PrivacyBlurShield } from '@/components/PrivacyBlurShield'
 import { usePrivacyPin, usePrivacyPinStore } from '@/hooks/usePrivacyPin'
 import { EXTRA_SPACE_ID, isExtraWindow, isMainWindow } from '@/lib/extraWindow'
@@ -483,12 +484,16 @@ export const App: React.FC = () => {
         case 'open-downloads':
           window.dispatchEvent(new CustomEvent('open-downloads'))
           break
-        case 'reload':
-          window.dispatchEvent(new CustomEvent('tct:webview-reload'))
+        case 'reload': {
+          const targetId = focusedTabId()
+          if (targetId) window.dispatchEvent(new CustomEvent('tct:webview-reload', { detail: { tabId: targetId } }))
           break
-        case 'hard-reload':
-          window.dispatchEvent(new CustomEvent('tct:webview-hard-reload'))
+        }
+        case 'hard-reload': {
+          const targetId = focusedTabId()
+          if (targetId) window.dispatchEvent(new CustomEvent('tct:webview-hard-reload', { detail: { tabId: targetId } }))
           break
+        }
         case 'back':
           window.dispatchEvent(new CustomEvent('tct:webview-back'))
           break

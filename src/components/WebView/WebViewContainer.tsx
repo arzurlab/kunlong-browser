@@ -1678,8 +1678,15 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     }
   }, [activeTabId])
 
+  const lastReloadAtRef = useRef<Map<string, number>>(new Map())
+
   const reloadTab = useCallback((tabId: string | null | undefined, hard = false) => {
     if (!tabId) return
+    const now = Date.now()
+    const prev = lastReloadAtRef.current.get(tabId) ?? 0
+    if (now - prev < 250) return
+    lastReloadAtRef.current.set(tabId, now)
+
     const store = useBrowserStore.getState()
     const target = Object.values(store.tabsBySpace).flat().find((t) => t.id === tabId)
     const el = webviewsRef.current.get(tabId)
@@ -1705,7 +1712,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     [activeTabId, reloadTab]
   )
   const handleHardReload = useCallback(
-    () => reloadTab(focusedTabId() ?? activeTabId, true),
+    (tabId?: string) => reloadTab(tabId ?? focusedTabId() ?? activeTabId, true),
     [activeTabId, reloadTab]
   )
 
@@ -1771,7 +1778,7 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
     const onBack = () => handleBack()
     const onForward = () => handleForward()
     const onReload = (e: Event) => handleReload((e as CustomEvent).detail?.tabId)
-    const onHardReload = () => handleHardReload()
+    const onHardReload = (e: Event) => handleHardReload((e as CustomEvent).detail?.tabId)
     const onPrint = () => handlePrint()
     const onSavePdf = () => handleSavePdf()
 

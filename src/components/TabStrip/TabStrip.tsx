@@ -189,7 +189,7 @@ const TabContextMenuContent: React.FC<TabContextMenuContentProps> = ({
         <Copy className="w-3.5 h-3.5" /> {t('Duplicate Tab')}
       </ContextMenuItem>
       {active && (
-        <ContextMenuItem onClick={() => emit('tct:webview-reload')} className={menuItem}>
+        <ContextMenuItem onClick={() => emit('tct:webview-reload', { tabId: tab.id })} className={menuItem}>
           <RotateCw className="w-3.5 h-3.5" /> {t('Reload')}
         </ContextMenuItem>
       )}
