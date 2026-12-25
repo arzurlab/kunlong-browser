@@ -281,15 +281,6 @@ function safeOrigin(url: string): string {
   }
 }
 
-function safeParseUrl(url: string): URL | null {
-  if (!url) return null
-  try {
-    return new URL(url)
-  } catch {
-    return null
-  }
-}
-
 const SPOOFED_ACCEPT_LANGUAGE = 'en-US,en;q=0.9'
 const PROXY_MODES: ProxyMode[] = ['off', 'system', 'tor', 'custom']
 const PROXY_URL_RE = /^(socks5|socks4|http|https):\/\/[a-z0-9.\-_[\]:]+:\d{1,5}$/i
@@ -367,8 +358,6 @@ export class PrivacyEngine {
   private siteTotals: Record<string, { ads: number; trackers: number }> = {}
   private reportSince = new Date().toISOString()
   private reportSaveTimer: NodeJS.Timeout | null = null
-  private reportSaveInFlight = false
-  private reportSaveQueued = false
   /** Focus Sprint: top-level navigations to these domains are blocked (null = off) */
   private focusBlockedDomains: string[] | null = null
   /** Hooks for UI notifications (set by main.ts) */
@@ -698,10 +687,8 @@ export class PrivacyEngine {
 
       const hostname = parsed.hostname.toLowerCase()
       const isMainFrame = details.resourceType === 'mainFrame'
-      const pageUrl = isMainFrame ? details.url : getPageUrl(details)
-      const parsedPage = isMainFrame ? parsed : safeParseUrl(pageUrl)
-      const pageOrigin = parsedPage ? parsedPage.origin : ''
-      const pageHostname = parsedPage ? parsedPage.hostname.toLowerCase() : ''
+      const pageUrl = getPageUrl(details)
+      const pageOrigin = safeOrigin(pageUrl)
 
       // Focus Sprint: block distracting sites for top-level navigations (independent of the shield)
       if (isMainFrame && this.focusBlockedDomains && this.focusBlockedDomains.some((d) => hostMatchesSuffix(hostname, d))) {
@@ -719,13 +706,13 @@ export class PrivacyEngine {
       }
 
       // Site shield disabled by the user for this page
-      if (pageOrigin && this.whitelist.size > 0 && this.whitelist.has(pageOrigin)) {
+      if (this.isPageWhitelisted(pageUrl)) {
         return callback({})
       }
 
       // Sign-in pages (Google, Microsoft, Apple, SSO): never block pings or subresources,
       // which breaks BotGuard / anti-abuse checks ("This browser or app may not be secure")
-      const signInContext = isSignInHost(hostname) || (pageHostname !== '' && isSignInHost(pageHostname))
+      const signInContext = isSignInHost(hostname) || isSignInPage(pageUrl)
 
       // Hyperlink auditing (<a ping>) and navigator.sendBeacon(): pure tracking, never needed
       if (!signInContext && this.prefs.blockPings && details.resourceType === 'ping') {
@@ -829,14 +816,9 @@ export class PrivacyEngine {
         delete requestHeaders['X-Client-Data']
         delete requestHeaders['x-client-data']
 
-        const isMainFrame = details.resourceType === 'mainFrame'
-        const pageUrl = isMainFrame ? details.url : getPageUrl(details)
-        const parsedPage = isMainFrame ? parsed : safeParseUrl(pageUrl)
-        const pageOrigin = parsedPage ? parsedPage.origin : ''
-        if (!(pageOrigin && this.whitelist.size > 0 && this.whitelist.has(pageOrigin))) {
-          const hostname = parsed.hostname.toLowerCase()
-          const pageHostname = parsedPage ? parsedPage.hostname.toLowerCase() : ''
-          const signInContext = isSignInHost(hostname) || (pageHostname !== '' && isSignInHost(pageHostname))
+        const pageUrl = getPageUrl(details)
+        if (!this.isPageWhitelisted(pageUrl)) {
+          const signInContext = isSignInHost(parsed.hostname.toLowerCase()) || isSignInPage(pageUrl)
 
           if (this.prefs.globalPrivacyControl && !signInContext) {
             requestHeaders['DNT'] = '1'
@@ -850,26 +832,27 @@ export class PrivacyEngine {
 
           // Referrer trimming: origin-only cross-origin; nothing at all cross-site in strict mode
           if (!signInContext && details.referrer && details.referrer.startsWith('http')) {
-            const parsedRef = safeParseUrl(details.referrer)
-            if (parsedRef && parsedRef.origin !== parsed.origin) {
-              const crossSite = !isSameSiteOrRelated(hostname, parsedRef.hostname)
+            const refOrigin = safeOrigin(details.referrer)
+            if (refOrigin && refOrigin !== parsed.origin) {
+              const crossSite = !isSameSiteOrRelated(parsed.hostname, new URL(details.referrer).hostname)
               if (this.prefs.strictReferrer && crossSite) {
                 delete requestHeaders['Referer']
                 delete requestHeaders['referer']
               } else {
                 delete requestHeaders['referer']
-                requestHeaders['Referer'] = parsedRef.origin + '/'
+                requestHeaders['Referer'] = refOrigin + '/'
               }
             }
           }
 
           // Third-party cookie blocking on subresources only (never on frame navigations or sign-in pages)
-          const isFrameNav = isMainFrame || details.resourceType === 'subFrame'
-          if (this.prefs.blockThirdPartyCookies && !isFrameNav && !signInContext && parsedPage && parsedPage.protocol.startsWith('http')) {
+          const isFrameNav = details.resourceType === 'mainFrame' || details.resourceType === 'subFrame'
+          if (this.prefs.blockThirdPartyCookies && !isFrameNav && !signInContext && pageUrl.startsWith('http')) {
+            const hostname = parsed.hostname.toLowerCase()
             if (
               !hostMatchesSuffix(hostname, 'googlevideo.com') &&
               !isSignInHost(hostname) &&
-              !isSameSiteOrRelated(hostname, pageHostname)
+              !isSameSiteOrRelated(hostname, new URL(pageUrl).hostname)
             ) {
               delete requestHeaders['Cookie']
               delete requestHeaders['cookie']
@@ -913,28 +896,22 @@ export class PrivacyEngine {
 
       try {
         const pageUrl = getPageUrl(details)
-        const parsedPage = safeParseUrl(pageUrl)
-        if (parsedPage && parsedPage.protocol.startsWith('http') && !(this.whitelist.size > 0 && this.whitelist.has(parsedPage.origin))) {
-          const pageHostname = parsedPage.hostname.toLowerCase()
-          if (!isSignInHost(pageHostname)) {
-            const parsed = safeParseUrl(details.url)
-            const hostname = parsed ? parsed.hostname.toLowerCase() : ''
-            if (
-              hostname &&
-              !hostMatchesSuffix(hostname, 'googlevideo.com') &&
-              !isSignInHost(hostname) &&
-              !isSameSiteOrRelated(hostname, pageHostname)
-            ) {
-              const responseHeaders = { ...details.responseHeaders }
-              let changed = false
-              for (const key of Object.keys(responseHeaders)) {
-                if (key.toLowerCase() === 'set-cookie') {
-                  delete responseHeaders[key]
-                  changed = true
-                }
+        if (pageUrl.startsWith('http') && !this.isPageWhitelisted(pageUrl) && !isSignInPage(pageUrl)) {
+          const hostname = new URL(details.url).hostname.toLowerCase()
+          if (
+            !hostMatchesSuffix(hostname, 'googlevideo.com') &&
+            !isSignInHost(hostname) &&
+            !isSameSiteOrRelated(hostname, new URL(pageUrl).hostname)
+          ) {
+            const responseHeaders = { ...details.responseHeaders }
+            let changed = false
+            for (const key of Object.keys(responseHeaders)) {
+              if (key.toLowerCase() === 'set-cookie') {
+                delete responseHeaders[key]
+                changed = true
               }
-              if (changed) return callback({ responseHeaders })
             }
+            if (changed) return callback({ responseHeaders })
           }
         }
       } catch {}
@@ -1062,37 +1039,7 @@ export class PrivacyEngine {
 
   private scheduleReportSave(): void {
     if (this.reportSaveTimer || !this.reportPath) return
-    this.reportSaveTimer = setTimeout(() => {
-      this.reportSaveTimer = null
-      void this.flushReportAsync()
-    }, 5000)
-  }
-
-  private async flushReportAsync(): Promise<void> {
-    if (!this.reportPath) return
-    if (this.reportSaveInFlight) {
-      this.reportSaveQueued = true
-      return
-    }
-    this.reportSaveInFlight = true
-    const tmp = `${this.reportPath}.${Date.now()}.tmp`
-    try {
-      await fs.promises.writeFile(
-        tmp,
-        JSON.stringify({ since: this.reportSince, daily: this.daily, siteTotals: this.siteTotals }),
-        'utf8'
-      )
-      await fs.promises.rename(tmp, this.reportPath)
-    } catch (err) {
-      console.warn('[PrivacyEngine] Could not save privacy report data:', err)
-      await fs.promises.unlink(tmp).catch(() => {})
-    } finally {
-      this.reportSaveInFlight = false
-      if (this.reportSaveQueued) {
-        this.reportSaveQueued = false
-        void this.flushReportAsync()
-      }
-    }
+    this.reportSaveTimer = setTimeout(() => this.flushReport(), 5000)
   }
 
   /** Write report counters now (also called on quit) */
@@ -1101,7 +1048,6 @@ export class PrivacyEngine {
       clearTimeout(this.reportSaveTimer)
       this.reportSaveTimer = null
     }
-    this.reportSaveQueued = false
     if (!this.reportPath) return
     try {
       const tmp = `${this.reportPath}.tmp`
