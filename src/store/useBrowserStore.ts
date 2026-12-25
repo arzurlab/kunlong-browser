@@ -544,12 +544,14 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
       const nextTabsBySpace: Record<string, Tab[]> = { ...state.tabsBySpace }
       let removedTab: Tab | null = null
       let removedSpaceId: string | null = null
+      let removedIndex = -1
 
       for (const [spaceId, tabs] of Object.entries(state.tabsBySpace)) {
-        const found = tabs.find((t) => t.id === id)
-        if (found) {
-          removedTab = found
+        const idx = tabs.findIndex((t) => t.id === id)
+        if (idx !== -1) {
+          removedTab = tabs[idx]
           removedSpaceId = spaceId
+          removedIndex = idx
           nextTabsBySpace[spaceId] = tabs.filter((t) => t.id !== id)
           break
         }
@@ -559,7 +561,13 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
       let nextActiveTabId = state.activeTabId
       if (state.activeTabId === id && removedSpaceId) {
         const remaining = nextTabsBySpace[removedSpaceId] || []
-        nextActiveTabId = remaining.length > 0 ? remaining[0].id : null
+        if (remaining.length === 0) {
+          nextActiveTabId = null
+        } else {
+          // Select the tab right above the closed one (or the new first tab when closing index 0)
+          const nextIdx = Math.max(0, Math.min(removedIndex - 1, remaining.length - 1))
+          nextActiveTabId = remaining[nextIdx].id
+        }
       }
 
       const nextRecentlyClosed =
