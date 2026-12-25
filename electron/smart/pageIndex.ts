@@ -37,8 +37,6 @@ class PageIndex {
   /** Lower-cased title + text, built lazily for search */
   private lc = new WeakMap<IndexedPage, string>()
   private saveTimer: NodeJS.Timeout | null = null
-  private saveInFlight = false
-  private saveQueued = false
 
   private ensureLoaded(): void {
     if (this.loaded) return
@@ -62,7 +60,7 @@ class PageIndex {
     if (this.saveTimer) clearTimeout(this.saveTimer)
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null
-      void this.persistAsync()
+      this.persist()
     }, 5000)
   }
 
@@ -70,32 +68,7 @@ class PageIndex {
     if (this.saveTimer) {
       clearTimeout(this.saveTimer)
       this.saveTimer = null
-      this.saveQueued = false
       this.persist()
-    }
-  }
-
-  private async persistAsync(): Promise<void> {
-    if (!this.filePath) return
-    if (this.saveInFlight) {
-      this.saveQueued = true
-      return
-    }
-    this.saveInFlight = true
-    const tmp = `${this.filePath}.${Date.now()}.tmp`
-    try {
-      const data: IndexFile = { enabled: this.enabled, pages: this.pages }
-      await fs.promises.writeFile(tmp, JSON.stringify(data), 'utf-8')
-      await fs.promises.rename(tmp, this.filePath)
-    } catch (err) {
-      console.error('[PageIndex] Failed to save index:', err)
-      await fs.promises.unlink(tmp).catch(() => {})
-    } finally {
-      this.saveInFlight = false
-      if (this.saveQueued) {
-        this.saveQueued = false
-        void this.persistAsync()
-      }
     }
   }
 
