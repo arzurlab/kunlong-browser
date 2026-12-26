@@ -81,8 +81,10 @@ export function getShieldInjectionScript(
         // C. Canvas Fingerprinting Noise Injection
         // Generates deterministic, imperceptible 1-bit pseudo-noise per origin session
         try {
-          const shiftNoise = (val) => {
-            const delta = (Math.random() < 0.5 ? -1 : 1);
+          const canvasSeed = Math.floor(Math.random() * 0xffffffff) >>> 0;
+          const shiftNoise = (val, idx) => {
+            const bit = (((canvasSeed ^ Math.imul(idx + 1, 2654435761)) >>> 0) & 1);
+            const delta = bit === 0 ? -1 : 1;
             return Math.max(0, Math.min(255, val + delta));
           };
 
@@ -95,7 +97,7 @@ export function getShieldInjectionScript(
               // to defeat canvas fingerprint hashes without lagging large canvas rendering or 60fps web apps
               const sampleLimit = Math.min(d.length, 64);
               for (let i = 0; i < sampleLimit; i += 4) {
-                d[i] = shiftNoise(d[i]);
+                d[i] = shiftNoise(d[i], i);
               }
             } catch(e) {}
             return imgData;
@@ -123,7 +125,7 @@ export function getShieldInjectionScript(
                 if (cctx) {
                   cctx.drawImage(self, 0, 0);
                   const img = origGetImageData.call(cctx, 0, 0, Math.min(w, 16), 1);
-                  img.data[0] = shiftNoise(img.data[0]);
+                  img.data[0] = shiftNoise(img.data[0], 0);
                   cctx.putImageData(img, 0, 0);
                   return Reflect.apply(fn, copy, args);
                 }
