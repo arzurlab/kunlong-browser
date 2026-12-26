@@ -49,6 +49,7 @@ import { useMeetingStore } from '@/store/useMeetingStore'
 import { CompareToolbar } from '@/components/Smart/CompareToolbar'
 import { installTabDragGuard } from '@/lib/tabDragGuard'
 import { safeImageUrl } from '@/lib/sanitizeHtml'
+import { httpOrigin, resolveDidFinishLoadFavicon, type TrackedFavicon } from '@/lib/favicon'
 import { describeLoadError, type LoadError } from '@/lib/netErrors'
 import { START_PAGE_URL, START_PAGE_TITLE, PRIVATE_START_URL, PRIVATE_START_TITLE } from '@/lib/startPage'
 import { useT } from '@/lib/i18n'
@@ -189,6 +190,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
   const partitionRef = useRef(partition)
   const currentNavUrlRef = useRef(tab.url)
   const lastNavigatedFromWebviewUrlRef = useRef<string>(tab.url)
+  const faviconForOriginRef = useRef<TrackedFavicon | null>(null)
 
   const onUpdateTabRef = useRef(onUpdateTab)
   onUpdateTabRef.current = onUpdateTab
@@ -449,13 +451,12 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
       try {
         const currentUrl = el.getURL()
         const currentTitle = el.getTitle() || tab.title
-        let favicon: string | null = null
-        try {
-          const u = new URL(currentUrl)
-          favicon = `${u.origin}/favicon.ico`
-        } catch {
-          // ignore
-        }
+        const favicon = resolveDidFinishLoadFavicon({
+          currentUrl,
+          trackedFavicon: faviconForOriginRef.current,
+          tabUrl: tabRef.current.url,
+          tabFavicon: tabRef.current.favicon
+        })
 
         if (currentUrl && currentUrl !== 'about:blank') {
           lastNavigatedFromWebviewUrlRef.current = currentUrl
@@ -509,7 +510,11 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     const handleFaviconUpdated = (e: any) => {
       // The page picks these addresses: never let the UI load file: or network-share icons
       const favicon = (Array.isArray(e.favicons) ? e.favicons : []).map(safeImageUrl).find(Boolean)
-      if (favicon) onUpdateTabRef.current(tab.id, { favicon })
+      if (!favicon) return
+      const liveUrl = typeof el.getURL === 'function' ? el.getURL() : currentNavUrlRef.current
+      const origin = httpOrigin(liveUrl)
+      if (origin) faviconForOriginRef.current = { origin, favicon }
+      onUpdateTabRef.current(tab.id, { favicon })
     }
 
     const handleTitleUpdated = (e: any) => {
@@ -549,6 +554,12 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
 
       const navUrl = e?.url || (typeof el.getURL === 'function' ? el.getURL() : null)
       if (navUrl && navUrl !== 'about:blank') {
+        if (e?.type !== 'did-navigate-in-page') {
+          const navOrigin = httpOrigin(navUrl)
+          if (navOrigin && faviconForOriginRef.current && faviconForOriginRef.current.origin !== navOrigin) {
+            faviconForOriginRef.current = null
+          }
+        }
         lastNavigatedFromWebviewUrlRef.current = navUrl
         currentNavUrlRef.current = navUrl
         const navTitle = typeof el.getTitle === 'function' ? el.getTitle() : tab.title

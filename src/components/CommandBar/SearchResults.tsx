@@ -2,6 +2,7 @@ import { shortcutLabel } from '@/lib/shortcuts'
 import React, { useState, useEffect } from 'react'
 import { Globe, Search, Layers, ExternalLink, ArrowRight, Plus, History, Printer, FileDown, Download, Star, Sparkles, Activity, Maximize2, ZoomIn, AppWindow, EyeOff, LayoutTemplate, ShieldCheck, Keyboard, RotateCcw, FileText, Columns2, Video, FileSearch, Eye, AlarmClock, Wrench } from 'lucide-react'
 import { AppIconImage } from '@/components/AppIconImage'
+import { fallbackFaviconUrl } from '@/lib/favicon'
 import { placeNewTab } from '@/lib/tabPlacement'
 import {
   CommandGroup,
@@ -38,14 +39,11 @@ interface SearchResultsProps {
 const TabFavicon: React.FC<{ tab: Tab }> = ({ tab }) => {
   const [error, setError] = useState(false)
   const isStart = isStartPageUrl(tab.url)
-  let src = tab.favicon
-  if (!src && tab.url && !isStart) {
-    try {
-      src = `${new URL(tab.url).origin}/favicon.ico`
-    } catch {
-      src = null
-    }
-  }
+  const src = tab.favicon || (!isStart ? fallbackFaviconUrl(tab.url) : null)
+
+  useEffect(() => {
+    setError(false)
+  }, [src])
 
   if (src && !error) {
     return (
@@ -54,6 +52,7 @@ const TabFavicon: React.FC<{ tab: Tab }> = ({ tab }) => {
           src={src}
           alt=""
           className="w-3.5 h-3.5 object-contain rounded-xs"
+          referrerPolicy="no-referrer"
           onError={() => setError(true)}
         />
       </div>

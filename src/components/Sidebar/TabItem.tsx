@@ -1,8 +1,9 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { X, Globe, Pin, PinOff, Copy, Plus, RotateCw, Code2, Volume2, VolumeX, Moon, ShieldCheck, EyeOff, Columns2, FolderPlus, Folder, FolderMinus, AppWindow, Loader2 } from 'lucide-react'
 import { AppIconImage } from '@/components/AppIconImage'
 import { getUnreadCount, stripUnreadPrefix } from '@/lib/liveTabs'
 import { isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
+import { fallbackFaviconUrl } from '@/lib/favicon'
 import { groupById, groupPathLabel, resolveGroupColor } from '@/lib/tabGroups'
 import { TabGroupContext, TAB_DRAG_TYPE } from './TabGroupContext'
 import { useThumbnailStore } from '@/store/useThumbnailStore'
@@ -139,15 +140,13 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
   }
 
   // Favicon calculation
-  let faviconSrc = tab.favicon
-  if (!faviconSrc && tab.url && !isStart) {
-    try {
-      const urlObj = new URL(tab.url)
-      faviconSrc = `${urlObj.origin}/favicon.ico`
-    } catch {
-      faviconSrc = null
-    }
-  }
+  const faviconSrc = tab.favicon || (!isStart ? fallbackFaviconUrl(tab.url) : null)
+
+  // Reset error state whenever the candidate favicon URL changes (e.g. page-favicon-updated
+  // arrives after a /favicon.ico 404, or the tab navigates to another site).
+  useEffect(() => {
+    setFaviconError(false)
+  }, [faviconSrc])
 
   const handleMouseDown = (e: React.MouseEvent) => {
     // Prevent middle-click autoscroll when the sidebar tab list is scrollable so auxclick closes the tab
@@ -201,6 +200,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
             src={faviconSrc}
             alt=""
             className="w-3.5 h-3.5 object-contain rounded-xs"
+            referrerPolicy="no-referrer"
             onError={() => setFaviconError(true)}
           />
         ) : isStart ? (
@@ -276,6 +276,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
             src={faviconSrc}
             alt=""
             className="w-3.5 h-3.5 object-contain rounded-xs"
+            referrerPolicy="no-referrer"
             onError={() => setFaviconError(true)}
           />
         ) : isStart ? (

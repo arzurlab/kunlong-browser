@@ -21,6 +21,7 @@ import { toast } from 'sonner'
 import { useTabs } from '@/hooks/useTabs'
 import { useSettings } from '@/hooks/useSettings'
 import { openNewTab, isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
+import { fallbackFaviconUrl } from '@/lib/favicon'
 import { getUnreadCount, stripUnreadPrefix } from '@/lib/liveTabs'
 import { cleanUrl } from '@/lib/urlCleaner'
 import { modKey, isMac } from '@/lib/platform'
@@ -89,18 +90,11 @@ const TabFavicon: React.FC<{ tab: Tab; className?: string; plate?: boolean }> = 
   const [failed, setFailed] = useState(false)
   const isStart = isStartPageUrl(tab.url)
 
+  const src = tab.favicon || (!isStart ? fallbackFaviconUrl(tab.url) : null)
+
   useEffect(() => {
     setFailed(false)
-  }, [tab.favicon, tab.url])
-
-  let src = tab.favicon
-  if (!src && tab.url && !isStart) {
-    try {
-      src = `${new URL(tab.url).origin}/favicon.ico`
-    } catch {
-      src = null
-    }
-  }
+  }, [src])
 
   const icon = loading ? (
     <Loader2 className={`${className} shrink-0 animate-spin text-primary`} aria-label="Loading" />
@@ -110,6 +104,7 @@ const TabFavicon: React.FC<{ tab: Tab; className?: string; plate?: boolean }> = 
       alt=""
       className={`${className} shrink-0 rounded-[3px] object-contain`}
       draggable={false}
+      referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
     />
   ) : isStart ? (
