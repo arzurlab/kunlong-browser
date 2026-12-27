@@ -33,18 +33,25 @@ export function getActiveAppIcon(): AppIconId {
  * Resolves a resource file from resources/app-icons/<name>.<ext> across dev and packaged builds.
  * Prefers real unpacked files on disk (outside app.asar) so OS APIs can read them.
  */
-function findAppIconAsset(iconId: AppIconId, ext: 'ico' | 'png', requireRealDisk = false): string | null {
+function findAppIconAsset(
+  iconId: AppIconId,
+  ext: 'ico' | 'png',
+  requireRealDisk = false,
+  subdir?: string
+): string | null {
   const meta = APP_ICON_META[iconId]
   const fileName = `${meta.file}.${ext}`
+  const segments = subdir ? ['app-icons', subdir, fileName] : ['app-icons', fileName]
+  const devSegments = subdir ? ['resources', 'app-icons', subdir, fileName] : ['resources', 'app-icons', fileName]
   const candidates = [
-    // Packaged extraResources: <install>/resources/app-icons/<file>
-    path.join(process.resourcesPath, 'app-icons', fileName),
-    // Development: <repo>/resources/app-icons/<file>
-    path.join(process.cwd(), 'resources', 'app-icons', fileName),
-    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), 'resources', 'app-icons', fileName),
-    path.join(process.resourcesPath, 'resources', 'app-icons', fileName),
-    path.join(__dirname, '../../resources/app-icons', fileName),
-    path.join(__dirname, '../resources/app-icons', fileName)
+    // Packaged extraResources: <install>/resources/app-icons/[subdir/]<file>
+    path.join(process.resourcesPath, ...segments),
+    // Development: <repo>/resources/app-icons/[subdir/]<file>
+    path.join(process.cwd(), ...devSegments),
+    path.join(app.isPackaged ? process.resourcesPath : process.cwd(), ...devSegments),
+    path.join(process.resourcesPath, ...devSegments),
+    path.join(__dirname, '../..', ...devSegments),
+    path.join(__dirname, '..', ...devSegments)
   ]
 
   for (const candidate of candidates) {
@@ -54,6 +61,16 @@ function findAppIconAsset(iconId: AppIconId, ext: 'ico' | 'png', requireRealDisk
   }
 
   return null
+}
+
+/**
+ * Resolves the macOS HIG-padded Dock icon (824x824 body on 1024x1024 grid) for the selected app icon.
+ * Returns null if the pre-padded asset is missing so the Dock falls back to the padded build/icon.icns
+ * instead of rendering an oversized full-bleed PNG.
+ */
+export function getMacDockIconPath(iconId?: AppIconId): string | null {
+  const target = resolveAppIcon(iconId ?? currentAppIcon)
+  return findAppIconAsset(target, 'png', true, 'mac') ?? findAppIconAsset(target, 'png', false, 'mac')
 }
 
 /**
@@ -194,10 +211,14 @@ export function applyAppIcon(
     const icon = getAppNativeIcon(target)
     const realDiskIcon = existsOnRealDisk(iconPath) ? iconPath : null
 
-    if (process.platform === 'darwin' && app.dock && !icon.isEmpty()) {
-      const dockPng = getBrowserLogoPath(target)
-      const dockIcon = nativeImage.createFromPath(dockPng)
-      app.dock.setIcon(dockIcon.isEmpty() ? icon : dockIcon)
+    if (process.platform === 'darwin' && app.dock) {
+      const dockPng = getMacDockIconPath(target)
+      if (dockPng) {
+        const dockIcon = nativeImage.createFromPath(dockPng)
+        if (!dockIcon.isEmpty()) {
+          app.dock.setIcon(dockIcon)
+        }
+      }
     }
 
     if (process.platform !== 'darwin') {

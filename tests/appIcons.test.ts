@@ -26,11 +26,26 @@ describe('app icons', async () => {
     expect(Schemas.settingsUpdate.safeParse({ appIcon: 'unknown' }).success).toBe(false)
   })
 
-  it.each(APP_ICONS)('has generated PNG, ICO, and renderer assets for %s', (iconId) => {
+  it.each(APP_ICONS)('has generated PNG, macOS Dock PNG, ICO, and renderer assets for %s', (iconId) => {
     const { file } = APP_ICON_META[iconId]
     expect(fs.existsSync(path.join(process.cwd(), 'resources', 'app-icons', `${file}.png`))).toBe(true)
+    expect(fs.existsSync(path.join(process.cwd(), 'resources', 'app-icons', 'mac', `${file}.png`))).toBe(true)
     expect(fs.existsSync(path.join(process.cwd(), 'resources', 'app-icons', `${file}.ico`))).toBe(true)
     expect(fs.existsSync(path.join(process.cwd(), 'src', 'assets', 'app-icons', `${file}.png`))).toBe(true)
+  })
+
+  it('uses macOS-padded Dock icons instead of unpadded full-bleed PNGs in electron/resources.ts', () => {
+    const resourcesSrc = fs.readFileSync(path.join(process.cwd(), 'electron', 'resources.ts'), 'utf8')
+    expect(resourcesSrc).toContain('getMacDockIconPath')
+    expect(resourcesSrc).toContain("app.dock.setIcon(dockIcon)")
+    expect(resourcesSrc).not.toContain('const dockPng = getBrowserLogoPath(target)')
+  })
+
+  it('includes macOS .icns and Linux hicolor icon sets', () => {
+    expect(fs.existsSync(path.join(process.cwd(), 'build', 'icon.icns'))).toBe(true)
+    for (const size of [16, 24, 32, 48, 64, 128, 256, 512]) {
+      expect(fs.existsSync(path.join(process.cwd(), 'build', 'icons', `${size}x${size}.png`))).toBe(true)
+    }
   })
 
   it.each(APP_ICONS)('saves the %s selection through settings', (appIcon) => {
