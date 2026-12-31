@@ -3,8 +3,36 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildSync } from 'esbuild'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import type { BrowserWindow } from 'electron'
 import { APP_ICONS } from '../shared/appIcons'
+
+vi.mock('electron', () => ({ app: {}, shell: {}, BrowserWindow: {} }))
+
+it('refreshes the entire running group together and leaves hidden helpers alone', async () => {
+  const { refreshRunningButtons } = await import('../electron/windows/taskbar')
+  const calls: string[] = []
+  const button = (name: string, visible: boolean, minimized = false) => ({
+    isDestroyed: () => false,
+    isVisible: () => visible,
+    isMinimized: () => minimized,
+    isFocusable: () => true,
+    setSkipTaskbar: (skip: boolean) => calls.push(name + (skip ? '-' : '+'))
+  })
+  const settings = button('settings', true)
+  vi.useFakeTimers()
+  try {
+    refreshRunningButtons([
+      button('main', true), settings, button('other', false, true), button('helper', false)
+    ] as BrowserWindow[])
+    expect(calls).toEqual(['main-', 'settings-', 'other-'])
+    settings.isDestroyed = () => true
+    vi.runAllTimers()
+    expect(calls).toEqual(['main-', 'settings-', 'other-', 'main+', 'other+'])
+  } finally {
+    vi.useRealTimers()
+  }
+})
 
 it.runIf(process.platform === 'win32')('updates existing Windows shortcuts through the native Electron shell', () => {
   const dir = mkdtempSync(join(tmpdir(), 'kunlong-shortcuts-'))

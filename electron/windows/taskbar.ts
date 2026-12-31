@@ -1,4 +1,4 @@
-import { app, shell } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import { execFile } from 'child_process'
 import path from 'path'
 import fs from 'fs'
@@ -179,15 +179,45 @@ export function updateDesktopShortcuts(appId: string, iconPath: string): number 
   return updated
 }
 
-/**
- * Refreshes the Windows Start Menu shortcut, pinned taskbar shortcut, desktop shortcut,
- * and JumpList icons after the user switches app icon.
- */
+// Explorer caches the running group's first icon even after WM_SETICON and
+// setAppDetails. Remove all running buttons together, then restore them on the
+// next shell update. This leaves pinned links and window visibility alone.
+export function refreshRunningButtons(windows: BrowserWindow[]): void {
+  const removed: BrowserWindow[] = []
+  for (const win of windows) {
+    if (win.isDestroyed() || (!win.isVisible() && !win.isMinimized()) || !win.isFocusable()) continue
+    try {
+      win.setSkipTaskbar(true)
+      removed.push(win)
+    } catch (error) {
+      console.warn('[Windows Taskbar] Could not refresh window button:', error)
+    }
+  }
+  if (!removed.length) return
+  setTimeout(() => {
+    for (const win of removed) {
+      if (win.isDestroyed()) continue
+      try {
+        win.setSkipTaskbar(false)
+      } catch (error) {
+        console.warn('[Windows Taskbar] Could not restore window button:', error)
+      }
+    }
+  }, 180)
+}
+
+let refreshTimer: ReturnType<typeof setTimeout> | undefined
+
 export function refreshWindowsTaskbarIcon(releaseAppId: string, releaseName: string): void {
   if (process.platform !== 'win32' || process.windowsStore) return
   setupWindowsTaskbar(releaseAppId, releaseName, false)
-  // Ask Windows Explorer to reload cached shortcut icons without restarting the shell
+  // Explorer indexes the Start menu shortcut asynchronously. Rebuilding the
+  // group immediately can cache the previous icon again. Coalesce quick picks.
   execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {})
+  clearTimeout(refreshTimer)
+  refreshTimer = setTimeout(() => {
+    refreshRunningButtons(BrowserWindow.getAllWindows())
+  }, 900)
 }
 
 /** Removes this program's own cached name, only when it is the old "Electron" one */
