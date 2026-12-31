@@ -1,0 +1,42 @@
+name: Native app icon checks
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  icons:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-2022
+          - windows-2025
+          - windows-11-arm
+          - macos-15-intel
+          - macos-15
+          - macos-26
+          - ubuntu-22.04
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Check platform assets and Windows shortcuts
+        run: npm test -- tests/appIcons.test.ts tests/platformIcons.test.ts tests/windowsShortcuts.test.ts
+      - name: Exercise macOS Dock updates
+        if: runner.os == 'macOS'
+        run: node build/check-native-icons.cjs
+      - name: Exercise Linux launchers and X11 window icons
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sound=libasound2
+          if grep -q '24.04' /etc/os-release; then sound=libasound2t64; fi
+          sudo apt-get install -y xvfb xauth libgtk-3-0 libnss3 "$sound"
+          xvfb-run -a node build/check-native-icons.cjs
