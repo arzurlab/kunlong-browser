@@ -565,6 +565,7 @@ const hardenedApi: ElectronAPI = {
   auth: {
     hasChrome: () => ipcRenderer.invoke('auth:hasChrome'),
     openGmailInChrome: () => ipcRenderer.invoke('auth:openGmailInChrome'),
+    openGoogleAuthorizationInChrome: (url: string) => ipcRenderer.invoke('auth:openGoogleAuthorizationInChrome', url),
     googleStatus: () => ipcRenderer.invoke('auth:googleStatus'),
     googleSignIn: () => ipcRenderer.invoke('auth:googleSignIn'),
     googleSignOut: () => ipcRenderer.invoke('auth:googleSignOut')

@@ -939,6 +939,7 @@ export interface ElectronAPI {
   auth: {
     hasChrome: () => Promise<boolean>;
     openGmailInChrome: () => Promise<void>;
+    openGoogleAuthorizationInChrome: (url: string) => Promise<void>;
     googleStatus: () => Promise<GoogleAuthStatus>;
     googleSignIn: () => Promise<GoogleAuthStatus>;
     googleSignOut: () => Promise<{ ok: true }>;
