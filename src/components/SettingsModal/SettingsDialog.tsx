@@ -791,7 +791,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   onChange={async (appIcon) => {
                     try {
                       await updateSettings({ appIcon })
-                      toast.success(`${t('App icon set to')} ${t(APP_ICON_META[appIcon].label)}`, { id: 'app-icon' })
+                      toast.success(`${t('App icon set to')} ${t(APP_ICON_META[appIcon].label)}`, {
+                        id: 'app-icon', position: 'top-center'
+                      })
                     } catch {
                       toast.error(t('Could not save app icon'), { id: 'app-icon' })
                     }
