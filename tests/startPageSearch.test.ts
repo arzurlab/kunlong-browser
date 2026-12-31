@@ -224,6 +224,22 @@ describe('navigateFromStartPage & openStartSearchInNewTab', async () => {
     })
   })
 
+  it('opens the first tab from the Start page after the last tab closes', async () => {
+    useBrowserStore.setState({ tabsBySpace: { s1: [] }, activeTabId: null })
+    createTabMock.mockImplementation(async data => makeTab('first', data))
+
+    await navigateFromStartPage(undefined, '   ')
+    expect(createTabMock).not.toHaveBeenCalled()
+    await navigateFromStartPage(undefined, 'fresh search', 'brave')
+
+    expect(updateTabMock).not.toHaveBeenCalled()
+    expect(createTabMock).toHaveBeenCalledTimes(1)
+    expect(createTabMock).toHaveBeenCalledWith(expect.objectContaining({
+      spaceId: 's1', url: 'https://search.brave.com/search?q=fresh%20search'
+    }))
+    expect(useBrowserStore.getState().activeTabId).toBe('first')
+  })
+
   it('navigates using bang, bare bang, or engineOverride', async () => {
     await navigateFromStartPage('t1', '!g lofi hip hop')
     expect(updateTabMock).toHaveBeenLastCalledWith('t1', {

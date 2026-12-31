@@ -93,7 +93,8 @@ import {
 } from './StartPageLayouts'
 
 interface StartPageProps {
-  tab: Tab
+  // An empty space shows the same page before it has a tab to navigate.
+  tab: { spaceId: string; id?: string }
   isActive: boolean
   paneStyle?: React.CSSProperties
   onFocusPane?: () => void

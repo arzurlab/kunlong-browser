@@ -23,7 +23,7 @@ import { useSettings } from '@/hooks/useSettings'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
 import { useThumbnailStore } from '@/store/useThumbnailStore'
-import { modKey } from '@/lib/platform'
+import { isExtraWindow } from '@/lib/extraWindow'
 import { getThemeSyncScript, resolveIsDark } from '@/lib/theme'
 import { api } from '@/lib/ipc'
 import { isPrivateWindow } from '@/lib/privateWindow'
@@ -1320,6 +1320,7 @@ interface WebViewContainerProps {
 
 export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) => {
   const { tabs, activeTab, activeTabId, updateTab } = useTabs(spaceId)
+  const spaceLoaded = useBrowserStore(s => !!spaceId && s.tabsBySpace[spaceId] !== undefined)
   const { settings } = useSettings()
   // Isolated space = separate profile: its own cookies, logins and storage
   const spaces = useBrowserStore((s) => s.spaces)
@@ -2133,22 +2134,8 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
           isDraggingSplit ? 'is-split-resizing select-none' : ''
         }`}
       >
-        {tabs.length === 0 && (
-          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center select-none bg-background">
-            <div className="w-12 h-12 rounded-2xl bg-muted/60 border border-border flex items-center justify-center text-muted-foreground mb-3">
-              <Globe className="w-6 h-6" />
-            </div>
-            <h2 className="text-sm font-semibold text-foreground mb-1">No Open Tabs</h2>
-            <p className="text-xs text-muted-foreground mb-4 max-w-xs">
-              Press {modKey}+T or click below to search the web or enter a URL.
-            </p>
-            <button
-              onClick={() => void openNewTab()}
-              className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium transition-colors shadow-sm"
-            >
-              Open New Tab
-            </button>
-          </div>
+        {spaceId && spaceLoaded && tabs.length === 0 && !isPrivateWindow && !isExtraWindow && (
+          <StartPage key={`empty:${spaceId}`} tab={{ spaceId }} isActive />
         )}
         {stableTabs.map((tab) => {
             const isPrimary = tab.id === effectiveActiveId

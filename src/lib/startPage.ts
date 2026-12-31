@@ -88,10 +88,11 @@ function resolveStartSearchTarget(
  * Changing the tab URL swaps the internal page for a real webview.
  */
 export async function navigateFromStartPage(
-  tabId: string,
+  tabId: string | undefined,
   raw: string,
   engineOverride?: SearchEngineId
 ): Promise<void> {
+  if (!tabId) return openStartSearchInNewTab(raw, engineOverride)
   const target = resolveStartSearchTarget(raw, engineOverride)
   if (!target) return
   useBrowserStore.getState().updateTabInStore(tabId, target)
