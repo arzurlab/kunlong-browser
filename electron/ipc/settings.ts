@@ -7,7 +7,7 @@ import type { UpdateSettingsData } from '../../src/types/api'
 import { localStorageService } from '../storage/localStorage'
 import { getAppPaths } from '../storage/paths'
 import { themeManager } from '../theme/themeManager'
-import { applyAppIcon } from '../resources'
+import { applyAppIcon, refreshLinuxLauncherIcons } from '../resources'
 import { refreshWindowsTaskbarIcon } from '../windows/taskbar'
 import { secureHandle, Schemas } from '../security'
 
@@ -77,6 +77,7 @@ export function register(ipcMain: IpcMain): void {
         const appId = app.isPackaged ? releaseAppId : `${releaseAppId}.dev`
         const displayName = app.isPackaged ? releaseName : `${releaseName} (development)`
         applyAppIcon(updated.appIcon, { appId, displayName })
+        refreshLinuxLauncherIcons()
         refreshWindowsTaskbarIcon(releaseAppId, releaseName)
       } catch (err) {
         applyAppIcon(updated.appIcon)

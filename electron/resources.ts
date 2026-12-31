@@ -2,6 +2,7 @@ import { app, BrowserWindow, nativeImage, type NativeImage } from 'electron'
 import path from 'path'
 import fs from 'fs'
 import { APP_ICON_META, DEFAULT_APP_ICON, resolveAppIcon, type AppIconId } from '../shared/appIcons'
+import { updateLinuxLaunchers } from './linux/launcherIcons'
 
 let currentAppIcon: AppIconId = DEFAULT_APP_ICON
 const nativeIconCache = new Map<string, NativeImage>()
@@ -193,6 +194,34 @@ export function getBrowserLogoPath(iconId?: AppIconId): string {
   }
 
   return path.join(process.cwd(), 'resources', 'bright-vibe-logo.png')
+}
+
+/** Refresh existing user-owned Linux desktop and menu entries on an explicit icon change. */
+export function refreshLinuxLauncherIcons(): void {
+  if (process.platform !== 'linux') return
+  try {
+    const data = process.env.XDG_DATA_HOME
+    const home = app.getPath('home')
+    const desktop = app.getPath('desktop')
+    const appImage = app.isPackaged && process.env.APPIMAGE
+    let icon = getAppIconPath()
+    if (appImage) {
+      // AppImage mount paths disappear on exit. Keep the selected PNG outside the mount.
+      const folder = path.join(app.getPath('userData'), 'launcher-icons')
+      fs.mkdirSync(folder, { recursive: true })
+      const saved = path.join(folder, currentAppIcon + '.png')
+      fs.copyFileSync(icon, saved)
+      icon = saved
+    }
+    updateLinuxLaunchers({
+      desktop: desktop === home ? '' : desktop,
+      applications: path.join(data && path.isAbsolute(data) ? data : path.join(home, '.local/share'), 'applications'),
+      executable: appImage || process.execPath,
+      project: app.isPackaged ? undefined : app.getAppPath()
+    }, icon)
+  } catch (error) {
+    console.warn('[AppIcon] Could not refresh Linux launchers:', error)
+  }
 }
 
 // Windows uses the relaunch name and command as a pair for taskbar pins.
