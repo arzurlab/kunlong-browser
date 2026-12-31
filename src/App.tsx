@@ -11,7 +11,6 @@ import { ZenControls } from '@/components/ZenMode/ZenControls'
 import { SmoothScroll } from '@/components/SmoothScroll'
 import { PermissionPrompt } from '@/components/Permissions/PermissionPrompt'
 import { AppNotices } from '@/components/AppNotices/AppNotices'
-import { GoogleSignInBanner } from '@/components/AppNotices/GoogleSignInBanner'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
 import { useSpaces } from '@/hooks/useSpaces'
@@ -708,7 +707,6 @@ export const App: React.FC = () => {
 
           <DockedDevToolsPane>
             <div className="flex flex-col flex-1 min-w-0 min-h-0 relative">
-              {!pageFullscreen && <GoogleSignInBanner key={activeTabId} url={activeTabUrl} />}
               <WebViewContainer spaceId={activeSpaceId} />
             </div>
           </DockedDevToolsPane>

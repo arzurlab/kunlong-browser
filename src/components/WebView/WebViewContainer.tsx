@@ -1,4 +1,6 @@
 import { DeviceViewport } from '@/components/DevTools/DeviceViewport'
+import { GoogleSignInBanner } from '@/components/AppNotices/GoogleSignInBanner'
+import { googleAuthorizationRequest } from '@shared/googleAuthorization'
 import { focusedTabId } from '@/lib/tabLifecycle'
 import { getTabsToSleep } from '@/lib/tabSleep'
 import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react'
@@ -185,6 +187,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
   const tabRef = useRef(tab)
   tabRef.current = tab
   const initialUrlRef = useRef(tab.url)
+  const [authorization, setAuthorization] = useState(() => googleAuthorizationRequest(tab.url))
   // A webview's partition can never change after it navigates (Electron throws, which would
   // crash the whole UI). Freeze it at mount; the parent remounts us (new key) when it changes.
   const partitionRef = useRef(partition)
@@ -553,6 +556,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
       }
 
       const navUrl = e?.url || (typeof el.getURL === 'function' ? el.getURL() : null)
+      setAuthorization(previous => googleAuthorizationRequest(navUrl, previous))
       if (navUrl && navUrl !== 'about:blank') {
         if (e?.type !== 'did-navigate-in-page') {
           const navOrigin = httpOrigin(navUrl)
@@ -594,6 +598,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
     // Per-space focus rules: stop blocked sites before they load
     const handleStartNavigation = (e: any) => {
       if (!e || e.isMainFrame === false || e.isInPlace) return
+      setAuthorization(previous => googleAuthorizationRequest(e.url, previous))
       failedUrlRef.current = null
       setHoverUrl('')
       const domain = focusBlockFor(tabRef.current.spaceId, e.url)
@@ -1109,6 +1114,9 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         </div>
       )}
 
+      {isActive && hasPageView && !isFullscreen && !blocked && !danger && (
+        <GoogleSignInBanner url={authorization || tab.url} />
+      )}
       {/* If tab is sleeping and inactive, unmount webview to completely destroy renderer RAM */}
       {hasPageView && (
         <DeviceViewport focused={isActive && (!splitRole || !!isPaneFocused) && !isFullscreen}>

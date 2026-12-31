@@ -2,10 +2,36 @@ import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { GoogleSignInBanner } from '../src/components/AppNotices/GoogleSignInBanner'
+import { googleAuthorizationRequest } from '../shared/googleAuthorization'
 import { buildExternalGoogleSignInUrl, isGoogleSignInRejectedUrl } from '../src/lib/googleSignIn'
 
 describe('GoogleSignInBanner', () => {
   const render = (url: string): string => renderToStaticMarkup(createElement(GoogleSignInBanner, { url }))
+
+  const request = 'https://accounts.google.com/o/oauth2/auth?client_id=test&response_type=code&scope=test' +
+    '&redirect_uri=https%3A%2F%2Fantigravity.google%2Foauth-callback&state=private-state&code_challenge=a_B-1'
+
+  it.each([request, request.replace('/auth?', '/v2/auth?')])('offers the original app request privately', url => {
+    expect(googleAuthorizationRequest(url)).toBe(url)
+    const markup = render(url)
+    expect(markup).toContain('Copy sign-in link')
+    expect(markup).toContain('authorize the app')
+    expect(markup).not.toContain('private-state')
+  })
+
+  it('retains the request through Google redirects only', () => {
+    expect(googleAuthorizationRequest('https://accounts.google.com/v3/signin/rejected', request)).toBe(request)
+    expect(googleAuthorizationRequest('https://accounts.google.com/o/oauth2/approval', request)).toBe(request)
+    expect(googleAuthorizationRequest('https://antigravity.google/oauth-callback', request)).toBeUndefined()
+    expect(googleAuthorizationRequest('https://accounts.google.com/', request)).toBeUndefined()
+  })
+
+  it.each([request.replace('https:', 'http:'), request.replace('.com/', '.com.evil.test/'),
+    request.replace('.com/', '.com@evil.test/'), request + '&redirect_uri=other', request + '#fragment',
+    request.replace('client_id=test', 'client_id=')])('does not offer unsafe or ambiguous requests', url => {
+    expect(googleAuthorizationRequest(url)).toBeUndefined()
+    expect(render(url)).toBe('')
+  })
 
   it.each([
     '/', '/ServiceLogin', '/signin/chooser', '/AccountChooser/signinchooser',

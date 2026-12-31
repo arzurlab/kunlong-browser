@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { AlertCircle, Copy, ExternalLink, X } from 'lucide-react'
 import { api } from '@/lib/ipc'
+import { googleAuthorizationRequest } from '@shared/googleAuthorization'
 import {
   buildExternalGoogleSignInUrl,
   GMAIL_URL,
@@ -9,13 +10,15 @@ import {
 } from '@/lib/googleSignIn'
 
 export const GoogleSignInBanner: React.FC<{ url?: string }> = ({ url }) => {
+  const request = googleAuthorizationRequest(url)
+  if (request) return <SignInNotice key={request} target={request} oauth />
   if (!isGoogleSignInRejectedUrl(url)) return null
 
   const target = buildExternalGoogleSignInUrl(url)
   return <SignInNotice key={target} target={target} />
 }
 
-function SignInNotice({ target: initialTarget }: { target: string }): React.ReactElement | null {
+function SignInNotice({ target: initialTarget, oauth }: { target: string; oauth?: boolean }): React.ReactElement | null {
   const [target, setTarget] = useState(initialTarget)
   const gmail = target === GMAIL_URL
   const [dismissed, setDismissed] = useState(false)
@@ -34,7 +37,11 @@ function SignInNotice({ target: initialTarget }: { target: string }): React.Reac
   async function openBrowser(chrome = false): Promise<void> {
     setOpening(true)
     try {
-      if (chrome) {
+      if (oauth) {
+        if (chrome) await api.auth.openGoogleAuthorizationInChrome(target)
+        else await api.navigation.openExternal(target)
+        setMessage('Finish in the other browser, then return to the app that requested access.')
+      } else if (chrome) {
         await api.auth.openGmailInChrome()
         setMessage('Continue in Chrome. Signing in there leaves Kunlong signed out.')
       } else {
@@ -51,11 +58,16 @@ function SignInNotice({ target: initialTarget }: { target: string }): React.Reac
   async function copyLink(): Promise<void> {
     try {
       await navigator.clipboard.writeText(target)
+      if (oauth) {
+        setMessage('Paste the link into Chrome, Edge or Firefox. Keep this sign-in link private.')
+        return
+      }
       setMessage(gmail
         ? 'Gmail link copied. Paste it into Chrome, Edge or Firefox. Kunlong will stay signed out.'
         : 'Link copied. Paste it into Chrome, Edge or Firefox. Kunlong will stay signed out.')
     } catch {
-      setMessage(`Could not copy the link. Open ${gmail ? 'mail.google.com' : 'accounts.google.com'} in Chrome, Edge or Firefox.`)
+      setMessage(oauth ? 'Could not copy the link. Restart sign-in from the original app.' :
+        `Could not copy the link. Open ${gmail ? 'mail.google.com' : 'accounts.google.com'} in Chrome, Edge or Firefox.`)
     }
   }
 
@@ -67,7 +79,9 @@ function SignInNotice({ target: initialTarget }: { target: string }): React.Reac
       <div role="status" className="flex flex-1 items-center gap-2 min-w-[12rem]">
         <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
         <span>
-          {message || (isDefault
+          {message || (oauth
+            ? 'Google may block sign-in here. Continue in another browser to authorize the app. Kunlong won’t share that session.'
+            : isDefault
             ? 'Google rejected sign-in. Copy the link to try another browser.'
             : 'Google rejected sign-in. You can try another browser.')}
         </span>
@@ -88,7 +102,7 @@ function SignInNotice({ target: initialTarget }: { target: string }): React.Reac
             <option value={GMAIL_URL}>Gmail</option>
           </select>
         )}
-        {hasChrome && (gmail || initialTarget === GOOGLE_ACCOUNT_URL) && (
+        {hasChrome && (oauth || gmail || initialTarget === GOOGLE_ACCOUNT_URL) && (
           <button
             type="button"
             disabled={opening}
@@ -96,7 +110,7 @@ function SignInNotice({ target: initialTarget }: { target: string }): React.Reac
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-medium"
           >
             <ExternalLink className="h-3 w-3" />
-            Open Gmail in Chrome
+            {oauth ? 'Continue in Chrome' : 'Open Gmail in Chrome'}
           </button>
         )}
         {isDefault === false && (
