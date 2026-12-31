@@ -3,7 +3,7 @@ import { join } from 'path'
 import { existsSync } from 'fs'
 import { getAppPaths } from '../storage/paths'
 import { themeManager } from '../theme/themeManager'
-import { getAppIconPath, getAppNativeIcon, getBrowserLogoPath } from '../resources'
+import { getAppIconPath, getAppNativeIcon, getBrowserLogoPath, windowsAppDetails } from '../resources'
 import { setupMainWindowSecurity } from '../security'
 import { devServerUrl } from '../appUi'
 import { getInitialWindowState, trackWindowState } from './windowState'
@@ -87,13 +87,8 @@ export function createMainWindow(options: CreateWindowOptions = {}): BrowserWind
     const appId = app.isPackaged ? paths.channelMeta.appId : `${paths.channelMeta.appId}.dev`
     const displayName = app.isPackaged ? paths.channelMeta.displayName : `${paths.channelMeta.displayName} (development)`
     mainWindow.setIcon(isRealDiskIcon ? iconPath : appIcon)
-    if (isRealDiskIcon) {
-      mainWindow.setAppDetails({
-        appId,
-        appIconPath: iconPath,
-        appIconIndex: 0,
-        relaunchDisplayName: displayName
-      })
+    if (isRealDiskIcon && !process.windowsStore) {
+      mainWindow.setAppDetails(windowsAppDetails(appId, displayName, iconPath))
     }
   }
 

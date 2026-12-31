@@ -195,10 +195,18 @@ export function getBrowserLogoPath(iconId?: AppIconId): string {
   return path.join(process.cwd(), 'resources', 'bright-vibe-logo.png')
 }
 
-/**
- * Applies the selected app icon silently and live to all open BrowserWindows,
- * Windows taskbar IPropertyStore metadata (setAppDetails), and the macOS Dock.
- */
+// Windows uses the relaunch name and command as a pair for taskbar pins.
+export function windowsAppDetails(appId: string, displayName: string, iconPath: string): Electron.AppDetailsOptions {
+  return {
+    appId,
+    appIconPath: iconPath,
+    appIconIndex: 0,
+    relaunchCommand: app.isPackaged ? `"${process.execPath}"` : `"${process.execPath}" "${app.getAppPath()}"`,
+    relaunchDisplayName: displayName
+  }
+}
+
+/** Apply the selected icon to open windows and the macOS Dock. */
 export function applyAppIcon(
   iconId?: AppIconId,
   windowsMeta?: { appId: string; displayName: string }
@@ -226,13 +234,8 @@ export function applyAppIcon(
         if (win.isDestroyed()) continue
         if (process.platform === 'win32' && realDiskIcon) {
           win.setIcon(realDiskIcon)
-          if (windowsMeta) {
-            win.setAppDetails({
-              appId: windowsMeta.appId,
-              appIconPath: realDiskIcon,
-              appIconIndex: 0,
-              relaunchDisplayName: windowsMeta.displayName
-            })
+          if (windowsMeta && !process.windowsStore) {
+            win.setAppDetails(windowsAppDetails(windowsMeta.appId, windowsMeta.displayName, realDiskIcon))
           }
         } else if (!icon.isEmpty()) {
           win.setIcon(icon)

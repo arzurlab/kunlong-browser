@@ -22,7 +22,7 @@ function getShortcutIconPath(): string {
  * instead of the default generic "Electron" text and blue Electron atom icon
  * when right-clicked on the Windows taskbar in both development and production.
  */
-export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): void {
+export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, startup = true): void {
   // A development run has its own identity and shortcut: it must never take over the installed
   // browser's "Kunlong" entry in the Start menu
   const appId = app.isPackaged ? releaseAppId : `${releaseAppId}.dev`
@@ -33,10 +33,8 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
 
   // Windows remembers an app's name from its first run. Versions before 0.1.6 were still called
   // "Electron" by "GitHub, Inc.", and the firewall and "Open with" kept showing that after updates.
-  if (app.isPackaged) forgetOldWindowsName()
-
-  // 1. Explicitly associate the current process with the application's unique AppUserModelID
-  app.setAppUserModelId(appId)
+  if (startup && app.isPackaged) forgetOldWindowsName()
+  const iconPath = getShortcutIconPath()
 
   // 2. Ensure Start Menu shortcut exists with matching AppUserModelId and high-res icon.
   // Windows Taskbar Shell resolves the right-click Jumplist application header (name + icon)
@@ -45,31 +43,13 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
     const programsPath = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')
     if (fs.existsSync(programsPath)) {
       const shortcutPath = path.join(programsPath, `${displayName}.lnk`)
-      const iconPath = getShortcutIconPath()
-      const isPackaged = app.isPackaged
-
-      const target = process.execPath
-      const args = isPackaged ? '' : `"${process.cwd()}"`
-      const cwd = isPackaged ? path.dirname(process.execPath) : process.cwd()
-
-      const exists = fs.existsSync(shortcutPath)
-      const op = exists ? 'update' : 'create'
-
-      const written = shell.writeShortcutLink(shortcutPath, op, {
-        target,
-        args,
-        cwd,
-        appUserModelId: appId,
-        icon: iconPath,
-        iconIndex: 0,
-        description: displayName
-      })
-
-      if (!written && !exists) {
+      if (fs.existsSync(shortcutPath)) {
+        updateShortcutIcon(shortcutPath, appId, iconPath)
+      } else if (startup) {
         shell.writeShortcutLink(shortcutPath, 'create', {
-          target,
-          args,
-          cwd,
+          target: process.execPath,
+          args: app.isPackaged ? '' : `"${app.getAppPath()}"`,
+          cwd: app.isPackaged ? path.dirname(process.execPath) : app.getAppPath(),
           appUserModelId: appId,
           icon: iconPath,
           iconIndex: 0,
@@ -83,13 +63,11 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
 
   // 3. Update any pinned Windows Taskbar or Desktop .lnk shortcuts for this exact executable
   // in place so the new icon applies without unpinning or recreating shortcuts.
-  const shortcutIconPath = getShortcutIconPath()
-  updatePinnedTaskbarShortcuts(appId, displayName, shortcutIconPath)
-  updateDesktopShortcuts(appId, displayName, shortcutIconPath)
+  updatePinnedTaskbarShortcuts(appId, iconPath)
+  updateDesktopShortcuts(appId, iconPath)
 
   // 4. Populate Windows JumpList tasks for right-click context menu ("New Window", "New Incognito Window")
   try {
-    const iconPath = getShortcutIconPath()
     app.setUserTasks([
       {
         program: process.execPath,
@@ -116,36 +94,39 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string): 
 const MUI_CACHE = 'HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache'
 
 /**
- * Updates any .lnk shortcut in the given directory belonging to this exact executable
- * in place (icon, AppUserModelID) without touching unrelated apps.
+ * Update an existing link for this executable without changing how it launches.
  */
-function updateMatchingShortcutsInDir(dir: string, appId: string, displayName: string, iconPath: string): number {
+function updateShortcutIcon(shortcutPath: string, appId: string, iconPath: string): boolean {
+  const info = shell.readShortcutLink(shortcutPath)
+  const normalize = (file: string) => path.normalize(file).toLowerCase()
+  if (!info.target || normalize(info.target) !== normalize(process.execPath)) return false
+  if (!app.isPackaged) {
+    // Electron can be shared by multiple projects. Match the complete project argument.
+    const arg = info.args?.match(/^(?:"([^"]+)"|(\S+))(?:\s|$)/)
+    const project = arg?.[1] || arg?.[2]
+    if (!project || normalize(path.resolve(info.cwd || '.', project)) !== normalize(app.getAppPath())) return false
+    if (info.appUserModelId && info.appUserModelId !== appId) return false
+  }
+  if (info.icon && normalize(info.icon) === normalize(iconPath) && info.iconIndex === 0 && info.appUserModelId === appId) {
+    return false
+  }
+  // Preserve custom names, arguments, working directories and launch options.
+  const ok = shell.writeShortcutLink(shortcutPath, 'update', {
+    target: info.target, appUserModelId: appId, icon: iconPath, iconIndex: 0
+  })
+  if (!ok) console.warn('[Windows Taskbar] Could not update shortcut icon:', shortcutPath)
+  return ok
+}
+
+function updateMatchingShortcutsInDir(dir: string, appId: string, iconPath: string): number {
   let updated = 0
   if (!dir || !fs.existsSync(dir)) return 0
-
-  const exeNorm = path.normalize(process.execPath).toLowerCase()
-  const cwdNorm = path.normalize(process.cwd()).toLowerCase()
-  const isPackaged = app.isPackaged
 
   for (const entry of fs.readdirSync(dir)) {
     if (!entry.toLowerCase().endsWith('.lnk')) continue
     const shortcutPath = path.join(dir, entry)
     try {
-      const info = shell.readShortcutLink(shortcutPath)
-      const targetNorm = info.target ? path.normalize(info.target).toLowerCase() : ''
-      if (targetNorm !== exeNorm) continue
-      if (!isPackaged && !(info.args || '').toLowerCase().includes(cwdNorm)) continue
-
-      const ok = shell.writeShortcutLink(shortcutPath, 'update', {
-        target: info.target,
-        args: info.args,
-        cwd: info.cwd,
-        appUserModelId: appId,
-        icon: iconPath,
-        iconIndex: 0,
-        description: info.description || displayName
-      })
-      if (ok) updated++
+      if (updateShortcutIcon(shortcutPath, appId, iconPath)) updated++
     } catch {
       // Ignore unreadable shortcuts belonging to other apps
     }
@@ -158,7 +139,7 @@ function updateMatchingShortcutsInDir(dir: string, appId: string, displayName: s
  * Updates any pinned Windows Taskbar shortcut (.lnk) belonging to this exact executable
  * so switching app icons updates pinned icons in place without unpinning/re-pinning.
  */
-export function updatePinnedTaskbarShortcuts(appId: string, displayName: string, iconPath: string): number {
+export function updatePinnedTaskbarShortcuts(appId: string, iconPath: string): number {
   if (process.platform !== 'win32' || process.windowsStore) return 0
   try {
     const pinnedDir = path.join(
@@ -169,7 +150,7 @@ export function updatePinnedTaskbarShortcuts(appId: string, displayName: string,
       'User Pinned',
       'TaskBar'
     )
-    return updateMatchingShortcutsInDir(pinnedDir, appId, displayName, iconPath)
+    return updateMatchingShortcutsInDir(pinnedDir, appId, iconPath)
   } catch (err) {
     console.warn('[Windows Taskbar] Failed to update pinned taskbar shortcuts:', err)
     return 0
@@ -180,7 +161,7 @@ export function updatePinnedTaskbarShortcuts(appId: string, displayName: string,
  * Updates any Desktop shortcut (.lnk) belonging to this exact executable so switching app icons
  * updates the desktop icon in place as well.
  */
-export function updateDesktopShortcuts(appId: string, displayName: string, iconPath: string): number {
+export function updateDesktopShortcuts(appId: string, iconPath: string): number {
   if (process.platform !== 'win32' || process.windowsStore) return 0
   let updated = 0
   try {
@@ -190,7 +171,7 @@ export function updateDesktopShortcuts(appId: string, displayName: string, iconP
       dirs.push(publicDesktop)
     }
     for (const dir of dirs) {
-      updated += updateMatchingShortcutsInDir(dir, appId, displayName, iconPath)
+      updated += updateMatchingShortcutsInDir(dir, appId, iconPath)
     }
   } catch (err) {
     console.warn('[Windows Taskbar] Failed to update desktop shortcuts:', err)
@@ -204,7 +185,7 @@ export function updateDesktopShortcuts(appId: string, displayName: string, iconP
  */
 export function refreshWindowsTaskbarIcon(releaseAppId: string, releaseName: string): void {
   if (process.platform !== 'win32' || process.windowsStore) return
-  setupWindowsTaskbar(releaseAppId, releaseName)
+  setupWindowsTaskbar(releaseAppId, releaseName, false)
   // Ask Windows Explorer to reload cached shortcut icons without restarting the shell
   execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {})
 }

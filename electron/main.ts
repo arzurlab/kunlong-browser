@@ -53,7 +53,6 @@ import {
   profilePartitionFor
 } from './sessions'
 import { applyAppIcon, getAppNativeIcon, getBrowserLogoPath } from './resources'
-import { DEFAULT_APP_ICON } from '../shared/appIcons'
 import {
   setupIsolatedTabSession,
   lockDownSessionPermissions,
@@ -162,7 +161,10 @@ if (process.platform === 'linux') {
 // - Hardware rasterization for high-framerate rendering without DWM black screen glitches
 if (process.platform === 'win32') {
   // The Microsoft Store package brings its own identity; a different id would break its taskbar entry
-  if (!process.windowsStore) app.setAppUserModelId(appPaths.channelMeta.appId)
+  if (!process.windowsStore) {
+    const id = appPaths.channelMeta.appId
+    app.setAppUserModelId(app.isPackaged ? id : `${id}.dev`)
+  }
   app.commandLine.appendSwitch('use-angle', 'd3d11')
   app.commandLine.appendSwitch('enable-gpu-rasterization')
   enabledFeatures.push('D3D11VideoDecoder')
@@ -654,9 +656,6 @@ if (!gotSingleInstanceLock) {
     // Cold start with a link (Kunlong is the default browser, or `kunlong https://...`)
     for (const arg of process.argv.slice(1)) queueLaunchUrl(arg)
 
-    // Initialize Windows Taskbar identity, Start Menu shortcut, and JumpList
-    setupWindowsTaskbar(appPaths.channelMeta.appId, appPaths.channelMeta.displayName)
-
     // Initialize dedicated persistent browsing partition ('persist:main')
     const tabSession = setupIsolatedTabSession(SHARED_TAB_PARTITION)
     try {
@@ -673,10 +672,9 @@ if (!gotSingleInstanceLock) {
       appId: app.isPackaged ? appPaths.channelMeta.appId : `${appPaths.channelMeta.appId}.dev`,
       displayName: app.isPackaged ? appPaths.channelMeta.displayName : `${appPaths.channelMeta.displayName} (development)`
     }
-    const savedAppIcon = applyAppIcon(localStorageService.getSettings().appIcon, appIconMeta)
-    if (savedAppIcon !== DEFAULT_APP_ICON) {
-      setupWindowsTaskbar(appPaths.channelMeta.appId, appPaths.channelMeta.displayName)
-    }
+    // Load the saved icon before Explorer sees any shortcuts for this session.
+    applyAppIcon(localStorageService.getSettings().appIcon, appIconMeta)
+    setupWindowsTaskbar(appPaths.channelMeta.appId, appPaths.channelMeta.displayName)
     passwordManager.init(() => mainWindow)
     historyService.init()
     notesService.init()

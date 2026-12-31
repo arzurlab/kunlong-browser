@@ -788,19 +788,13 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                 <AppIconPicker
                   value={settings?.appIcon}
                   disabled={!settings}
-                  onChange={(appIcon) => {
-                    void updateSettings({ appIcon })
-                    toast.success(`${t('App icon set to')} ${t(APP_ICON_META[appIcon].label)}`, {
-                      id: 'app-icon-restart-toast',
-                      description: t('Updated live. If the taskbar icon still looks old, click Refresh.'),
-                      duration: 6000,
-                      action: {
-                        label: t('Refresh'),
-                        onClick: () => {
-                          void api.app?.relaunch?.()
-                        }
-                      }
-                    })
+                  onChange={async (appIcon) => {
+                    try {
+                      await updateSettings({ appIcon })
+                      toast.success(`${t('App icon set to')} ${t(APP_ICON_META[appIcon].label)}`, { id: 'app-icon' })
+                    } catch {
+                      toast.error(t('Could not save app icon'), { id: 'app-icon' })
+                    }
                   }}
                 />
 
