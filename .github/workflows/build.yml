@@ -96,6 +96,10 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Exercise the macOS Dock with all app icons
+        if: matrix.platform == 'mac'
+        run: node build/check-native-icons.cjs
+
       - name: Clean Output Directory
         run: npm run clean
 
@@ -131,6 +135,10 @@ jobs:
       - name: Check the Linux packages install and start
         if: matrix.platform == 'linux'
         run: bash build/verify-linux.sh
+
+      - name: Verify Linux window icon pixels under X11
+        if: matrix.platform == 'linux'
+        run: xvfb-run -a node build/check-native-icons.cjs
 
       - name: Check the Mac apps are signed and start
         if: matrix.platform == 'mac'
