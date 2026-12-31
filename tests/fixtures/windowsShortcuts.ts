@@ -49,7 +49,9 @@ app.whenReady().then(() => {
     const icon = join(process.cwd(), 'resources', 'app-icons', name + '.ico')
     applyAppIcon(name, { appId: id, displayName: 'Test' })
     for (const win of windows) assert.deepEqual(details.get(win.id), windowsAppDetails(id, 'Test', icon))
-    setupWindowsTaskbar('com.kunlong.test', 'Test', false)
+    const changedPins = setupWindowsTaskbar('com.kunlong.test', 'Test', false)
+    assert.deepEqual(changedPins, [join(pins, 'Renamed.lnk')])
+    assert.deepEqual(setupWindowsTaskbar('com.kunlong.test', 'Test', false), [])
     assert.equal(shell.readShortcutLink(menuLink).icon, icon)
     assert.deepEqual(tasks.map(task => task.iconPath), [icon, icon])
     for (const dir of folders) {

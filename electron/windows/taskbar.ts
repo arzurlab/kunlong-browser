@@ -3,6 +3,7 @@ import { execFile } from 'child_process'
 import path from 'path'
 import fs from 'fs'
 import { getAppIconPath } from '../resources'
+import { refreshPinImages } from './pinImages'
 
 function getShortcutIconPath(): string {
   const iconPath = getAppIconPath()
@@ -22,14 +23,14 @@ function getShortcutIconPath(): string {
  * instead of the default generic "Electron" text and blue Electron atom icon
  * when right-clicked on the Windows taskbar in both development and production.
  */
-export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, startup = true): void {
+export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, startup = true): string[] {
   // A development run has its own identity and shortcut: it must never take over the installed
   // browser's "Kunlong" entry in the Start menu
   const appId = app.isPackaged ? releaseAppId : `${releaseAppId}.dev`
   const displayName = app.isPackaged ? releaseName : `${releaseName} (development)`
 
   // Microsoft Store package: Windows creates the Start menu entry and taskbar identity itself
-  if (process.platform !== 'win32' || process.windowsStore) return
+  if (process.platform !== 'win32' || process.windowsStore) return []
 
   // Windows remembers an app's name from its first run. Versions before 0.1.6 were still called
   // "Electron" by "GitHub, Inc.", and the firewall and "Open with" kept showing that after updates.
@@ -63,7 +64,8 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, s
 
   // 3. Update any pinned Windows Taskbar or Desktop .lnk shortcuts for this exact executable
   // in place so the new icon applies without unpinning or recreating shortcuts.
-  updatePinnedTaskbarShortcuts(appId, iconPath)
+  const pins: string[] = []
+  updatePinnedTaskbarShortcuts(appId, iconPath, pins)
   updateDesktopShortcuts(appId, iconPath)
 
   // 4. Populate Windows JumpList tasks for right-click context menu ("New Window", "New Incognito Window")
@@ -89,6 +91,7 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, s
   } catch (err) {
     console.warn('[Windows Taskbar] Failed to configure JumpList tasks:', err)
   }
+  return pins
 }
 
 const MUI_CACHE = 'HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache'
@@ -118,7 +121,7 @@ function updateShortcutIcon(shortcutPath: string, appId: string, iconPath: strin
   return ok
 }
 
-function updateMatchingShortcutsInDir(dir: string, appId: string, iconPath: string): number {
+function updateMatchingShortcutsInDir(dir: string, appId: string, iconPath: string, changed?: string[]): number {
   let updated = 0
   if (!dir || !fs.existsSync(dir)) return 0
 
@@ -126,7 +129,10 @@ function updateMatchingShortcutsInDir(dir: string, appId: string, iconPath: stri
     if (!entry.toLowerCase().endsWith('.lnk')) continue
     const shortcutPath = path.join(dir, entry)
     try {
-      if (updateShortcutIcon(shortcutPath, appId, iconPath)) updated++
+      if (updateShortcutIcon(shortcutPath, appId, iconPath)) {
+        changed?.push(shortcutPath)
+        updated++
+      }
     } catch {
       // Ignore unreadable shortcuts belonging to other apps
     }
@@ -139,7 +145,7 @@ function updateMatchingShortcutsInDir(dir: string, appId: string, iconPath: stri
  * Updates any pinned Windows Taskbar shortcut (.lnk) belonging to this exact executable
  * so switching app icons updates pinned icons in place without unpinning/re-pinning.
  */
-export function updatePinnedTaskbarShortcuts(appId: string, iconPath: string): number {
+export function updatePinnedTaskbarShortcuts(appId: string, iconPath: string, changed?: string[]): number {
   if (process.platform !== 'win32' || process.windowsStore) return 0
   try {
     const pinnedDir = path.join(
@@ -150,7 +156,7 @@ export function updatePinnedTaskbarShortcuts(appId: string, iconPath: string): n
       'User Pinned',
       'TaskBar'
     )
-    return updateMatchingShortcutsInDir(pinnedDir, appId, iconPath)
+    return updateMatchingShortcutsInDir(pinnedDir, appId, iconPath, changed)
   } catch (err) {
     console.warn('[Windows Taskbar] Failed to update pinned taskbar shortcuts:', err)
     return 0
@@ -210,13 +216,16 @@ let refreshTimer: ReturnType<typeof setTimeout> | undefined
 
 export function refreshWindowsTaskbarIcon(releaseAppId: string, releaseName: string): void {
   if (process.platform !== 'win32' || process.windowsStore) return
-  setupWindowsTaskbar(releaseAppId, releaseName, false)
+  const pins = setupWindowsTaskbar(releaseAppId, releaseName, false)
   // Explorer indexes the Start menu shortcut asynchronously. Rebuilding the
   // group immediately can cache the previous icon again. Coalesce quick picks.
-  execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {})
   clearTimeout(refreshTimer)
   refreshTimer = setTimeout(() => {
-    refreshRunningButtons(BrowserWindow.getAllWindows())
+    if (pins.length) refreshPinImages(pins)
+    else {
+      refreshRunningButtons(BrowserWindow.getAllWindows())
+      execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {})
+    }
   }, 900)
 }
 
