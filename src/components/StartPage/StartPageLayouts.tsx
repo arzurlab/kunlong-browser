@@ -1040,29 +1040,67 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
             )}
           </div>
 
-          <div className={`${isPaneCompact ? '' : 'lg:col-span-5'} grid ${isPaneTiny ? 'grid-cols-1' : 'grid-cols-2'} gap-3.5`}>
-            {/* Stat Card 1: Tabs & Shield */}
-            <div className="rounded-[24px] border border-border/75 dark:border-white/[0.1] bg-card/85 dark:bg-card/90 p-4 flex flex-col justify-between shadow-lg">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-                  Workspace
-                </span>
-                <Layers className="w-3.5 h-3.5 text-muted-foreground" />
-              </div>
-              <div className="text-3xl font-extrabold text-foreground tabular-nums my-1">
-                {openTabsCount}
-                <span className="text-xs font-medium text-muted-foreground ml-1.5">tabs</span>
-              </div>
-              <div className="flex items-center justify-between text-[10.5px]">
-                <span className="text-muted-foreground">
-                  {splitsCount} split{splitsCount === 1 ? '' : 's'}
-                </span>
+          <div className={`${isPaneCompact ? '' : 'lg:col-span-5'} flex items-stretch`}>
+            {/* Workspace Stats Card */}
+            <div
+              className={`w-full rounded-[22px] border border-border/70 dark:border-white/[0.1] ring-1 ring-inset ring-white/[0.04] p-4 sm:px-5 sm:py-4 flex flex-col justify-between gap-3.5 shadow-lg shadow-black/5 dark:shadow-black/30 ${
+                isWallpaper(wallpaper)
+                  ? 'bg-card/55 dark:bg-background/60'
+                  : customBgUrl
+                    ? 'bg-card/65 dark:bg-card/70 backdrop-blur-xl'
+                    : 'bg-card/85 dark:bg-card/90 backdrop-blur-xl'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2">
+                  <span
+                    className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border border-border/50 dark:border-white/[0.08]"
+                    style={{ backgroundColor: `${accent}1f`, color: accent }}
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-foreground/80">
+                    Workspace
+                  </span>
+                </div>
                 {privacyBlockedCount > 0 && (
-                  <span className="text-emerald-500 font-semibold inline-flex items-center gap-1 tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 tabular-nums">
                     <ShieldCheck className="w-3 h-3" />
-                    {formatCompactCount(privacyBlockedCount)}
+                    {formatCompactCount(privacyBlockedCount)} blocked
                   </span>
                 )}
+              </div>
+
+              <div
+                className={`grid ${isPaneTiny ? 'grid-cols-1 gap-3' : 'grid-cols-2 divide-x divide-border/60 dark:divide-white/[0.08]'}`}
+              >
+                <div className={isPaneTiny ? '' : 'pr-4'}>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-extrabold leading-none text-foreground tabular-nums">
+                      {openTabsCount}
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {openTabsCount === 1 ? 'tab' : 'tabs'}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-[10.5px] font-medium text-muted-foreground/80">
+                    Open right now
+                  </div>
+                </div>
+
+                <div className={isPaneTiny ? 'pt-3 border-t border-border/60 dark:border-white/[0.08]' : 'pl-4'}>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-extrabold leading-none text-foreground tabular-nums">
+                      {splitsCount}
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {splitsCount === 1 ? 'split' : 'splits'}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-[10.5px] font-medium text-muted-foreground/80">
+                    Saved layouts
+                  </div>
+                </div>
               </div>
             </div>
           </div>
