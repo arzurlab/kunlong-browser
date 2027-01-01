@@ -2062,8 +2062,8 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                         </span>
                       </div>
 
-                      {/* Inner framed theme banner (fixed 560/128 height so switching themes never jumps layout) */}
-                      <div className="relative aspect-[560/128] flex items-center justify-center overflow-hidden rounded-[15px] border border-border/50 dark:border-white/[0.1] bg-black/20 shadow-inner [&_.theme-scene]:!max-w-full [&_.theme-scene]:!max-h-full [&_.theme-scene]:!w-full [&_.theme-scene]:!rounded-[14px] [&_.theme-scene]:!shadow-none [&_.theme-scene]:transition-transform [&_.theme-scene]:duration-700 [&_.theme-scene]:ease-out group-hover:[&_.theme-scene]:scale-[1.02]">
+                      {/* Let the scene's SVG viewBox determine the banner height. */}
+                      <div className="overflow-hidden rounded-[15px] [&_.theme-scene]:!m-0 [&_.theme-scene]:!max-w-full [&_.theme-scene]:!shadow-none">
                         {themeScene}
                       </div>
                     </div>
