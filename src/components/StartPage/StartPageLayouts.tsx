@@ -2037,38 +2037,49 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               )}
             </div>
 
-            {/* Unified, single-layer glass Hero Action Dock (centered under search bar) */}
-            <div className="flex items-center justify-center px-4 pt-1">
-              <div className="inline-flex items-center flex-wrap justify-center gap-1.5 p-1.5 rounded-full border border-border/55 dark:border-white/[0.1] bg-background/45 dark:bg-[#0e1018]/65 backdrop-blur-xl shadow-[0_12px_32px_-14px_rgba(0,0,0,0.55)]">
-                {/* Single cohesive Timeline CTA (Play badge + label in one pill) */}
+            {/* Unified, architectural glass Hero Action Dock (centered under search bar) */}
+            <div className="flex items-center justify-center px-4 pt-1.5">
+              <div className="relative inline-flex items-center flex-wrap justify-center gap-2 p-1.5 rounded-2xl border border-border/60 dark:border-white/[0.12] bg-background/50 dark:bg-[#090c14]/70 backdrop-blur-xl shadow-[0_16px_40px_-16px_rgba(0,0,0,0.65)] ring-1 ring-inset ring-white/[0.05]">
+                {/* Subtle top specular hairline */}
+                <div
+                  className="pointer-events-none absolute inset-x-6 top-0 h-px opacity-60"
+                  style={{
+                    background: `linear-gradient(90deg, transparent, ${accent}, transparent)`
+                  }}
+                  aria-hidden
+                />
+
+                {/* Cohesive Timeline CTA with crisp accent icon tile */}
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('open-history'))}
-                  className="group h-8 pl-1 pr-3.5 rounded-full inline-flex items-center gap-2 hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+                  className="group h-9 pl-1.5 pr-3 rounded-xl inline-flex items-center gap-2.5 hover:bg-foreground/[0.06] dark:hover:bg-white/[0.07] transition-all duration-200 cursor-pointer shrink-0"
                   title="Open browsing timeline"
                 >
                   <span
-                    className="w-6 h-6 rounded-full flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                    className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 shadow-sm"
                     style={{
-                      backgroundColor: `${accent}26`,
-                      color: accent
+                      backgroundColor: accent,
+                      color: '#0b0e14',
+                      boxShadow: `0 0 14px ${accent}55`
                     }}
                   >
                     <Play className="w-3 h-3 fill-current ml-0.5" />
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-foreground/90 group-hover:text-foreground whitespace-nowrap">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground/90 group-hover:text-foreground whitespace-nowrap">
                     Timeline
                   </span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground/60 transition-all duration-200 group-hover:text-foreground group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
 
                 {showShortcuts && (
                   <>
                     <span
-                      className="h-5 w-px bg-border/60 dark:bg-white/[0.12] mx-0.5 shrink-0"
+                      className="h-5 w-px bg-border/60 dark:bg-white/[0.12] shrink-0"
                       aria-hidden
                     />
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5 pr-0.5">
                       {shortcuts.slice(0, 6).map((s) => {
                         const label = s.pinned ? s.title : shortHostLabel(s.host)
                         return (
@@ -2099,16 +2110,16 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') onOpenUrl(s.url, e.ctrlKey || e.metaKey)
                             }}
-                            className={`group relative w-8 h-8 rounded-full hover:bg-foreground/[0.08] dark:hover:bg-white/[0.12] flex items-center justify-center transition-colors ${
+                            className={`group relative w-9 h-9 rounded-xl bg-foreground/[0.04] dark:bg-white/[0.05] border border-border/50 dark:border-white/[0.08] hover:bg-foreground/[0.09] dark:hover:bg-white/[0.12] hover:border-border/80 dark:hover:border-white/[0.2] hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200 shadow-sm ${
                               s.pinned && onReorderPinned ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                             }`}
                             title={`${label}\n${s.url}`}
                             aria-label={label}
                           >
-                            {renderSiteIcon(s, 16)}
+                            {renderSiteIcon(s, 17)}
 
                             {s.pinned ? (
-                              <div className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 flex items-center gap-0.5 transition-opacity">
+                              <div className="opacity-0 group-hover:opacity-100 absolute -top-2 -right-2 flex items-center gap-0.5 transition-opacity z-10">
                                 {onEditPinned && (
                                   <button
                                     type="button"
@@ -2141,7 +2152,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                                   e.stopPropagation()
                                   onHideShortcut(s.origin)
                                 }}
-                                className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-popover border border-border/80 flex items-center justify-center text-muted-foreground hover:text-foreground shadow-sm cursor-pointer transition-opacity"
+                                className="opacity-0 group-hover:opacity-100 absolute -top-2 -right-2 w-4 h-4 rounded-full bg-popover border border-border/80 flex items-center justify-center text-muted-foreground hover:text-foreground shadow-sm cursor-pointer transition-opacity z-10"
                                 title="Remove shortcut"
                               >
                                 <X className="w-2 h-2" />
@@ -2151,7 +2162,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                         )
                       })}
 
-                      <div className="[&>button]:!w-8 [&>button]:!h-8 [&>button]:!min-h-0 [&>button]:!p-0 [&>button]:!gap-0 [&>button]:!rounded-full [&>button]:!border-0 [&>button]:!bg-foreground/[0.05] dark:[&>button]:!bg-white/[0.06] [&>button]:hover:!bg-foreground/[0.1] dark:[&>button]:hover:!bg-white/[0.14] [&>button>span]:sr-only">
+                      <div className="[&>button]:!w-9 [&>button]:!h-9 [&>button]:!min-h-0 [&>button]:!p-0 [&>button]:!gap-0 [&>button]:!rounded-xl [&>button]:!border [&>button]:!border-dashed [&>button]:!border-border/70 dark:[&>button]:!border-white/[0.18] [&>button]:!bg-transparent [&>button]:hover:!bg-foreground/[0.06] dark:[&>button]:hover:!bg-white/[0.08] [&>button]:hover:!border-solid [&>button]:!transition-all [&>button>span]:sr-only">
                         {addShortcutButton}
                       </div>
 
