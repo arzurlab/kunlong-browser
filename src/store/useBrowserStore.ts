@@ -155,6 +155,10 @@ interface BrowserState {
 
 const pairHas = (pair: { left: string; right: string } | null, id: string) => !!pair && (pair.left === id || pair.right === id)
 
+function resolveActiveTabId(tabs: Tab[], currentId: string | null): string | null {
+  return tabs.some((tab) => tab.id === currentId) ? currentId : tabs[0]?.id ?? null
+}
+
 export const useBrowserStore = create<BrowserState>((set, get) => ({
   appInfo: typeof window !== 'undefined' && window.api?.appInfo
     ? window.api.appInfo
@@ -373,6 +377,7 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
     set({
       spaces,
       activeSpaceId: nextActiveId,
+      activeTabId: nextActiveId ? resolveActiveTabId(tabsMap[nextActiveId] ?? [], get().activeTabId) : null,
       tabsBySpace: tabsMap
     })
   },
@@ -400,17 +405,9 @@ export const useBrowserStore = create<BrowserState>((set, get) => ({
         [spaceId]: tabs
       }
 
-      // If active tab belongs to this space and was removed, or if no active tab
-      let nextActiveTabId = state.activeTabId
-      if (state.activeSpaceId === spaceId) {
-        if (!tabs.some((t) => t.id === state.activeTabId)) {
-          nextActiveTabId = tabs.length > 0 ? tabs[0].id : null
-        }
-      }
-
       return {
         tabsBySpace: nextTabs,
-        activeTabId: nextActiveTabId
+        activeTabId: state.activeSpaceId === spaceId ? resolveActiveTabId(tabs, state.activeTabId) : state.activeTabId
       }
     })
   },
