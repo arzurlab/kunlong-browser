@@ -11,6 +11,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { TabLayoutSettings } from './TabLayoutSettings'
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +36,7 @@ import { usePrivacyShield } from '@/hooks/usePrivacyShield'
 import { api } from '@/lib/ipc'
 import {
   Palette,
+  Gift,
   Search,
   Layers,
   Shield,
@@ -154,6 +156,72 @@ const setLocalPref = <T,>(key: string, value: T): void => {
   } catch (e) {
     console.error(e)
   }
+}
+
+function SecretCodeForm() {
+  const t = useT()
+  const [code, setCode] = useState('')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+
+  async function redeem(event: React.FormEvent) {
+    event.preventDefault()
+    if (pending || !code.trim()) return
+    setPending(true)
+    try {
+      const theme = await window.api.theme.redeem(code)
+      if (!theme) {
+        setError(t('Invalid secret code'))
+        return
+      }
+      setCode('')
+      setError('')
+      toast.success(`${theme} · ${t('Theme applied')}`)
+    } catch {
+      setError(t('Could not redeem code'))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <form onSubmit={redeem} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+      <div className="flex flex-1 items-center gap-2.5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+          <Gift size={17} aria-hidden="true" />
+        </span>
+        <div>
+          <label htmlFor="secret-code" className="block text-xs font-semibold">
+            {t('Secret code')}
+          </label>
+          <p id="secret-code-hint" aria-live="polite" className={`mt-0.5 text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}>
+            {error || t('Unlock exclusive themes')}
+          </p>
+        </div>
+      </div>
+      <div className="flex w-full items-center gap-2 sm:w-auto">
+        <Input
+          id="secret-code"
+          aria-describedby="secret-code-hint"
+          aria-invalid={!!error}
+          placeholder="XXXX-XXXX-XXXX"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={64}
+          readOnly={pending}
+          value={code}
+          onChange={event => {
+            setCode(event.target.value)
+            setError('')
+          }}
+          className="h-8 min-w-0 font-mono text-xs tracking-wider sm:w-44"
+        />
+        <Button type="submit" size="sm" disabled={pending || !code.trim()}>
+          {t('Redeem')}
+        </Button>
+      </div>
+    </form>
+  )
 }
 
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange, initialTab, standalone = false }) => {
@@ -773,6 +841,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     onAccent={handleAccentPresetChange}
                   />
                   <ThemeScene />
+                  <SecretCodeForm />
                   <label className="flex cursor-pointer items-center justify-between gap-3 px-1 py-1 text-xs font-medium">
                     {t('Theme animations')}
                     <Switch

@@ -1,4 +1,5 @@
 import { Landscape } from './Landscape'
+import { GoldenLotus } from './GoldenLotus'
 import { memo, useEffect, useRef } from 'react'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
@@ -150,6 +151,8 @@ function Butterfly() {
 
 function Artwork({ theme }: { theme: string }) {
   switch (theme) {
+    case 'golden-lotus':
+      return <GoldenLotus />
     case 'spring':
       return (
         <>
@@ -257,7 +260,7 @@ export const ThemeScene = memo(function ThemeScene() {
   const animate = useBrowserStore(
     (state) => !!state.settings && state.settings.startPageSceneAnimations !== false
   )
-  const seasonal = ['spring', 'summer', 'autumn', 'winter'].includes(theme)
+  const hasLandscape = ['spring', 'summer', 'autumn', 'winter', 'golden-lotus'].includes(theme)
   const scene = useRef<SVGSVGElement>(null)
   useEffect(() => {
     const element = scene.current
@@ -301,7 +304,7 @@ export const ThemeScene = memo(function ThemeScene() {
       data-motion={animate ? 'on' : 'off'}
       className="theme-scene pointer-events-none block text-primary"
     >
-      {!seasonal && <Landscape theme={theme} />}
+      {!hasLandscape && <Landscape theme={theme} />}
       <Artwork theme={theme} />
     </svg>
   )

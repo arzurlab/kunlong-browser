@@ -52,6 +52,14 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .theme-scene[data-motion='on'] {
+    .lotus-bob {
+      animation: lotus-bob 3.2s ease-in-out infinite alternate;
+    }
+    .lotus-ripple {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: lotus-ripple 5s ease-out infinite;
+    }
     .scene-stem {
       animation: theme-breeze 3.6s ease-in-out infinite alternate;
     }
@@ -144,6 +152,15 @@
   [data-theme-motion='on'] .christmas-lights {
     animation: theme-lights 2.4s ease-in-out infinite alternate;
   }
+}
+
+@keyframes lotus-bob {
+  to { transform: translateY(2px) rotate(2deg); }
+}
+
+@keyframes lotus-ripple {
+  from { transform: scale(.54); opacity: .6; }
+  to { transform: scale(1.35); opacity: 0; }
 }
 
 @keyframes theme-breeze {

@@ -146,6 +146,7 @@ const hardenedApi: ElectronAPI = {
 
   theme: {
     get: () => ipcRenderer.invoke('theme:get'),
+    redeem: (code: string) => ipcRenderer.invoke('theme:redeem', code),
     set: (data: SetThemeData) => ipcRenderer.invoke('theme:set', data),
     onChanged: (callback: (state: ThemeState) => void) => {
       const handler = (_: unknown, state: ThemeState) => callback(state)

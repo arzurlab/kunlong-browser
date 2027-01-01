@@ -1,6 +1,7 @@
 import { app, BrowserWindow, nativeTheme, session, type IpcMain } from 'electron'
 import { BROWSER_THEMES } from '../../shared/browserThemes'
 import { availableAccent } from './catalog'
+import { goldenLotus, matchesLotusCode, profileThemes } from './goldenLotus'
 import fs from 'fs'
 import path from 'path'
 import { getAppPaths } from '../storage/paths'
@@ -28,8 +29,8 @@ class ThemeManager {
   private themes = BROWSER_THEMES
 
   public setCatalog(themes: typeof BROWSER_THEMES): void {
-    this.themes = themes
-    const accent = availableAccent(this.accent, themes)
+    this.themes = profileThemes(themes, localStorageService.getSettings().goldenLotusUnlocked === true)
+    const accent = availableAccent(this.accent, this.themes)
     if (accent !== this.accent) {
       this.accent = accent
       this.persistThemeAtomic({ accent })
@@ -117,6 +118,7 @@ class ThemeManager {
     backgroundColor: string
   } {
     const persisted = this.getPersistedThemeSettings()
+    this.themes = profileThemes(this.themes, localStorageService.getSettings().goldenLotusUnlocked === true)
     this.mode = persisted.mode
     this.accent = availableAccent(persisted.accent, this.themes)
     if (this.accent !== persisted.accent) this.persistThemeAtomic({ accent: this.accent })
@@ -329,7 +331,15 @@ class ThemeManager {
       }
     })
 
-    // 2. Register IPC handlers: theme:get and theme:set
+    secureHandle(ipcMain, 'theme:redeem', Schemas.themeCode, (_, code: string) => {
+      if (!matchesLotusCode(code)) return null
+      localStorageService.updateSettings({ goldenLotusUnlocked: true })
+      localStorageService.flushSave()
+      this.themes = profileThemes(this.themes, true)
+      this.setTheme({ accent: goldenLotus.id })
+      return goldenLotus.name
+    })
+
     secureHandle(ipcMain, 'theme:get', null, () => {
       return this.getState()
     })

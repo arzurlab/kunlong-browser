@@ -8,7 +8,9 @@ type Surface = 'page' | 'sidebar' | 'toolbar'
 type Effect = { row: number | null; size: number; speed: number; spin: number }
 
 const snow = { row: null, size: 36, speed: 1, spin: 0.4 }
+const fireflies = { row: null, size: 19, speed: -0.34, spin: 0 }
 const effects = new Map<string, Effect>([
+  ['ide-golden-lotus', fireflies],
   ['ide-christmas', snow],
   ['ide-winter', snow],
   ['ide-new-year', { row: 0, size: 19, speed: 1.35, spin: 2.4 }],
@@ -26,14 +28,15 @@ export const SeasonalEffects = memo(function SeasonalEffects({ surface }: { surf
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx || !effect || !motionEnabled) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const glowing = effect === fireflies
     const image = new Image()
-    image.src = effect.row === null ? crystalUrl : particlesUrl
+    if (!glowing) image.src = effect === snow ? crystalUrl : particlesUrl
     const page = surface === 'page'
     const maxSize = page ? effect.size : effect.size * 0.5
-    const count = page ? (effect.row === null ? 72 : 48) : surface === 'sidebar' ? 12 : 18
+    const count = page ? (effect === snow ? 72 : glowing ? 32 : 48) : surface === 'sidebar' ? 12 : 18
     const particles = Array.from({ length: count }, (_, i) => {
       const depth = Math.random()
-      const detailed = effect.row !== null || i % 4 === 0
+      const detailed = effect !== snow || i % 4 === 0
       return {
         detailed,
         column: Math.floor(Math.random() * 4),
@@ -57,7 +60,8 @@ export const SeasonalEffects = memo(function SeasonalEffects({ surface }: { surf
       last = now
       const { width, height } = canvas
       ctx.clearRect(0, 0, width, height)
-      ctx.fillStyle = document.documentElement.classList.contains('dark') ? '#f3ffff' : '#438a89'
+      const dark = document.documentElement.classList.contains('dark')
+      ctx.fillStyle = dark ? '#f3ffff' : '#438a89'
       for (const f of particles) {
         const path = height + f.size * 2
         f.progress += dt * f.speed / path
@@ -70,7 +74,19 @@ export const SeasonalEffects = memo(function SeasonalEffects({ surface }: { surf
         const x = f.x * width + Math.sin(f.phase) * f.sway
         const y = (effect.speed < 0 ? 1 - f.progress : f.progress) * path - f.size
         ctx.globalAlpha = f.alpha
-        if (f.detailed && image.naturalWidth) {
+        if (glowing) {
+          const pulse = .5 + .5 * Math.sin(f.phase * 2.6)
+          const cy = y + Math.cos(f.phase * 1.7) * f.sway * .36
+          const radius = f.size * .5
+          const light = ctx.createRadialGradient(x, cy, 0, x, cy, radius)
+          light.addColorStop(0, dark ? '#ffffda' : '#a85b04')
+          light.addColorStop(.15, dark ? '#ffdf67' : '#dd8810')
+          light.addColorStop(.24, '#ffc33366')
+          light.addColorStop(1, '#ffc33300')
+          ctx.fillStyle = light
+          ctx.globalAlpha = f.alpha * (.35 + 1.75 * pulse)
+          ctx.fillRect(x - radius, cy - radius, f.size, f.size)
+        } else if (f.detailed && image.naturalWidth) {
           ctx.save()
           ctx.translate(x, y)
           ctx.rotate(f.phase * f.spin)

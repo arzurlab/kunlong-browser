@@ -226,6 +226,7 @@ class LocalStorageService {
       ...(updates.blurLinks !== undefined ? { blurLinks: updates.blurLinks } : {}),
       ...(updates.accentColor !== undefined ? { accentColor: updates.accentColor } : {}),
       ...(updates.accentPreset !== undefined ? { accentPreset: updates.accentPreset } : {}),
+      ...(updates.goldenLotusUnlocked !== undefined ? { goldenLotusUnlocked: updates.goldenLotusUnlocked } : {}),
       ...(updates.webColorScheme !== undefined ? { webColorScheme: updates.webColorScheme } : {}),
       ...(updates.smoothScrolling !== undefined ? { smoothScrolling: updates.smoothScrolling } : {}),
       ...(updates.browserFont !== undefined ? { browserFont: updates.browserFont } : {}),

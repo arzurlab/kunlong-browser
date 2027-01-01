@@ -328,6 +328,7 @@ export const Schemas = {
   certAllow: z.object({ webContentsId: z.number().int().positive(), url: z.string().min(1).max(4096) }),
 
   // Theme
+  themeCode: z.string().max(64),
   themeSet: z.object({
     mode: z.enum(['light', 'dark', 'system']).optional(),
     accent: z.string().optional(),

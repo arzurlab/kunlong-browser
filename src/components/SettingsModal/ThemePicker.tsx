@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Flower2,
+  Gift,
   Leaf,
   MessageCircle,
   PartyPopper,
@@ -24,6 +25,7 @@ interface Props {
 }
 
 const themeIcons: Record<string, typeof TreePine> = {
+  'ide-golden-lotus': Gift,
   'ide-christmas': TreePine,
   'ide-new-year': PartyPopper,
   'ide-spring': Flower2,

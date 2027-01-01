@@ -212,6 +212,7 @@ export interface Settings {
   blurLinks?: boolean;
   accentColor?: string;
   accentPreset?: AccentPreset;
+  goldenLotusUnlocked?: boolean;
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
   themeAnimations?: boolean;
@@ -313,6 +314,7 @@ export interface UpdateSettingsData {
   blurLinks?: boolean;
   accentColor?: string;
   accentPreset?: AccentPreset;
+  goldenLotusUnlocked?: boolean;
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
   themeAnimations?: boolean;
@@ -724,6 +726,7 @@ export interface ElectronAPI {
   theme: {
     get: () => Promise<ThemeState>;
     set: (data: SetThemeData) => Promise<ThemeState>;
+    redeem: (code: string) => Promise<string | null>;
     onChanged?: (callback: (state: ThemeState) => void) => () => void;
   };
   tabs: {
