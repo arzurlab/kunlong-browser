@@ -1,3 +1,5 @@
+import { safeImageUrl } from './sanitizeHtml'
+
 /**
  * Helpers for resolving tab favicons consistently across WebView events and tab UI.
  */
@@ -22,6 +24,14 @@ export function httpOrigin(rawUrl: string | null | undefined): string | null {
 export function fallbackFaviconUrl(rawUrl: string | null | undefined): string | null {
   const origin = httpOrigin(rawUrl)
   return origin ? `${origin}/favicon.ico` : null
+}
+
+export function faviconCandidates(url: string, favicon: string | null | undefined): string[] {
+  const preferred = safeImageUrl(favicon)
+  const fallback = fallbackFaviconUrl(url)
+  const sources = preferred ? [preferred] : []
+  if (fallback && fallback !== preferred) sources.push(fallback)
+  return sources
 }
 
 /**

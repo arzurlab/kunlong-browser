@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fallbackFaviconUrl, httpOrigin, resolveDidFinishLoadFavicon } from '../src/lib/favicon'
+import { faviconCandidates, fallbackFaviconUrl, httpOrigin, resolveDidFinishLoadFavicon } from '../src/lib/favicon'
 
 describe('favicon helpers', () => {
   it('extracts origins only for http and https URLs', () => {
@@ -16,6 +16,16 @@ describe('favicon helpers', () => {
     expect(fallbackFaviconUrl('https://app.example.com/settings')).toBe('https://app.example.com/favicon.ico')
     expect(fallbackFaviconUrl('about:blank')).toBeNull()
     expect(fallbackFaviconUrl('kunlong://start')).toBeNull()
+  })
+
+  it('tries the page icon before the site default, without duplicate or unsafe requests', () => {
+    const url = 'https://example.com/page'
+    const fallback = 'https://example.com/favicon.ico'
+    const icon = 'https://cdn.example.com/icon.png'
+    expect(faviconCandidates(url, icon)).toEqual([icon, fallback])
+    expect(faviconCandidates(url, fallback)).toEqual([fallback])
+    expect(faviconCandidates(url, 'file:///icon.png')).toEqual([fallback])
+    expect(faviconCandidates('about:blank', null)).toEqual([])
   })
 
   it('preserves a tracked page-favicon-updated icon on did-finish-load', () => {

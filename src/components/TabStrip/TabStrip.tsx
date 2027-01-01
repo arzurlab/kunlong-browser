@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Plus,
   X,
-  Globe,
   Volume2,
   VolumeX,
   EyeOff,
@@ -12,7 +11,6 @@ import {
   Copy,
   RotateCw,
   AppWindow,
-  Loader2,
   Moon,
   Columns2,
   ShieldCheck
@@ -20,14 +18,13 @@ import {
 import { toast } from 'sonner'
 import { useTabs } from '@/hooks/useTabs'
 import { useSettings } from '@/hooks/useSettings'
-import { openNewTab, isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
-import { fallbackFaviconUrl } from '@/lib/favicon'
+import { openNewTab, isStartPageUrl } from '@/lib/startPage'
 import { getUnreadCount, stripUnreadPrefix } from '@/lib/liveTabs'
 import { cleanUrl } from '@/lib/urlCleaner'
 import { modKey, isMac } from '@/lib/platform'
 import { WindowControls } from '@/components/TitleBar/WindowControls'
 import { BrandMark } from '@/components/TitleBar/BrandMark'
-import { AppIconImage } from '@/components/AppIconImage'
+import { TabFavicon } from '@/components/TabFavicon'
 import { useDraggingTabId, useTabDrop, tabDragProps, droppedOutside, type DropPosition } from '@/components/Sidebar/TabReorder'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useSmartStore } from '@/store/useSmartStore'
@@ -76,57 +73,6 @@ const ReadingProgressLine: React.FC<{ tabId: string; color: string; active: bool
         className="block h-full rounded-full transition-[width] duration-300"
         style={{ width: `${Math.round(progress * 100)}%`, backgroundColor: `${color}cc` }}
       />
-    </span>
-  )
-}
-
-/** Tab favicon with loading state, start-page icon, broken-image fallback, and dark-mode contrast chip */
-const TabFavicon: React.FC<{ tab: Tab; className?: string; plate?: boolean }> = ({
-  tab,
-  className = 'w-3.5 h-3.5',
-  plate = true
-}) => {
-  const loading = useBrowserStore((s) => !!s.loadingTabs[tab.id])
-  const [failed, setFailed] = useState(false)
-  const isStart = isStartPageUrl(tab.url)
-
-  const src = tab.favicon || (!isStart ? fallbackFaviconUrl(tab.url) : null)
-
-  useEffect(() => {
-    setFailed(false)
-  }, [src])
-
-  const icon = loading ? (
-    <Loader2 className={`${className} shrink-0 animate-spin text-primary`} aria-label="Loading" />
-  ) : src && !failed ? (
-    <img
-      src={src}
-      alt=""
-      className={`${className} shrink-0 rounded-[3px] object-contain`}
-      draggable={false}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-    />
-  ) : isStart ? (
-    isPrivateStartUrl(tab.url) ? (
-      <EyeOff className={`${className} shrink-0 text-violet-500`} />
-    ) : (
-      <AppIconImage
-        alt=""
-        className={`${className} shrink-0`}
-        draggable={false}
-      />
-    )
-  ) : tab.isPrivate ? (
-    <EyeOff className={`${className} shrink-0 text-violet-500`} />
-  ) : (
-    <Globe className={`${className} shrink-0 text-muted-foreground/80`} />
-  )
-
-  if (!plate) return icon
-  return (
-    <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center rounded-[5px] dark:bg-white/[0.07] bg-transparent">
-      {icon}
     </span>
   )
 }
@@ -379,7 +325,7 @@ const HorizonTab: React.FC<HorizonTabProps> = React.memo(
                       />
                     )}
 
-                    <TabFavicon tab={tab} />
+                    <TabFavicon tab={tab} active={active} />
 
                     {collapsed ? (
                       <>
@@ -662,7 +608,7 @@ export const TabStrip: React.FC<{ spaceMenu: React.ReactNode }> = ({ spaceMenu }
                     style={active ? { borderColor: `${accent}50`, boxShadow: `0 0 8px ${accent}22` } : undefined}
                   >
                     {indicator}
-                    <TabFavicon tab={tab} plate={false} />
+                    <TabFavicon tab={tab} active={active} plate={false} />
                     {active && (
                       <span
                         className="absolute left-1.5 right-1.5 bottom-0.5 h-[2px] rounded-full"

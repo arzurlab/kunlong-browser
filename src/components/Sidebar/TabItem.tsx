@@ -1,9 +1,8 @@
-import React, { useContext, useEffect, useState } from 'react'
-import { X, Globe, Pin, PinOff, Copy, Plus, RotateCw, Code2, Volume2, VolumeX, Moon, ShieldCheck, EyeOff, Columns2, FolderPlus, Folder, FolderMinus, AppWindow, Loader2 } from 'lucide-react'
-import { AppIconImage } from '@/components/AppIconImage'
+import React, { useContext } from 'react'
+import { X, Pin, PinOff, Copy, Plus, RotateCw, Code2, Volume2, VolumeX, Moon, ShieldCheck, EyeOff, Columns2, FolderPlus, Folder, FolderMinus, AppWindow } from 'lucide-react'
+import { TabFavicon } from '@/components/TabFavicon'
 import { getUnreadCount, stripUnreadPrefix } from '@/lib/liveTabs'
-import { isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
-import { fallbackFaviconUrl } from '@/lib/favicon'
+import { isStartPageUrl } from '@/lib/startPage'
 import { groupById, groupPathLabel, resolveGroupColor } from '@/lib/tabGroups'
 import { TabGroupContext, TAB_DRAG_TYPE } from './TabGroupContext'
 import { useThumbnailStore } from '@/store/useThumbnailStore'
@@ -60,18 +59,15 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
   onCloseOthers,
   onCloseToRight
 }) => {
-  const [faviconError, setFaviconError] = useState(false)
   const t = useT()
   const isolated = useBrowserStore((s) => !!s.spaces.find((sp) => sp.id === tab.spaceId)?.isolated)
   const movable = canMoveToNewWindow(tab, isolated)
-  const loading = useBrowserStore((s) => !!s.loadingTabs[tab.id])
   const blurLinks = useBrowserStore((s) => !!s.settings?.blurLinks)
   const thumbnail = useThumbnailStore((s) => s.thumbs[tab.id]?.dataUrl)
   // Reading progress of the page (thin bar under the title); only while partly read
   const progress = useSmartStore((s) => s.progress[tab.id])
   const showProgress = progress !== undefined && progress > 0.03 && progress < 0.97
   const groupCtx = useContext(TabGroupContext)
-  const isStart = isStartPageUrl(tab.url)
   // Live Work badge: unread count from titles like "(3) Slack" or "Inbox (12)"
   const unread = getUnreadCount(tab.title)
   const displayTitle = unread ? stripUnreadPrefix(tab.title) : tab.title
@@ -139,15 +135,6 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
     navigator.clipboard.writeText(tab.url)
   }
 
-  // Favicon calculation
-  const faviconSrc = tab.favicon || (!isStart ? fallbackFaviconUrl(tab.url) : null)
-
-  // Reset error state whenever the candidate favicon URL changes (e.g. page-favicon-updated
-  // arrives after a /favicon.ico 404, or the tab navigates to another site).
-  useEffect(() => {
-    setFaviconError(false)
-  }, [faviconSrc])
-
   const handleMouseDown = (e: React.MouseEvent) => {
     // Prevent middle-click autoscroll when the sidebar tab list is scrollable so auxclick closes the tab
     if (e.button === 1) e.preventDefault()
@@ -193,25 +180,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
 
       {/* Favicon with Dark Mode Contrast Protection */}
       <div className="w-5 h-5 shrink-0 flex items-center justify-center rounded-md p-0.5 dark:bg-white/[0.08] bg-transparent transition-colors">
-        {loading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" aria-label="Loading" />
-        ) : faviconSrc && !faviconError ? (
-          <img
-            src={faviconSrc}
-            alt=""
-            className="w-3.5 h-3.5 object-contain rounded-xs"
-            referrerPolicy="no-referrer"
-            onError={() => setFaviconError(true)}
-          />
-        ) : isStart ? (
-          isPrivateStartUrl(tab.url) ? (
-            <EyeOff className="w-3.5 h-3.5 text-violet-500" />
-          ) : (
-            <AppIconImage alt="" className="w-3.5 h-3.5" draggable={false} />
-          )
-        ) : (
-          <Globe className="w-3.5 h-3.5 opacity-60 text-muted-foreground" />
-        )}
+        <TabFavicon tab={tab} active={isActive} plate={false} />
       </div>
 
       {/* Live Work unread badge, else subtle pinned indicator dot (hidden on hover so close button replaces it) */}
@@ -269,25 +238,7 @@ export const TabItem: React.FC<TabItemProps> = React.memo(({
 
       {/* Favicon with Dark Mode Contrast Protection */}
       <div className="w-5 h-5 shrink-0 flex items-center justify-center rounded-md p-0.5 dark:bg-white/[0.08] bg-transparent transition-colors">
-        {loading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" aria-label="Loading" />
-        ) : faviconSrc && !faviconError ? (
-          <img
-            src={faviconSrc}
-            alt=""
-            className="w-3.5 h-3.5 object-contain rounded-xs"
-            referrerPolicy="no-referrer"
-            onError={() => setFaviconError(true)}
-          />
-        ) : isStart ? (
-          isPrivateStartUrl(tab.url) ? (
-            <EyeOff className="w-3.5 h-3.5 text-violet-500" />
-          ) : (
-            <AppIconImage alt="" className="w-3.5 h-3.5" draggable={false} />
-          )
-        ) : (
-          <Globe className="w-3.5 h-3.5 opacity-60 text-muted-foreground" />
-        )}
+        <TabFavicon tab={tab} active={isActive} plate={false} />
       </div>
 
       {/* Tab Title */}

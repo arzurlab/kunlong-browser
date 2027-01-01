@@ -192,7 +192,11 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
   const partitionRef = useRef(partition)
   const currentNavUrlRef = useRef(tab.url)
   const lastNavigatedFromWebviewUrlRef = useRef<string>(tab.url)
-  const faviconForOriginRef = useRef<TrackedFavicon | null>(null)
+  // Keep the icon's original URL separate from title/navigation updates that change tab.url.
+  const initialOrigin = httpOrigin(tab.url)
+  const faviconForOriginRef = useRef<TrackedFavicon | null>(
+    initialOrigin && tab.favicon ? { origin: initialOrigin, favicon: tab.favicon } : null
+  )
 
   const onUpdateTabRef = useRef(onUpdateTab)
   onUpdateTabRef.current = onUpdateTab
@@ -455,9 +459,7 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
         const currentTitle = el.getTitle() || tab.title
         const favicon = resolveDidFinishLoadFavicon({
           currentUrl,
-          trackedFavicon: faviconForOriginRef.current,
-          tabUrl: tabRef.current.url,
-          tabFavicon: tabRef.current.favicon
+          trackedFavicon: faviconForOriginRef.current
         })
 
         if (currentUrl && currentUrl !== 'about:blank') {
