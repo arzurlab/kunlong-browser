@@ -235,6 +235,7 @@ export interface SharedStartLayoutProps {
   showShortcuts: boolean
   showBento: boolean
   showNavLinks?: boolean
+  hiddenNavLinks?: string[]
   hiddenCount: number
   wallpaper: StartPageWallpaper
   customBgUrl: string
@@ -276,14 +277,20 @@ const SpaceDot: React.FC<{ accent: string }> = ({ accent }) => (
   </span>
 )
 
-const LibraryNavBar: React.FC<{ compact?: boolean; paneWidth?: number }> = ({ compact = false, paneWidth = 0 }) => {
+const LibraryNavBar: React.FC<{ compact?: boolean; paneWidth?: number; hiddenLinks?: string[] }> = ({
+  compact = false,
+  paneWidth = 0,
+  hiddenLinks = []
+}) => {
   const hasBadge = useThemeStore(state => state.rewards.some(isBadge))
   // Hide completely in very narrow panes (3-pane / 4-pane split)
   if (paneWidth > 0 && paneWidth < 600) return null
   const iconOnly = paneWidth > 0 && paneWidth < (hasBadge ? 1360 : 1080)
+  const visibleLinks = LIBRARY_LINKS.filter((item) => !hiddenLinks.includes(item.label))
+  if (visibleLinks.length === 0) return null
   return (
     <nav aria-label="Quick library navigation" className="hidden xl:flex items-center gap-0.5 shrink-0">
-      {LIBRARY_LINKS.map(({ label, icon: Icon, event }) => (
+      {visibleLinks.map(({ label, icon: Icon, event }) => (
         <button
           key={label}
           type="button"
@@ -462,6 +469,7 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     showShortcuts,
     showBento,
     showNavLinks = true,
+    hiddenNavLinks = [],
     hiddenCount,
     wallpaper,
     customBgUrl,
@@ -546,7 +554,7 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               </span>
             </div>
 
-            {showNavLinks && <LibraryNavBar paneWidth={paneWidth} />}
+            {showNavLinks && <LibraryNavBar paneWidth={paneWidth} hiddenLinks={hiddenNavLinks} />}
 
             <div className="flex items-center gap-1.5 shrink-0">
               {headerControls}
@@ -948,6 +956,7 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     showShortcuts,
     showBento,
     showNavLinks = true,
+    hiddenNavLinks = [],
     hiddenCount,
     wallpaper,
     customBgUrl,
@@ -1017,7 +1026,7 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
           </div>
           {showNavLinks && (
             <div className="px-2 py-1 rounded-full bg-card/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08] hidden xl:block">
-              <LibraryNavBar compact paneWidth={paneWidth} />
+              <LibraryNavBar compact paneWidth={paneWidth} hiddenLinks={hiddenNavLinks} />
             </div>
           )}
           <div className="flex items-center gap-1.5 shrink-0">
@@ -1290,6 +1299,7 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     showShortcuts,
     showBento,
     showNavLinks = true,
+    hiddenNavLinks = [],
     hiddenCount,
     wallpaper,
     customBgUrl,
@@ -1630,6 +1640,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     showShortcuts,
     showBento,
     showNavLinks = true,
+    hiddenNavLinks = [],
     hiddenCount,
     wallpaper,
     customBgUrl,
@@ -1786,34 +1797,69 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               <AppIconImage alt="Kunlong" className="w-5 h-5 shrink-0" draggable={false} />
             </div>
 
-            <nav aria-label="KrongDevs start navigation" className="flex items-center gap-4 sm:gap-6 min-w-0">
-              {showNavLinks && (
-                <>
-                  <span className="relative py-1 text-xs sm:text-[13px] font-semibold tracking-wide whitespace-nowrap" style={{ color: accent }}>
+            {showNavLinks && (() => {
+              const visibleNavLinks = isPaneCompact
+                ? []
+                : LIBRARY_LINKS.slice(0, 4).filter((item) => !hiddenNavLinks.includes(item.label))
+              const hasLinks = visibleNavLinks.length > 0
+
+              if (!hasLinks) {
+                return (
+                  <div className="inline-flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: accent, boxShadow: `0 0 10px ${accent}` }}
+                    />
+                    <span className="text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] text-foreground/90 whitespace-nowrap">
+                      {spaceName || 'Home'}
+                    </span>
+                  </div>
+                )
+              }
+
+              return (
+                <nav
+                  aria-label="KrongDevs start navigation"
+                  className="flex items-center gap-3.5 min-w-0"
+                >
+                  {/* Active space: clean architectural label with glowing bottom indicator */}
+                  <span className="relative inline-flex items-center gap-2 py-1 text-xs font-bold uppercase tracking-[0.18em] text-foreground whitespace-nowrap">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: accent, boxShadow: `0 0 10px ${accent}` }}
+                    />
                     {spaceName || 'Home'}
                     <span
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full"
-                      style={{ backgroundColor: accent }}
+                      className="pointer-events-none absolute left-0 right-0 -bottom-0.5 h-[1.5px] rounded-full"
+                      style={{
+                        background: `linear-gradient(90deg, ${accent}, ${accent}33)`
+                      }}
+                      aria-hidden
                     />
                   </span>
 
-                  {!isPaneCompact && (
-                    <div className="hidden lg:flex items-center gap-5">
-                      {LIBRARY_LINKS.slice(0, 4).map(({ label, event }) => (
-                        <button
-                          key={label}
-                          type="button"
-                          onClick={() => window.dispatchEvent(new CustomEvent(event))}
-                          className="text-xs sm:text-[13px] font-medium text-foreground/75 hover:text-foreground transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </nav>
+                  <span
+                    className="hidden lg:block h-4 w-px bg-foreground/15 shrink-0"
+                    aria-hidden
+                  />
+
+                  {/* Minimal rounded-xl glass link strip (no nested pill borders) */}
+                  <div className="hidden lg:flex items-center gap-0.5 p-1 rounded-xl border border-border/50 dark:border-white/[0.08] bg-background/40 dark:bg-[#090c14]/50 backdrop-blur-md">
+                    {visibleNavLinks.map(({ label, icon: Icon, event }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent(event))}
+                        className="group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium text-foreground/65 hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08] transition-all duration-150 cursor-pointer whitespace-nowrap"
+                      >
+                        <Icon className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </nav>
+              )
+            })()}
           </header>
 
           {/* RIGHT-EDGE VERTICAL SECTION RAIL (01 / 02 — synced with Activity / Notes) */}
@@ -2170,7 +2216,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                         <button
                           type="button"
                           onClick={onRestoreShortcuts}
-                          className="h-7 px-2 rounded-full text-[10.5px] font-medium text-muted-foreground/80 hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer whitespace-nowrap"
+                          className="h-9 px-2.5 rounded-xl border border-border/50 dark:border-white/[0.08] bg-foreground/[0.04] dark:bg-white/[0.04] text-[10.5px] font-semibold text-muted-foreground/85 hover:text-foreground hover:bg-foreground/[0.09] dark:hover:bg-white/[0.1] transition-colors cursor-pointer whitespace-nowrap"
                         >
                           +{hiddenCount}
                         </button>

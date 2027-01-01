@@ -81,6 +81,7 @@ import {
   ClassicStartLayout,
   KrongDevsStartLayout,
   LAYOUT_OPTIONS,
+  LIBRARY_LINKS,
   WALLPAPER_OPTIONS,
   LayoutPreviewThumb,
   type StartPageLayout,
@@ -139,6 +140,7 @@ interface StartPagePrefs {
   showShortcuts: boolean
   showBento: boolean
   showNavLinks: boolean
+  hiddenNavLinks: string[]
   compactMode: boolean
 }
 
@@ -181,6 +183,7 @@ const DEFAULT_PREFS: StartPagePrefs = {
   showShortcuts: true,
   showBento: true,
   showNavLinks: true,
+  hiddenNavLinks: [],
   compactMode: false
 }
 
@@ -390,6 +393,9 @@ function loadPrefs(): StartPagePrefs {
       showBento: typeof raw.showBento === 'boolean' ? raw.showBento : DEFAULT_PREFS.showBento,
       showNavLinks:
         typeof raw.showNavLinks === 'boolean' ? raw.showNavLinks : DEFAULT_PREFS.showNavLinks,
+      hiddenNavLinks: Array.isArray(raw.hiddenNavLinks)
+        ? raw.hiddenNavLinks.filter((v: unknown): v is string => typeof v === 'string')
+        : DEFAULT_PREFS.hiddenNavLinks,
       compactMode: typeof raw.compactMode === 'boolean' ? raw.compactMode : DEFAULT_PREFS.compactMode
     }
   } catch {
@@ -2177,16 +2183,46 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
               ['compactMode', 'Compact Mode']
             ] as const
           ).map(([key, label]) => (
-            <label
-              key={key}
-              className="flex items-center justify-between gap-2 text-xs text-foreground/90 cursor-pointer py-0.5"
-            >
-              <span>{label}</span>
-              <Switch
-                checked={prefs[key]}
-                onCheckedChange={(checked) => updatePref(key, checked)}
-              />
-            </label>
+            <div key={key}>
+              <label className="flex items-center justify-between gap-2 text-xs text-foreground/90 cursor-pointer py-0.5">
+                <span>{label}</span>
+                <Switch
+                  checked={prefs[key]}
+                  onCheckedChange={(checked) => updatePref(key, checked)}
+                />
+              </label>
+
+              {key === 'showNavLinks' && prefs.showNavLinks && (
+                <div className="mt-1.5 mb-1 pl-2.5 border-l border-border/60 flex flex-wrap gap-1.5">
+                  {LIBRARY_LINKS.filter(
+                    ({ label: navLabel }) => navLabel !== 'Extensions' && navLabel !== 'Settings'
+                  ).map(({ label: navLabel, icon: NavIcon }) => {
+                    const enabled = !prefs.hiddenNavLinks.includes(navLabel)
+                    return (
+                      <button
+                        key={navLabel}
+                        type="button"
+                        aria-pressed={enabled}
+                        onClick={() => {
+                          const next = enabled
+                            ? [...prefs.hiddenNavLinks, navLabel]
+                            : prefs.hiddenNavLinks.filter((l) => l !== navLabel)
+                          updatePref('hiddenNavLinks', next)
+                        }}
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10.5px] font-medium border transition-colors cursor-pointer ${
+                          enabled
+                            ? 'bg-primary/15 text-primary border-primary/40 hover:bg-primary/20'
+                            : 'bg-muted/40 text-muted-foreground border-border/60 hover:text-foreground'
+                        }`}
+                      >
+                        <NavIcon className="w-3 h-3 shrink-0" />
+                        <span>{navLabel}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
           ))}
         </div>
 
@@ -2878,6 +2914,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     showShortcuts: prefs.showShortcuts,
     showBento: prefs.showBento,
     showNavLinks: prefs.showNavLinks,
+    hiddenNavLinks: prefs.hiddenNavLinks,
     hiddenCount,
     wallpaper,
     customBgUrl: prefs.customBgUrl,
