@@ -26,7 +26,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/ipc'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useSpaces } from '@/hooks/useSpaces'
-import { useTabs } from '@/hooks/useTabs'
+import { openHistoryEntry } from '@/lib/openHistoryEntry'
 import { modKey } from '@/lib/platform'
 import { isPrivateWindow } from '@/lib/privateWindow'
 import type { HistoryEntry, HistoryClearRange } from '@/types/api'
@@ -46,8 +46,7 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
   const isOpen = propOpen !== undefined ? propOpen : storeOpen
   const setIsOpen = propOnOpenChange || setStoreOpen
 
-  const { spaces, activeSpaceId } = useSpaces()
-  const { createTab, setActiveTab } = useTabs(activeSpaceId)
+  const { spaces } = useSpaces()
 
   const [entries, setEntries] = useState<HistoryEntry[]>([])
   const [loading, setLoading] = useState(false)
@@ -117,27 +116,13 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
   }
 
   // Open URL in active space or as a new tab
-  const handleOpenUrl = async (url: string, newTab = false) => {
-    setIsOpen(false)
-    if (!activeSpaceId) return
-
-    if (newTab) {
-      try {
-        const tab = await createTab({
-          spaceId: activeSpaceId,
-          url,
-          title: 'Loading...'
-        })
-        setActiveTab(tab.id)
-      } catch (err) {
-        console.error('Failed to open tab from history:', err)
-      }
-    } else {
-      window.dispatchEvent(
-        new CustomEvent('tct:webview-navigate', {
-          detail: { url }
-        })
-      )
+  const handleOpenUrl = async (item: HistoryEntry, newTab = false) => {
+    try {
+      await openHistoryEntry(item, newTab)
+      setIsOpen(false)
+    } catch (err) {
+      console.error('[History] Failed to open page:', err)
+      toast.error('Failed to open page from history.')
     }
   }
 
@@ -388,7 +373,7 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
                       return (
                         <div
                           key={item.id}
-                          onClick={() => handleOpenUrl(item.url, false)}
+                          onClick={() => handleOpenUrl(item)}
                           className="group flex items-center justify-between gap-3 px-3 py-2 rounded-xl hover:bg-muted/60 border border-transparent hover:border-border transition-all cursor-pointer"
                         >
                           {/* Left: Favicon + Time + Title & URL */}
@@ -461,7 +446,7 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  handleOpenUrl(item.url, true)
+                                  handleOpenUrl(item, true)
                                 }}
                                 className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                                 title="Open in New Tab"
