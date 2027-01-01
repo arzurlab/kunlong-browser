@@ -34,7 +34,7 @@ it('batches accent changes through profile storage without touching website colo
 })
 
 
-it.each(['OG', 'FOUNDER', 'KUNLONG-OG', 'GOLDEN-LOTUS', 'MIDNIGHT', 'ANGKOR-2027', 'VIP-2027', 'KRONGDEV',
+it.each(['OG', 'FOUNDER', 'KUNLONG-OG', 'JADE-LOTUS', 'MIDNIGHT', 'ANGKOR-2027', 'VIP-2027', 'KRONGDEV',
   'EXPLORER', 'APSARA', 'TONLE-SAP', 'KOUPREY', 'MEKONG-RIVER', 'RUMDUOL', 'NAGA', 'POLAR-LIGHTS', 'MEKONG', 'SAKURA'])(
   'reports a repeat %s redemption without changing the profile or active theme',
   code => {

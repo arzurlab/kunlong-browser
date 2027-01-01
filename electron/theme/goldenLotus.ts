@@ -4,7 +4,7 @@ import type { BrowserTheme } from '../../shared/browserThemes'
 
 export const goldenLotus: BrowserTheme = {
   id: 'ide-golden-lotus',
-  name: 'Golden Khmer',
+  name: 'Jade Lotus',
   hex: '#f5cb6e',
   lightPrimary: '#845506',
   darkPrimary: '#f5cb6e',
@@ -15,7 +15,7 @@ export const goldenLotus: BrowserTheme = {
 
 const themes: BrowserTheme[] = [
   {
-    id: 'ide-founder', name: "Founder's Edition", hex: '#e8b86d',
+    id: 'ide-founder', name: 'OG Edition', hex: '#e8b86d',
     lightPrimary: '#7d4f16', darkPrimary: '#e8b86d',
     light: { background: '#faf6f0', chrome: '#ede4d6', foreground: '#201812' },
     dark: { background: '#0d0c0b', chrome: '#070606', foreground: '#f7efe2' }
@@ -49,7 +49,7 @@ const codes = new Map([
   ['8b20a604ef25562b013b3a847b0cd43671686731994e591282f6e5dc6e755517', 'mekong'],
   ['8b3229c4094e1fe1e31b4f23d717984312ac4746b0b787c689a08f09f835addf', 'sakura'],
   ['480ce51191a368a85f6b11206d5b4c86d3db78e17036633ae987bcdddee3aa4c', 'ide-founder'],
-  ['4cd12d842cf68c78b162ec764577af90035877ea590b5ec192fffdf7da49ff14', goldenLotus.id],
+  ['0c1d1e7bc66d2ce940c61d412322ac0c6e19d2be1eb0dd0382c3d65e40354200', goldenLotus.id],
   ['86ddebd5d4146903289e6fcf169d721cda3a0ee0de7192280c11bbc2b6a6b565', 'ide-midnight-galaxy'],
   ['965aad7888c2e6b1bb33517d8a749e7dab14701b42b2eb332097f03a4ddd42a3', 'ide-krongdev'],
   ['29d1ac55e3d78ef6a3062ad956a05aee68e7167c12d0cc5b216c795167ed91e4', 'angkor'],

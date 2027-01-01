@@ -255,7 +255,7 @@ export function FounderEdition() {
             KUNLONG OG
           </text>
           <text x="0" y="75" fontFamily="Georgia, 'Times New Roman', serif" fontSize="27" fontWeight="600" letterSpacing="-0.3" fill={ink}>
-            Founder’s Edition
+            OG Edition
           </text>
           <g transform="translate(0 86)">
             <line x1="0" y1="0" x2="112" y2="0" stroke={gold} strokeOpacity=".42" />

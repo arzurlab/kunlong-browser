@@ -220,7 +220,7 @@ export function GoldenLotus() {
             letterSpacing="-0.7"
             fill={ink}
           >
-            Golden <tspan fill={gold}>Khmer</tspan>
+            Jade <tspan fill={gold}>Lotus</tspan>
           </text>
           <g transform="translate(0 86)">
             <line x1="0" y1="0" x2="26" y2="0" stroke={gold} strokeWidth="1.4" strokeLinecap="round" strokeOpacity=".85" />

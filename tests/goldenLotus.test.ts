@@ -17,7 +17,7 @@ it('keeps one unlocked theme across catalog changes without modifying the public
 
 it.each([
   ['KUNLONG-OG', 'ide-founder'],
-  [' golden-lotus ', 'ide-golden-lotus'],
+  [' jade-lotus ', 'ide-golden-lotus'],
   ['MIDNIGHT', 'ide-midnight-galaxy'],
   ['ANGKOR-2027', 'angkor'],
   ['KRONGDEV', 'ide-krongdev'],
