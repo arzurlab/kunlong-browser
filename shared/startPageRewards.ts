@@ -15,7 +15,11 @@ export const wallpapers = {
   angkor: 'Angkor Wat',
   polar: 'Northern Lights',
   mekong: 'Mekong Sunset',
-  sakura: 'Sakura Moon'
+  sakura: 'Sakura Moon',
+  cardamom: 'Cardamom Rainforest',
+  kohrong: 'Koh Rong Lagoon',
+  tonlesap: 'Tonle Sap Lake',
+  fuji: 'Mount Fuji Dawn'
 }
 
 export type BadgeId = keyof typeof badges

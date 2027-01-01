@@ -33,6 +33,10 @@ it.each([
   ['POLAR-LIGHTS', 'polar'],
   ['MEKONG', 'mekong'],
   ['SAKURA', 'sakura'],
+  ['CARDAMOM', 'cardamom'],
+  ['KOH-RONG', 'kohrong'],
+  ['TONLE-LAKE', 'tonlesap'],
+  ['FUJI-DAWN', 'fuji'],
   ['VIP-2027', 'vip']
 ])('unlocks the correct reward for %s', (code, id) => {
   expect(rewardForCode(code)?.id).toBe(id)

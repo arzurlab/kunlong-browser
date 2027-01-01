@@ -35,7 +35,8 @@ it('batches accent changes through profile storage without touching website colo
 
 
 it.each(['OG', 'FOUNDER', 'KUNLONG-OG', 'JADE-LOTUS', 'MIDNIGHT', 'ANGKOR-2027', 'VIP-2027', 'KRONGDEV',
-  'EXPLORER', 'APSARA', 'TONLE-SAP', 'KOUPREY', 'MEKONG-RIVER', 'RUMDUOL', 'NAGA', 'POLAR-LIGHTS', 'MEKONG', 'SAKURA'])(
+  'EXPLORER', 'APSARA', 'TONLE-SAP', 'KOUPREY', 'MEKONG-RIVER', 'RUMDUOL', 'NAGA', 'POLAR-LIGHTS', 'MEKONG', 'SAKURA',
+  'CARDAMOM', 'KOH-RONG', 'TONLE-LAKE', 'FUJI-DAWN'])(
   'reports a repeat %s redemption without changing the profile or active theme',
   code => {
     const reward = themeManager.redeem(code)
