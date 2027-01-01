@@ -69,19 +69,27 @@
   inset-inline: 0;
 }
 
-:root[data-accent='ide-khmer-new-year'] .start-page::before,
-:root[data-accent='ide-khmer-new-year'] .start-page::after {
+/* Clip the extra width needed for the swaying pennants inside the page. */
+.khmer-garland {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--garland-height);
+  overflow: clip;
+  z-index: 31;
+  pointer-events: none;
+}
+
+:root[data-accent='ide-khmer-new-year'] .khmer-garland::before,
+:root[data-accent='ide-khmer-new-year'] .khmer-garland::after {
   content: '';
   position: absolute;
   inset: 0 -10px auto;
-  height: var(--garland-height);
-  z-index: 31;
-  pointer-events: none;
+  height: 100%;
   transform-origin: center top;
   background: url('../assets/khmer-pennants.svg') center top / auto 100% repeat-x;
 }
 
-:root[data-accent='ide-khmer-new-year'] .start-page::after {
+:root[data-accent='ide-khmer-new-year'] .khmer-garland::after {
   background-image: url('../assets/khmer-star.svg');
 }
 
@@ -143,11 +151,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-accent='ide-khmer-new-year'] [data-theme-motion='on'] .start-page::before {
+  :root[data-accent='ide-khmer-new-year'] [data-theme-motion='on'] .khmer-garland::before {
     animation: khmer-breeze 4.8s ease-in-out infinite;
   }
 
-  :root[data-accent='ide-khmer-new-year'] [data-theme-motion='on'] .start-page::after {
+  :root[data-accent='ide-khmer-new-year'] [data-theme-motion='on'] .khmer-garland::after {
     animation: khmer-garland 1.9s ease-in-out infinite alternate;
   }
 

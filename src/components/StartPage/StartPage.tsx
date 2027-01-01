@@ -2998,6 +2998,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
       }}
       data-lenis-prevent
     >
+      {isActive && fitStartPage && <div aria-hidden="true" className="khmer-garland" />}
       {isActive && (
         <div aria-hidden="true" className="sticky top-0 z-30 h-0 pointer-events-none">
           <SeasonalEffects surface="page" />
