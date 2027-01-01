@@ -67,6 +67,8 @@ import { resolveIsDark } from '@/lib/theme'
 import { useThemeStore } from '@/store/useThemeStore'
 import { NewYearCountdown } from '@/components/NewYearCountdown'
 import { ThemeScene } from '@/components/ThemeScene'
+import { KhmerCornerArt } from '@/components/KhmerVillage'
+import { LionDance } from '@/components/LionDance'
 import { SeasonalEffects } from '@/components/SeasonalEffects'
 import { soundscape, type SoundscapeType } from '@/lib/soundscapes'
 import type { BookmarkItem, DownloadRecord, HistoryEntry, Tab } from '@/types/api'
@@ -515,6 +517,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const [prefs, setPrefs] = useState<StartPagePrefs>(loadPrefs)
   const [customizeOpen, setCustomizeOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const layoutRef = useRef<HTMLDivElement>(null)
   const [paneWidth, setPaneWidth] = useState(0)
 
   useEffect(() => {
@@ -596,6 +599,41 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const detectedBang = useMemo(() => parseSearchBang(query), [query])
   const baseEngine: SearchEngineId =
     sessionEngine && isSearchEngineId(sessionEngine) ? sessionEngine : defaultEngine
+  const activeAccent = useThemeStore(state => state.accent)
+  const fitStartPage = activeAccent === 'ide-khmer-new-year'
+  React.useLayoutEffect(() => {
+    const pane = rootRef.current
+    const layout = layoutRef.current
+    if (!fitStartPage || !isActive || !pane || !layout) return
+
+    // Measure the dashboard alone so the garland and corner art stay full size.
+    const fit = () => {
+      const available = pane.clientHeight - parseFloat(getComputedStyle(pane).paddingTop)
+      if (available <= 0) return
+      let scale = 1
+      layout.style.zoom = '1'
+      // Text wrapping and grid columns can change as the layout scales.
+      for (let pass = 0; pass < 4; pass++) {
+        const height = layout.getBoundingClientRect().height
+        if (height <= available + 0.5) break
+        scale *= (available - 1) / height
+        layout.style.zoom = String(scale)
+      }
+    }
+    fit()
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(fit)
+    })
+    observer.observe(pane)
+    observer.observe(layout)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+      layout.style.removeProperty('zoom')
+    }
+  }, [fitStartPage, isActive, prefs.layout, paneWidth])
   const effectiveEngine: SearchEngineId = detectedBang ? detectedBang.engineId : baseEngine
   const effectiveEngineMeta = SEARCH_ENGINES[effectiveEngine] || SEARCH_ENGINES[DEFAULT_ENGINE]
   const effectiveQuery = detectedBang ? detectedBang.cleanQuery : query
@@ -2918,7 +2956,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   return (
     <div
       ref={rootRef}
-      className="bg-background overflow-y-auto overflow-x-hidden flex flex-col"
+      className="start-page bg-background overflow-y-auto overflow-x-hidden flex flex-col"
       style={{
         display: 'flex',
         visibility: isActive ? 'visible' : 'hidden',
@@ -2941,10 +2979,14 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
           <div className="christmas-lights" />
         </div>
       )}
-      {prefs.layout === 'lumora' && <LumoraStartLayout {...sharedLayoutProps} />}
-      {prefs.layout === 'zen' && <ZenStartLayout {...sharedLayoutProps} />}
-      {prefs.layout === 'cutout' && <CutoutStartLayout {...sharedLayoutProps} />}
-      {prefs.layout === 'classic' && <ClassicStartLayout {...sharedLayoutProps} />}
+      <div ref={layoutRef} className={fitStartPage ? 'flex flex-col grow shrink-0' : 'contents'}>
+        {prefs.layout === 'lumora' && <LumoraStartLayout {...sharedLayoutProps} />}
+        {prefs.layout === 'zen' && <ZenStartLayout {...sharedLayoutProps} />}
+        {prefs.layout === 'cutout' && <CutoutStartLayout {...sharedLayoutProps} />}
+        {prefs.layout === 'classic' && <ClassicStartLayout {...sharedLayoutProps} />}
+      </div>
+      {isActive && fitStartPage && <KhmerCornerArt />}
+      {isActive && activeAccent === 'ide-chinese-new-year' && <LionDance />}
 
       {/* Keyboard Shortcuts Cheat Sheet Overlay (?) */}
       {shortcutsHelpOpen && (

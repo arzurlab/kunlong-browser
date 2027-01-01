@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="48" viewBox="0 0 440 48">
+  <defs>
+    <g id="flag">
+      <path d="M-11 0H11L0 20Z" fill="currentColor" stroke="#ffde90" stroke-width=".9" stroke-linejoin="round"/>
+      <path d="M-10 .5H0V19Z" fill="#fff" opacity=".22"/>
+      <path d="M-7 3L0 15L7 3" fill="none" stroke="#fff4d1" stroke-opacity=".54"/>
+    </g>
+    <g id="strand">
+      <path d="M0 2Q110 49 220 2" stroke="#aa6120" stroke-width="3" fill="none"/>
+      <path d="M0 1Q110 48 220 1" stroke="#ffe598" stroke-width="1.6" fill="none"/>
+      <use href="#flag" transform="translate(29 12.3) rotate(17)" color="#ff3c5d"/>
+      <use href="#flag" transform="translate(56 19.3) rotate(12)" color="#ffb51a"/>
+      <use href="#flag" transform="translate(83 23.6) rotate(6)" color="#00b48d"/>
+      <use href="#flag" transform="translate(137 23.6) rotate(-6)" color="#ff632f"/>
+      <use href="#flag" transform="translate(164 19.3) rotate(-12)" color="#3675ea"/>
+      <use href="#flag" transform="translate(191 12.3) rotate(-17)" color="#ffd043"/>
+      <g transform="translate(0 7)">
+        <circle cx="110" cy="18" r="3" fill="#ffdf85"/>
+        <path d="M110 20L116 27L110 34L104 27Z" fill="#d72545" stroke="#ffe090" stroke-width="1.6"/>
+        <path d="M110 24L112 27L110 30L108 27Z" fill="#ffde77"/>
+        <path stroke="#efc673" d="M110 34V38"/>
+        <circle cx="110" cy="38" r="1.7" fill="#fff1b5"/>
+      </g>
+    </g>
+  </defs>
+  <use href="#strand"/>
+  <use href="#strand" transform="translate(220 0)"/>
+</svg>

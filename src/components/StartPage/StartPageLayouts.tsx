@@ -554,6 +554,7 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
           {/* Main Balanced Inner Body (vertically centered when wide, top-aligned in split panes) */}
           <div
+            data-lumora-body
             className={`relative flex-1 flex flex-col gap-5 ${
               isPaneCompact
                 ? isPaneNarrow

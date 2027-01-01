@@ -6,11 +6,12 @@ import bundled from '../shared/themes.json'
 import { BROWSER_THEMES } from '@shared/browserThemes'
 import { buildQuickFindThemeItems } from '@/lib/quickFind'
 import { installThemeCatalog, ACCENT_PRESETS } from '@/lib/theme'
-import { availableAccent, parseCatalog, startThemeCatalog } from '../electron/theme/catalog'
+import { availableAccent, parseCatalog, scheduledThemes, startThemeCatalog } from '../electron/theme/catalog'
 
 const client = vi.hoisted(() => ({ fetch: vi.fn(), setProxy: vi.fn(), getPath: vi.fn() }))
+const app = vi.hoisted(() => ({ isPackaged: true, getPath: client.getPath }))
 vi.mock('electron', () => ({
-  app: { isPackaged: true, getPath: client.getPath },
+  app,
   session: { fromPartition: () => client }
 }))
 
@@ -21,6 +22,37 @@ describe('theme catalog', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['ide-chinese-new-year', 1, 15, 2, 10],
+    ['ide-khmer-new-year', 4, 1, 4, 19]
+  ] as const)('shows %s only during its annual local date range', (id, month, day, endMonth, endDay) => {
+    for (const year of [2027, 2028]) {
+      const start = new Date(year, month - 1, day).getTime()
+      const end = new Date(year, endMonth - 1, endDay).getTime()
+      const available = (time: number) => availableAccent(id, scheduledThemes(BROWSER_THEMES, new Date(time)))
+      expect(available(start - 1)).toBe('kunlong-blue')
+      expect(available(start)).toBe(id)
+      expect(available(end - 1)).toBe(id)
+      expect(available(end)).toBe('kunlong-blue')
+    }
+  })
+
+  it('updates the picker at midnight without a catalog download', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2027, 0, 14, 23, 59, 59))
+    const apply = vi.fn()
+    app.isPackaged = false
+    try {
+      startThemeCatalog(() => ({}), apply)
+      const lion = expect.objectContaining({ id: 'ide-chinese-new-year' })
+      expect(apply.mock.lastCall?.[0]).not.toContainEqual(lion)
+      vi.advanceTimersByTime(1000)
+      expect(apply.mock.lastCall?.[0]).toContainEqual(lion)
+    } finally {
+      app.isPackaged = true
+    }
   })
 
   it('accepts the bundled list and rejects duplicate IDs, unsafe selectors, bad colors and scripts', () => {

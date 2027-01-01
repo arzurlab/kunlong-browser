@@ -28,9 +28,43 @@ export function availableAccent(accent: string, themes: BrowserTheme[]): string 
   return accent.startsWith('ide-') && !themes.some(t => t.id === accent) ? 'kunlong-blue' : accent
 }
 
+// Annual local dates in MMDD order. The end is the first hidden day.
+const seasons = new Map<string, [number, number]>([
+  ['ide-chinese-new-year', [115, 210]],
+  ['ide-khmer-new-year', [401, 419]]
+])
+
+export function scheduledThemes(themes: BrowserTheme[], now = new Date()): BrowserTheme[] {
+  const day = (now.getMonth() + 1) * 100 + now.getDate()
+  return themes.filter(({ id }) => {
+    const range = seasons.get(id)
+    return !range || (day >= range[0] && day < range[1])
+  })
+}
+
 export function startThemeCatalog(getProxy: () => ProxyConfig, apply: (themes: BrowserTheme[]) => void): void {
-  if (!app.isPackaged) return
-  const refresh = createCatalogRefresh(URL, getProxy, apply)
+  let catalog = BROWSER_THEMES
+  let visible: BrowserTheme[] | undefined
+  function publish(themes: BrowserTheme[]) {
+    catalog = themes
+    const next = scheduledThemes(catalog)
+    if (visible?.length === next.length && visible.every((theme, i) => theme === next[i])) return
+    visible = next
+    apply(next)
+  }
+
+  // Recheck even when offline or the downloaded catalog hasn't changed.
+  function scheduleMidnight() {
+    const now = new Date()
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    setTimeout(() => {
+      publish(catalog)
+      scheduleMidnight()
+    }, midnight.getTime() - now.getTime()).unref()
+  }
+  scheduleMidnight()
+  if (!app.isPackaged) return publish(BROWSER_THEMES)
+  const refresh = createCatalogRefresh(URL, getProxy, publish)
   void refresh()
   setInterval(refresh, 60 * 60_000).unref()
 }

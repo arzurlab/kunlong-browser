@@ -34,6 +34,98 @@
   --glint-min: 0.48;
 }
 
+:root[data-accent='ide-khmer-new-year'] .start-page {
+  container: khmer-page / size;
+  --garland-height: clamp(32px, 5vh, 48px);
+  --garland-space: calc(var(--garland-height) - 10px);
+  padding-top: var(--garland-space);
+  overflow: clip;
+}
+
+@container khmer-page (height < 945px) {
+  [data-lumora-body] {
+    padding-block: 12px;
+    gap: 12px;
+  }
+
+  [data-lumora-body] .theme-scene[data-scene='khmer-new-year'] {
+    max-width: min(36rem, 59cqh);
+    margin-block: 0 8px;
+  }
+}
+
+@container khmer-page (min-width: 610px) and (max-width: 1049px) {
+  [data-lumora-body] > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+:root[data-accent='ide-khmer-new-year'] .start-page .seasonal-effects {
+  top: calc(-1 * var(--garland-space));
+}
+
+:root[data-accent='ide-khmer-new-year'] .start-page .khmer-corner-art {
+  position: absolute;
+  inset-inline: 0;
+}
+
+:root[data-accent='ide-khmer-new-year'] .start-page::before,
+:root[data-accent='ide-khmer-new-year'] .start-page::after {
+  content: '';
+  position: absolute;
+  inset: 0 -10px auto;
+  height: var(--garland-height);
+  z-index: 31;
+  pointer-events: none;
+  transform-origin: center top;
+  background: url('../assets/khmer-pennants.svg') center top / auto 100% repeat-x;
+}
+
+:root[data-accent='ide-khmer-new-year'] .start-page::after {
+  background-image: url('../assets/khmer-star.svg');
+}
+
+.khmer-corner-art svg {
+  position: absolute;
+  bottom: 4px;
+  width: min(35.5%, 400px, 48vh);
+  filter: drop-shadow(0 3px 4px #27122c38);
+}
+
+.khmer-corner-art svg:first-child { left: 5px; }
+.khmer-corner-art svg:last-child { right: 5px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme-motion='on'] .khmer-goat-head {
+    transform-origin: 53px 72px;
+    animation: goat-tilt 6s ease-in-out infinite;
+  }
+  [data-theme-motion='on'] .khmer-goat-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: goat-blink 4.7s ease-in-out infinite;
+  }
+}
+
+@keyframes goat-blink {
+  0%, 92%, 98%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(.06); }
+}
+
+@keyframes goat-tilt {
+  0%, 40%, 100% { transform: rotate(0); }
+  56%, 76% { transform: rotate(6deg); }
+}
+
+.theme-scene[data-scene='khmer-new-year'] {
+  max-width: 36rem;
+  aspect-ratio: 560 / 158;
+  mask-image: none;
+  border-radius: 1rem;
+  margin-block: .5rem .85rem;
+  box-shadow: 0 0 0 1px #d3a451aa, 0 5px 16px #30114c22;
+}
+
 .scene-motion-only {
   display: none;
 }
@@ -51,7 +143,39 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :root[data-accent='ide-khmer-new-year'] [data-theme-motion='on'] .start-page::before {
+    animation: khmer-breeze 4.8s ease-in-out infinite;
+  }
+
+  :root[data-accent='ide-khmer-new-year'] [data-theme-motion='on'] .start-page::after {
+    animation: khmer-garland 1.9s ease-in-out infinite alternate;
+  }
+
   .theme-scene[data-motion='on'] {
+    .festival-lantern {
+      transform-box: fill-box;
+      transform-origin: center top;
+      animation: lantern-swing 2.2s ease-in-out infinite alternate;
+    }
+    .cny-moon-glow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: cny-moon-pulse 4.5s ease-in-out infinite alternate;
+    }
+    .cny-mist {
+      animation: cny-mist-drift 18s ease-in-out infinite alternate;
+    }
+    .cny-window {
+      animation: cny-candle-flicker 2.8s ease-in-out infinite alternate;
+    }
+    .cny-firefly {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: cny-firefly-rise 5.8s ease-in-out infinite;
+    }
+    .festival-flag {
+      animation: flag-flutter 1.6s ease-in-out infinite alternate;
+    }
     .lotus-bob {
       animation: lotus-bob 3.2s ease-in-out infinite alternate;
     }
@@ -128,6 +252,8 @@
       animation: theme-meteor 7s ease-in infinite;
     }
     .scene-burst {
+      transform-box: fill-box;
+      transform-origin: center;
       animation: theme-burst 4.2s ease-out infinite;
     }
     /* ThemeScene advances the keyframes only while this SVG is visible. */
@@ -152,6 +278,53 @@
   [data-theme-motion='on'] .christmas-lights {
     animation: theme-lights 2.4s ease-in-out infinite alternate;
   }
+}
+
+@keyframes khmer-breeze {
+  0%, 100% { transform: skewX(-6deg) scaleY(.92); }
+  32% { transform: skewX(8deg) scaleY(1); }
+  53% { transform: skewX(3deg) scaleY(.94); }
+  72% { transform: skewX(6deg) scaleY(.99); }
+}
+
+@keyframes khmer-garland {
+  from { transform: skewX(-10deg) scaleY(.96); }
+  50% { transform: skewX(0) scaleY(1); }
+  to { transform: skewX(10deg) scaleY(.96); }
+}
+
+@keyframes lantern-swing {
+  from { transform: rotate(-8deg); }
+  to { transform: rotate(9deg); }
+}
+
+@keyframes cny-moon-pulse {
+  from { opacity: 0.72; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes cny-mist-drift {
+  from { transform: translateX(-18px); opacity: 0.65; }
+  to { transform: translateX(18px); opacity: 0.95; }
+}
+
+@keyframes cny-candle-flicker {
+  0%, 100% { opacity: 0.72; }
+  35% { opacity: 1; }
+  68% { opacity: 0.82; }
+}
+
+@keyframes cny-firefly-rise {
+  0% { opacity: 0; transform: translate(0, 8px) scale(0.6); }
+  20% { opacity: 0.95; }
+  55% { opacity: 0.85; transform: translate(8px, -22px) scale(1.05); }
+  85% { opacity: 0.7; transform: translate(-6px, -42px) scale(0.8); }
+  100% { opacity: 0; transform: translate(2px, -54px) scale(0.4); }
+}
+
+@keyframes flag-flutter {
+  from { transform: skewX(-12deg) scaleY(.85); }
+  to { transform: skewX(15deg); }
 }
 
 @keyframes lotus-bob {

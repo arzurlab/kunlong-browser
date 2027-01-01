@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="96" viewBox="0 0 384 96">
+  <defs>
+    <linearGradient id="silk" x2=".8" y2="1">
+      <stop stop-color="#ff6233"/>
+      <stop offset=".45" stop-color="#ee1222"/>
+      <stop offset="1" stop-color="#990027"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".45" y2="1">
+      <stop stop-color="#ffad23"/>
+      <stop offset=".32" stop-color="#fff5ac"/>
+      <stop offset=".72" stop-color="#ffc442"/>
+      <stop offset="1" stop-color="#ffec8b"/>
+    </linearGradient>
+    <g id="packet">
+      <rect x="-28" y="-42" width="56" height="78" rx="6" fill="url(#silk)" stroke="url(#gold)" stroke-width="2"/>
+      <path d="M-26-22Q0 2 26-22V-36Q26-41 21-41H-21Q-26-41-26-36Z" fill="#ad0323"/>
+      <path d="M-27-25Q0-3 27-25V-36Q27-41 21-41H-21Q-27-41-27-36Z" fill="#ff4124"/>
+      <path d="M-27-25Q0-3 27-25M-22 19V30H-11M11 30H22V19M-23-31V-36H-15M15-36H23V-31" stroke="url(#gold)" stroke-width="2.5" fill="none"/>
+      <path d="M-19 25Q-10 18 0 25T19 25M-15 30Q-7 24 0 30T15 30" fill="none" stroke="#ffba45" stroke-width="1.5"/>
+    </g>
+    <g id="coin">
+      <circle r="20" fill="url(#gold)" stroke="#ffd976" stroke-width="2"/>
+      <circle r="16.5" fill="none" stroke="#d6730e" stroke-width="2"/>
+      <path fill="#9f151e" stroke="#fff1a1" stroke-width="2" d="M-7-7H7V7H-7Z"/>
+    </g>
+    <path id="petal" d="M0 0Q-16-17-4-21L0-18L4-21Q16-17 0 0" fill="url(#gold)"/>
+  </defs>
+  <g transform="translate(48 48)">
+    <use href="#packet"/>
+    <path d="M0-21L22 1L0 23L-22 1Z" fill="#b20020" stroke="#ffe280" stroke-width="2"/>
+    <!-- ? -->
+    <path d="M-10-10L-7-7M-13-4H-6L-14 5M-9 1V12M-9 1L-5 5M-3-9H12M-1-5H10V-1H-1ZM-2 3H11V12H-2ZM4.5 3V12M-2 7.5H11" fill="none" stroke="#ffea89" stroke-width="2.7" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(144 48)">
+    <use href="#packet"/>
+    <use href="#coin" transform="translate(0 -9) scale(.78)"/>
+    <path d="M0 5V14" stroke="#ffde65" stroke-width="3"/>
+    <path d="M-3 12H3L6 27H-6Z" fill="url(#gold)"/>
+  </g>
+  <g transform="translate(240 48)">
+    <use href="#packet"/>
+    <use href="#petal"/>
+    <use href="#petal" transform="rotate(72)"/>
+    <use href="#petal" transform="rotate(144)"/>
+    <use href="#petal" transform="rotate(216)"/>
+    <use href="#petal" transform="rotate(288)"/>
+    <circle r="5" fill="#c81526"/>
+  </g>
+  <use href="#coin" x="336" y="48"/>
+</svg>

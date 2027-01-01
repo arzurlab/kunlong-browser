@@ -3,13 +3,17 @@ import { useThemeStore } from '@/store/useThemeStore'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import crystalUrl from '@/assets/snow-crystals.svg'
 import particlesUrl from '@/assets/seasonal-particles.svg'
+import envelopeUrl from '@/assets/red-envelope.svg'
 
 type Surface = 'page' | 'sidebar' | 'toolbar'
 type Effect = { row: number | null; size: number; speed: number; spin: number }
 
 const snow = { row: null, size: 36, speed: 1, spin: 0.4 }
 const fireflies = { row: null, size: 19, speed: -0.34, spin: 0 }
+const envelopes = { row: null, size: 51, speed: 1, spin: 0.32 }
 const effects = new Map<string, Effect>([
+  ['ide-chinese-new-year', envelopes],
+  ['ide-khmer-new-year', { row: 4, size: 24, speed: 0.55, spin: 0.72 }],
   ['ide-golden-lotus', fireflies],
   ['ide-christmas', snow],
   ['ide-winter', snow],
@@ -29,25 +33,28 @@ export const SeasonalEffects = memo(function SeasonalEffects({ surface }: { surf
     if (!canvas || !ctx || !effect || !motionEnabled) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const glowing = effect === fireflies
+    const dropping = effect === envelopes
     const image = new Image()
-    if (!glowing) image.src = effect === snow ? crystalUrl : particlesUrl
+    if (!glowing) image.src = dropping ? envelopeUrl : effect === snow ? crystalUrl : particlesUrl
     const page = surface === 'page'
-    const maxSize = page ? effect.size : effect.size * 0.5
-    const count = page ? (effect === snow ? 72 : glowing ? 32 : 48) : surface === 'sidebar' ? 12 : 18
+    const maxSize = page ? effect.size : dropping ? 18 : effect.size * 0.5
+    const count = dropping
+      ? (page ? 18 : 6)
+      : page ? (effect === snow ? 72 : glowing ? 32 : 48) : surface === 'sidebar' ? 12 : 18
     const particles = Array.from({ length: count }, (_, i) => {
       const depth = Math.random()
       const detailed = effect !== snow || i % 4 === 0
       return {
         detailed,
-        column: Math.floor(Math.random() * 4),
+        column: dropping ? i % 4 : Math.floor(Math.random() * 4),
         size: detailed ? maxSize * (0.45 + depth * 0.55) : 1.5 + depth * 2.5,
-        alpha: 0.18 + depth * 0.26,
+        alpha: dropping && page ? 0.42 + depth * 0.45 : 0.18 + depth * 0.26,
         speed: (18 + 30 * depth) * Math.abs(effect.speed),
         spin: (Math.random() - 0.5) * 2 * effect.spin,
-        sway: (page ? 24 : 7) * Math.random(),
+        sway: dropping && page ? 16 + Math.random() * 28 : (page ? 24 : 7) * Math.random(),
         phase: Math.random() * Math.PI * 2,
-        x: Math.random(),
-        progress: Math.random()
+        x: dropping ? (i + Math.random()) / count : Math.random(),
+        progress: dropping ? (i * 0.618 + Math.random() / count) % 1 : Math.random()
       }
     })
 
@@ -67,14 +74,41 @@ export const SeasonalEffects = memo(function SeasonalEffects({ surface }: { surf
         f.progress += dt * f.speed / path
         if (f.progress >= 1) {
           f.progress -= 1
-          f.x = Math.random()
-          f.column = Math.floor(Math.random() * 4)
+          if (!dropping) {
+            f.x = Math.random()
+            f.column = Math.floor(Math.random() * 4)
+          }
         }
         f.phase += dt * 0.65
         const x = f.x * width + Math.sin(f.phase) * f.sway
         const y = (effect.speed < 0 ? 1 - f.progress : f.progress) * path - f.size
         ctx.globalAlpha = f.alpha
-        if (glowing) {
+        if (dropping) {
+          if (!image.naturalWidth) continue
+          const coin = f.column === 3
+          const flutter = f.phase * 2.4
+          ctx.save()
+          ctx.translate(x, y + Math.sin(flutter) * f.sway * 0.18)
+          ctx.rotate(f.spin + Math.cos(f.phase) * 0.38 + Math.sin(flutter) * 0.12)
+          // Let coins turn edge-on while the paper envelopes gently flex.
+          ctx.scale(coin ? 0.12 + Math.abs(Math.cos(flutter)) * 0.88 : 0.87 + 0.13 * Math.sin(flutter), 1)
+          const tile = image.naturalHeight
+          ctx.drawImage(image, f.column * tile, 0, tile, tile, -f.size / 2, -f.size / 2, f.size, f.size)
+          const shine = Math.max(0, Math.cos(flutter)) ** 10
+          if (page && shine > 0.02) {
+            ctx.translate(f.size * (coin ? 0.13 : 0.25), f.size * (coin ? -0.13 : -0.29))
+            ctx.scale(shine * f.size / 42, shine * f.size / 42)
+            ctx.fillStyle = '#fff7bd'
+            ctx.beginPath()
+            ctx.moveTo(0, -9)
+            ctx.quadraticCurveTo(1, -1, 7, 0)
+            ctx.quadraticCurveTo(1, 1, 0, 9)
+            ctx.quadraticCurveTo(-1, 1, -7, 0)
+            ctx.quadraticCurveTo(-1, -1, 0, -9)
+            ctx.fill()
+          }
+          ctx.restore()
+        } else if (glowing) {
           const pulse = .5 + .5 * Math.sin(f.phase * 2.6)
           const cy = y + Math.cos(f.phase * 1.7) * f.sway * .36
           const radius = f.size * .5

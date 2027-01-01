@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <!-- Four 32px sprites per row: New Year, spring, summer, autumn. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Four 32px sprites per row: New Year, spring, summer, autumn, Khmer New Year. -->
   <defs>
     <path id="star" d="M0-14Q2-2 12 0Q2 2 0 14Q-2 2-12 0Q-2-2 0-14"/>
     <g id="petal">
@@ -32,4 +32,24 @@
   <use href="#leaf" x="48" y="112" fill="#e96b25"/>
   <use href="#leaf" x="80" y="112" fill="#ed5434"/>
   <use href="#leaf" x="112" y="112" fill="#fec949"/>
+  <g transform="translate(16 144)" stroke="#ffd26d">
+    <circle r="14.5" fill="none" stroke-width="1.5"/>
+    <path d="M0 0L-3-5L0-14L3-5Z" fill="#13c98b"/>
+    <path d="M0 0L3-5L14-4L5 2Z" fill="#ff5730"/>
+    <path d="M0 0L5 2L8 12L0 6Z" fill="#ffd447"/>
+    <path d="M0 0L0 6L-8 12L-5 2Z" fill="#258dfa"/>
+    <path d="M0 0L-5 2L-14-4L-3-5Z" fill="#ff3972"/>
+  </g>
+  <g transform="translate(48 144)">
+    <g id="khmer-petal">
+      <path fill="#ffe78c" stroke="#bf802c" d="M0 1Q-11-7 0-15Q11-7 0 1Z"/>
+      <path fill="#ffbc39" d="M0 1Q-7-5 0-10Q7-5 0 1Z"/>
+    </g>
+    <use href="#khmer-petal" transform="rotate(120)"/>
+    <use href="#khmer-petal" transform="rotate(240)"/>
+    <circle r="5" fill="#ffed96" stroke="#b57824"/>
+    <path d="M0-5V0L4.3 2.5M0 0L-4.3 2.5" fill="none" stroke="#b57824"/>
+  </g>
+  <use href="#star" x="80" y="144" fill="#ffc033" transform="translate(24 43.2) scale(.7)"/>
+  <use href="#khmer-petal" transform="translate(112 151) rotate(20)"/>
 </svg>

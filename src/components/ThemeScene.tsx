@@ -1,5 +1,6 @@
 import { Landscape } from './Landscape'
 import { GoldenLotus } from './GoldenLotus'
+import { ChineseNewYear, KhmerNewYear } from './NewYearScenes'
 import { memo, useEffect, useRef } from 'react'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
@@ -151,6 +152,10 @@ function Butterfly() {
 
 function Artwork({ theme }: { theme: string }) {
   switch (theme) {
+    case 'chinese-new-year':
+      return <ChineseNewYear />
+    case 'khmer-new-year':
+      return <KhmerNewYear />
     case 'golden-lotus':
       return <GoldenLotus />
     case 'spring':
@@ -260,7 +265,9 @@ export const ThemeScene = memo(function ThemeScene() {
   const animate = useBrowserStore(
     (state) => !!state.settings && state.settings.startPageSceneAnimations !== false
   )
-  const hasLandscape = ['spring', 'summer', 'autumn', 'winter', 'golden-lotus'].includes(theme)
+  const hasLandscape = [
+    'spring', 'summer', 'autumn', 'winter', 'golden-lotus', 'chinese-new-year', 'khmer-new-year'
+  ].includes(theme)
   const scene = useRef<SVGSVGElement>(null)
   useEffect(() => {
     const element = scene.current
@@ -300,7 +307,8 @@ export const ThemeScene = memo(function ThemeScene() {
     <svg
       ref={scene}
       aria-hidden="true"
-      viewBox="0 0 560 88"
+      viewBox={theme === 'khmer-new-year' ? '0 0 560 158' : '0 0 560 88'}
+      data-scene={theme}
       data-motion={animate ? 'on' : 'off'}
       className="theme-scene pointer-events-none block text-primary"
     >

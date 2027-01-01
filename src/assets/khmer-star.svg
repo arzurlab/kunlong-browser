@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="48" viewBox="0 0 440 48">
+  <defs>
+    <linearGradient id="gold" x2=".48" y2="1">
+      <stop stop-color="#ffad23"/>
+      <stop offset=".4" stop-color="#fff8c0"/>
+      <stop offset=".7" stop-color="#ffb938"/>
+      <stop offset="1" stop-color="#fff0a4"/>
+    </linearGradient>
+    <pattern id="krama" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <rect width="5" height="5" fill="#fff6c9"/>
+      <path d="M0 0H5V3H0ZM0 0H3V5H0Z" fill="#ef474e" opacity=".77"/>
+      <rect width="3" height="3" fill="#ab1232"/>
+    </pattern>
+    <g id="pendant">
+      <path d="M0-20V-14M0 14V21" stroke="#ffdc84" stroke-width="2"/>
+      <circle r="15.5" fill="#652339" stroke="url(#gold)" stroke-width="2.6"/>
+      <path d="M-2 20H2L4 27L0 26L-4 27Z" fill="#ff3653"/>
+      <circle cy="20" r="2.5" fill="url(#gold)"/>
+      <path d="M10-16L11-12L15-11L11-10L10-6L9-10L5-11L9-12Z" fill="#fff9c9"/>
+    </g>
+    <g id="woven">
+      <use href="#pendant"/>
+      <path d="M0-15L3.5-5L14-4.5L6 2L9 12L0 6L-9 12L-6 2L-14-4.5L-3.5-5Z" fill="url(#krama)" stroke="#ffe18b" stroke-linejoin="round"/>
+      <circle r="2" fill="#ffde68"/>
+    </g>
+  </defs>
+  <use href="#woven" y="20"/>
+  <use href="#woven" x="440" y="20"/>
+  <g transform="translate(220 20)">
+    <use href="#pendant"/>
+    <g stroke="#ffdf84" stroke-width=".8" stroke-linejoin="round">
+      <path fill="#26bf8e" d="M0 0L-3.5-5L0-15L3.5-5Z"/>
+      <path fill="#ff6642" d="M0 0L3.5-5L14-4.5L6 2Z"/>
+      <path fill="#ffca3d" d="M0 0L6 2L9 12L0 6Z"/>
+      <path fill="#4799ff" d="M0 0L0 6L-9 12L-6 2Z"/>
+      <path fill="#ff4273" d="M0 0L-6 2L-14-4.5L-3.5-5Z"/>
+    </g>
+    <circle r="2" fill="#fff5bb"/>
+  </g>
+</svg>

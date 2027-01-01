@@ -4,6 +4,8 @@ import {
   ChevronDown,
   Flower2,
   Gift,
+  LampCeiling,
+  Landmark,
   Leaf,
   MessageCircle,
   PartyPopper,
@@ -25,6 +27,8 @@ interface Props {
 }
 
 const themeIcons: Record<string, typeof TreePine> = {
+  'ide-chinese-new-year': LampCeiling,
+  'ide-khmer-new-year': Landmark,
   'ide-golden-lotus': Gift,
   'ide-christmas': TreePine,
   'ide-new-year': PartyPopper,
