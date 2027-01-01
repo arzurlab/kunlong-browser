@@ -1,10 +1,7 @@
-import { app, BrowserWindow, nativeTheme, session, type IpcMain } from 'electron'
+import { BrowserWindow, nativeTheme, session, type IpcMain } from 'electron'
 import { BROWSER_THEMES } from '../../shared/browserThemes'
 import { availableAccent } from './catalog'
 import { goldenLotus, matchesLotusCode, profileThemes } from './goldenLotus'
-import fs from 'fs'
-import path from 'path'
-import { getAppPaths } from '../storage/paths'
 import { localStorageService } from '../storage/localStorage'
 import { secureHandle, Schemas } from '../security'
 import type {
@@ -33,7 +30,7 @@ class ThemeManager {
     const accent = availableAccent(this.accent, this.themes)
     if (accent !== this.accent) {
       this.accent = accent
-      this.persistThemeAtomic({ accent })
+      this.persistTheme({ accent })
     }
     this.broadcastThemeChanged()
   }
@@ -43,49 +40,16 @@ class ThemeManager {
   private webColorScheme: WebColorScheme = 'match-browser'
   private getMainWindow: (() => BrowserWindow | null) | null = null
 
-  /**
-   * Read raw settings from state.json synchronously before window creation
-   */
-  public getPersistedThemeSettings(): {
-    mode: ThemeMode
-    accent: AccentPreset
-    webColorScheme: WebColorScheme
-  } {
-    try {
-      const paths = getAppPaths()
-      const stateFilePath = paths.stateFilePath
-
-      if (fs.existsSync(stateFilePath)) {
-        const raw = fs.readFileSync(stateFilePath, 'utf-8')
-        const parsed = JSON.parse(raw)
-        const s = parsed?.settings
-        if (s) {
-          const mode: ThemeMode = ['light', 'dark', 'system'].includes(s.theme)
-            ? (s.theme as ThemeMode)
-            : 'dark'
-          const rawAccent = s.accentPreset || 'kunlong-blue'
-      const accent: AccentPreset = rawAccent === 'orbit-blue' ? 'kunlong-blue' : rawAccent
-          const webColorScheme: WebColorScheme = [
-            'match-browser',
-            'light',
-            'dark',
-            'system'
-          ].includes(s.webColorScheme)
-            ? (s.webColorScheme as WebColorScheme)
-            : 'match-browser'
-
-          return { mode, accent, webColorScheme }
-        }
-      }
-    } catch (err) {
-      console.warn('[ThemeManager] Could not read persisted theme from disk, using defaults:', err)
-    }
-
-    return {
-      mode: 'dark',
-      accent: 'kunlong-blue',
-      webColorScheme: 'match-browser'
-    }
+  // The storage service loads the profile before windows are created. Its snapshot
+  // also includes any theme changes still waiting for the next batched save.
+  public getPersistedThemeSettings() {
+    const settings = localStorageService.getSettings()
+    const mode: ThemeMode = settings.theme === 'light' || settings.theme === 'system' ? settings.theme : 'dark'
+    const raw = settings.accentPreset
+    const scheme = settings.webColorScheme
+    const webColorScheme: WebColorScheme =
+      scheme === 'dark' || scheme === 'light' || scheme === 'system' ? scheme : 'match-browser'
+    return { mode, accent: !raw || raw === 'orbit-blue' ? 'kunlong-blue' : raw, webColorScheme }
   }
 
   /**
@@ -121,7 +85,7 @@ class ThemeManager {
     this.themes = profileThemes(this.themes, localStorageService.getSettings().goldenLotusUnlocked === true)
     this.mode = persisted.mode
     this.accent = availableAccent(persisted.accent, this.themes)
-    if (this.accent !== persisted.accent) this.persistThemeAtomic({ accent: this.accent })
+    if (this.accent !== persisted.accent) this.persistTheme({ accent: this.accent })
     this.webColorScheme = persisted.webColorScheme
 
     const resolved = this.resolveTheme(this.mode)
@@ -228,57 +192,13 @@ class ThemeManager {
     }
   }
 
-  /**
-   * Atomically persist theme settings to User Data/Default/state.json
-   */
-  public persistThemeAtomic(updates: Partial<SetThemeData>): void {
-    try {
-      const paths = getAppPaths()
-      const filePath = paths.stateFilePath
-      const dir = path.dirname(filePath)
-
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true })
-      }
-
-      let currentData: any = {}
-      if (fs.existsSync(filePath)) {
-        try {
-          currentData = JSON.parse(fs.readFileSync(filePath, 'utf-8'))
-        } catch {
-          currentData = {}
-        }
-      }
-
-      if (!currentData.settings) {
-        currentData.settings = {}
-      }
-
-      if (updates.mode !== undefined) {
-        currentData.settings.theme = updates.mode
-      }
-      if (updates.accent !== undefined) {
-        currentData.settings.accentPreset = updates.accent
-      }
-      if (updates.webColorScheme !== undefined) {
-        currentData.settings.webColorScheme = updates.webColorScheme
-      }
-      currentData.settings.updatedAt = new Date().toISOString()
-
-      // Atomic write pattern: write unique .tmp file, then renameSync
-      const tmpPath = `${filePath}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`
-      fs.writeFileSync(tmpPath, JSON.stringify(currentData, null, 2), 'utf-8')
-      fs.renameSync(tmpPath, filePath)
-
-      // Also keep localStorageService in-memory settings updated
-      localStorageService.updateSettings({
-        ...(updates.mode ? { theme: updates.mode } : {}),
-        ...(updates.accent ? { accentPreset: updates.accent } : {}),
-        ...(updates.webColorScheme ? { webColorScheme: updates.webColorScheme } : {})
-      })
-    } catch (err) {
-      console.error('[ThemeManager] Failed to atomically persist theme:', err)
-    }
+  // Use the same debounced atomic writer as other browser settings.
+  private persistTheme(updates: SetThemeData): void {
+    localStorageService.updateSettings({
+      ...(updates.mode ? { theme: updates.mode } : {}),
+      ...(updates.accent ? { accentPreset: updates.accent } : {}),
+      ...(updates.webColorScheme ? { webColorScheme: updates.webColorScheme } : {})
+    })
   }
 
   /**
@@ -299,6 +219,8 @@ class ThemeManager {
    * Update theme state from IPC call or system event
    */
   public setTheme(data: SetThemeData): ThemeState {
+    const previousMode = this.mode
+    const previousScheme = this.webColorScheme
     if (data.mode !== undefined) {
       this.mode = data.mode
     }
@@ -310,8 +232,10 @@ class ThemeManager {
       this.webColorScheme = data.webColorScheme
     }
 
-    this.applyNativeThemeSource(this.mode, this.webColorScheme)
-    this.persistThemeAtomic(data)
+    if (this.mode !== previousMode || this.webColorScheme !== previousScheme) {
+      this.applyNativeThemeSource(this.mode, this.webColorScheme)
+    }
+    this.persistTheme(data)
     this.broadcastThemeChanged()
 
     return this.getState()

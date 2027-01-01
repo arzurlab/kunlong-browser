@@ -57,21 +57,11 @@ const actions = {
   setSidebarCollapsed: (sidebarCollapsed: boolean) => updateSettings({ sidebarCollapsed }),
   setSidebarWidth: (sidebarWidth: number | null) => updateSettings({ sidebarWidth }),
   setBlurLinks: (blurLinks: boolean) => updateSettings({ blurLinks }),
-  setTheme: async (theme: string) => {
-    if (['light', 'dark', 'system'].includes(theme)) {
-      await useThemeStore.getState().setThemeMode(theme as ThemeMode)
-    }
-    return updateSettings({ theme })
-  },
+  // theme:set already persists and broadcasts these settings to every window.
+  setTheme: (theme: ThemeMode) => useThemeStore.getState().setThemeMode(theme),
   setAccentColor: async (accentColor: string) => updateSettings({ accentColor }),
-  setAccentPreset: async (accentPreset: AccentPreset) => {
-    await useThemeStore.getState().setAccent(accentPreset)
-    return updateSettings({ accentPreset })
-  },
-  setWebColorScheme: async (webColorScheme: WebColorScheme) => {
-    await useThemeStore.getState().setWebColorScheme(webColorScheme)
-    return updateSettings({ webColorScheme })
-  },
+  setAccentPreset: (preset: AccentPreset) => useThemeStore.getState().setAccent(preset),
+  setWebColorScheme: (scheme: WebColorScheme) => useThemeStore.getState().setWebColorScheme(scheme),
   setStartupBehavior: (startupBehavior: StartupBehavior) => updateSettings({ startupBehavior }),
   setStartupCustomUrls: (startupCustomUrls: string[]) => updateSettings({ startupCustomUrls }),
   setDownloadPath: (downloadPath: string) => updateSettings({ downloadPath }),

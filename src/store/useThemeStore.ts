@@ -1,3 +1,4 @@
+import { useBrowserStore } from './useBrowserStore'
 import { create } from 'zustand'
 import type { ThemeMode, ResolvedTheme, AccentPreset, WebColorScheme, ThemeState } from '@/types/api'
 import { applyThemeToDOM, ACCENT_PRESETS, installThemeCatalog } from '@/lib/theme'
@@ -165,9 +166,10 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     if (get().isInitialized) return
 
     const syncCatalog = (state: ThemeState) => {
-      if (!state.themes || JSON.stringify(state.themes) === JSON.stringify(get().themes)) return
+      if (!state.themes || JSON.stringify(state.themes) === JSON.stringify(get().themes)) return false
       installThemeCatalog(state.themes)
       set({ themes: state.themes })
+      return true
     }
 
     // 1. Fetch persistent theme from Electron IPC
@@ -208,7 +210,17 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     // 2. Subscribe to IPC theme:changed broadcast
     if (typeof window !== 'undefined' && window.api?.theme?.onChanged) {
       window.api.theme.onChanged((state) => {
-        syncCatalog(state)
+        const catalogChanged = syncCatalog(state)
+        const { settings, setSettings } = useBrowserStore.getState()
+        // Search URL builders read the mode from settings. Accent and website
+        // scheme consumers already subscribe to this store directly.
+        if (settings && settings.theme !== state.mode) {
+          setSettings({ ...settings, theme: state.mode })
+        }
+        const current = get()
+        // The initiating window already applied the change optimistically.
+        if (!catalogChanged && current.mode === state.mode && current.resolved === state.resolved &&
+          current.accent === state.accent && current.webColorScheme === state.webColorScheme) return
         const resolved =
           state.mode === 'system'
             ? window.matchMedia('(prefers-color-scheme: dark)').matches
