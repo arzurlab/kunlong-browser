@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import bundled from '../shared/themes.json'
-import { BROWSER_THEMES } from '@shared/browserThemes'
+import { BROWSER_THEMES, SEASONAL_THEMES } from '@shared/browserThemes'
 import { buildQuickFindThemeItems } from '@/lib/quickFind'
 import { installThemeCatalog, ACCENT_PRESETS } from '@/lib/theme'
 import { availableAccent, parseCatalog, scheduledThemes, startThemeCatalog } from '../electron/theme/catalog'
@@ -56,10 +56,17 @@ describe('theme catalog', () => {
   })
 
   it('accepts the bundled list and rejects duplicate IDs, unsafe selectors, bad colors and scripts', () => {
-    expect(parseCatalog(JSON.stringify(bundled))).toEqual(BROWSER_THEMES)
+    const seasonalIds = new Set(SEASONAL_THEMES.map((t) => t.id))
+    expect(parseCatalog(JSON.stringify(bundled))).toEqual(BROWSER_THEMES.filter((t) => !seasonalIds.has(t.id)))
     expect(() => parseCatalog(JSON.stringify([newTheme, newTheme]))).toThrow()
     for (const change of [{ id: 'ide-"]{}' }, { lightPrimary: 'url(bad)' }, { script: 'alert()' }]) {
       expect(() => parseCatalog(JSON.stringify([{ ...newTheme, ...change }]))).toThrow()
+    }
+  })
+
+  it('keeps seasonal themes out of shared/themes.json while still scheduling them', () => {
+    for (const { id } of SEASONAL_THEMES) {
+      expect(bundled.some((t) => t.id === id)).toBe(false)
     }
   })
 
@@ -84,6 +91,7 @@ describe('theme catalog', () => {
 
   it('applies changes live and keeps the cached catalog after invalid or offline refreshes', async () => {
     vi.useFakeTimers()
+    vi.setSystemTime(new Date(2027, 0, 1))
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kunlong-themes-'))
     try {
       client.getPath.mockReturnValue(dir)

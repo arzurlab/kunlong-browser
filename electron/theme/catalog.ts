@@ -2,7 +2,7 @@ import { app, session, type ProxyConfig } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
-import { BROWSER_THEMES, type BrowserTheme } from '../../shared/browserThemes'
+import { BROWSER_THEMES, SEASONAL_THEMES, type BrowserTheme } from '../../shared/browserThemes'
 
 const URL = 'https://raw.githubusercontent.com/arzurlab/kunlong-browser/main/shared/themes.json'
 const MAX_BYTES = 128 * 1024
@@ -42,11 +42,16 @@ export function scheduledThemes(themes: BrowserTheme[], now = new Date()): Brows
   })
 }
 
+function mergeSeasonalThemes(themes: BrowserTheme[]): BrowserTheme[] {
+  const ids = new Set(themes.map((t) => t.id))
+  return [...SEASONAL_THEMES.filter((t) => !ids.has(t.id)), ...themes]
+}
+
 export function startThemeCatalog(getProxy: () => ProxyConfig, apply: (themes: BrowserTheme[]) => void): void {
   let catalog = BROWSER_THEMES
   let visible: BrowserTheme[] | undefined
   function publish(themes: BrowserTheme[]) {
-    catalog = themes
+    catalog = mergeSeasonalThemes(themes)
     const next = scheduledThemes(catalog)
     if (visible?.length === next.length && visible.every((theme, i) => theme === next[i])) return
     visible = next

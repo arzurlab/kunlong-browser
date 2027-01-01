@@ -1,37 +1,5 @@
 [
   {
-    "id": "ide-chinese-new-year",
-    "name": "Chinese New Year",
-    "lightPrimary": "#ae1429",
-    "darkPrimary": "#ffcd69",
-    "light": {
-      "background": "#fff9ef",
-      "chrome": "#f9dcd1",
-      "foreground": "#501421"
-    },
-    "dark": {
-      "background": "#390f1c",
-      "chrome": "#240915",
-      "foreground": "#ffefd8"
-    }
-  },
-  {
-    "id": "ide-khmer-new-year",
-    "name": "Khmer New Year",
-    "lightPrimary": "#234c9d",
-    "darkPrimary": "#ffce76",
-    "light": {
-      "background": "#fffaf0",
-      "chrome": "#dceafa",
-      "foreground": "#162b53"
-    },
-    "dark": {
-      "background": "#12254b",
-      "chrome": "#0a1634",
-      "foreground": "#fff4d8"
-    }
-  },
-  {
     "id": "ide-spring",
     "name": "Spring",
     "lightPrimary": "#32651a",
