@@ -22,6 +22,7 @@ import {
 } from './types'
 import { clearSelectedStorageData, measureLocalStorageUsage } from './storageData'
 import { getShieldInjectionScript } from './preloadShield'
+import { isGeminiConnectivityCheck } from './gemini'
 import { isGitHubSignIn } from '../../shared/webSession'
 import { lockDownSessionPermissions } from '../security'
 import { isAppUiFile } from '../appUi'
@@ -769,6 +770,10 @@ export class PrivacyEngine {
       const blockingEnabled = this.prefs.adBlockerEnabled || this.prefs.trackerProtection
 
       if (!isMainFrame && !signInContext && blockingEnabled) {
+        // EasyPrivacy also matches Gemini's first-party connectivity check.
+        if (isGeminiConnectivityCheck(parsed, pageOrigin, details.method, details.resourceType)) {
+          return callback({})
+        }
         if (this.blocker) {
           // A. EasyList / EasyPrivacy matching. The request type and source page MUST be passed so
           // that $third-party, $script, $image, $xhr ... options are evaluated correctly.
