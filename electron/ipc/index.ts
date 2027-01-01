@@ -1,5 +1,6 @@
 import { togglePictureInPicture } from '../essentials/pictureInPicture'
 import { reloadPage } from '../essentials/reload'
+import { chatActivity } from '../privacy/chatActivity'
 import {
   app,
   shell,
@@ -325,6 +326,9 @@ export function registerAllIpc(
         return false
       }
 
+      if (method === 'hasPendingChat') {
+        return wc.hostWebContents === event.sender && chatActivity(wc.session).active(wc.id)
+      }
       if (method === 'togglePictureInPicture') {
         if (wc.hostWebContents !== event.sender) return false
         return togglePictureInPicture(wc, args)

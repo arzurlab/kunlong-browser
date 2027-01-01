@@ -394,6 +394,7 @@ export const Schemas = {
       'reload',
       'reloadIgnoringCache',
       'togglePictureInPicture',
+      'hasPendingChat',
       'goBack',
       'goForward',
       'stop',

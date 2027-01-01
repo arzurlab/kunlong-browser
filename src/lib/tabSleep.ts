@@ -1,4 +1,20 @@
 import type { Tab } from '@/types/api'
+import { HAS_PIP_SCRIPT } from './miniPlayerScripts'
+import { cloudChatOrigins } from '@shared/cloudChat'
+
+// Only inspect the controls when a tab is about to be discarded. A reply can
+// still be streaming long after the document has finished loading.
+export const KEEP_TAB_AWAKE_SCRIPT = `(${HAS_PIP_SCRIPT}) || (() => {
+  if (!${JSON.stringify(cloudChatOrigins)}.includes(location.origin)) return false;
+  const selectors = [
+    '[data-testid="stop-button"]', '[data-testid="stop-generation"]',
+    '[aria-label^="Stop response" i]', '[aria-label^="Stop generating" i]',
+    '[aria-label="Stop streaming" i]', '[aria-label="Stop message" i]'
+  ];
+  if (location.origin === 'https://gemini.google.com') selectors.push('.stop');
+  const controls = document.querySelectorAll(':is(button, [role="button"]):is(' + selectors.join(',') + '):not(:disabled, [aria-disabled="true"])');
+  return Array.from(controls).some(el => el.getClientRects().length > 0);
+})()`
 
 export interface TabSleepOptions {
   memorySaverEnabled: boolean

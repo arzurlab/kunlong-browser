@@ -2,7 +2,7 @@ import { DeviceViewport } from '@/components/DevTools/DeviceViewport'
 import { GoogleSignInBanner } from '@/components/AppNotices/GoogleSignInBanner'
 import { googleAuthorizationRequest } from '@shared/googleAuthorization'
 import { focusedTabId } from '@/lib/tabLifecycle'
-import { getTabsToSleep } from '@/lib/tabSleep'
+import { getTabsToSleep, KEEP_TAB_AWAKE_SCRIPT } from '@/lib/tabSleep'
 import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react'
 import {
   Globe,
@@ -1984,10 +1984,19 @@ export const WebViewContainer: React.FC<WebViewContainerProps> = ({ spaceId }) =
       })
 
       for (const t of toSleep) {
-        void runInTab<boolean>(t.id, HAS_PIP_SCRIPT).then((active) => {
+        void runInTab<boolean>(t.id, KEEP_TAB_AWAKE_SCRIPT).then(async (active) => {
+          if (active) return
+          const view = webviewRegistry.get(t.id)
+          if (!view) return
+          try {
+            if (await api.webview.call(view.getWebContentsId(), 'hasPendingChat')) return
+          } catch {
+            // The guest may be navigating or detaching. Check again next cycle.
+            return
+          }
           const latest = useBrowserStore.getState()
           if (
-            !active &&
+            webviewRegistry.get(t.id) === view &&
             latest.activeTabId !== t.id &&
             latest.splitTabId !== t.id &&
             !latest.extraSplitTabIds.includes(t.id)

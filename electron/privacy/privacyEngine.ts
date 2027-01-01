@@ -23,6 +23,7 @@ import {
 import { clearSelectedStorageData, measureLocalStorageUsage } from './storageData'
 import { getShieldInjectionScript } from './preloadShield'
 import { isGeminiConnectivityCheck } from './gemini'
+import { chatActivity } from './chatActivity'
 import { isGitHubSignIn } from '../../shared/webSession'
 import { lockDownSessionPermissions } from '../security'
 import { isAppUiFile } from '../appUi'
@@ -684,6 +685,7 @@ export class PrivacyEngine {
     // 1. onBeforeRequest: Ad/Tracker blocking, HTTPS upgrade, tracking-parameter stripping
     const isUiSession = ses === session.defaultSession
     const isPrivate = ses === session.fromPartition(PRIVATE_PARTITION)
+    const activity = chatActivity(ses)
     ses.webRequest.onBeforeRequest({ urls: ['*://*/*', 'file://*/*'] }, (details, callback) => {
       let parsed: URL
       try {
@@ -719,6 +721,10 @@ export class PrivacyEngine {
           if (isMainFrame) safeBrowsing.report({ url: details.url, host: hostname, kind, webContentsId: details.webContentsId })
           return callback({ cancel: true })
         }
+      }
+
+      if (details.method === 'POST' && details.resourceType === 'xhr' && parsed.protocol === 'https:') {
+        activity.start(details.id, details.webContentsId, pageOrigin)
       }
 
       // Site shield disabled by the user for this page
@@ -923,10 +929,14 @@ export class PrivacyEngine {
       return callback(changed ? { requestHeaders } : {})
     })
 
+    ses.webRequest.onCompleted({ urls: ['*://*/*'] }, details => activity.finish(details.id))
+
     // HTTPS-First fallback: the site has no working HTTPS (connection refused, empty response, ...).
     // Remember the host for this session and reload over http, instead of a dead-end error page
     // where "Retry" would just upgrade and fail again.
-    ses.webRequest.onErrorOccurred({ urls: ['https://*/*'] }, (details) => {
+    ses.webRequest.onErrorOccurred({ urls: ['*://*/*'] }, (details) => {
+      activity.finish(details.id)
+      if (!details.url.startsWith('https://')) return
       if (details.resourceType !== 'mainFrame' || details.error === 'net::ERR_ABORTED') return
       try {
         const parsed = new URL(details.url)
@@ -948,6 +958,11 @@ export class PrivacyEngine {
 
     // 3. onHeadersReceived: block third-party Set-Cookie
     ses.webRequest.onHeadersReceived({ urls: ['*://*/*'] }, (details, callback) => {
+      if (details.method === 'POST' && details.resourceType === 'xhr' && details.responseHeaders) {
+        const headers = details.responseHeaders
+        const type = Object.keys(headers).find(key => key.toLowerCase() === 'content-type')
+        if (type) activity.start(details.id, details.webContentsId, '', headers[type]?.[0])
+      }
       const isFrameNav = details.resourceType === 'mainFrame' || details.resourceType === 'subFrame'
       if (!this.prefs.blockThirdPartyCookies || isFrameNav || !details.responseHeaders) {
         return callback({})
