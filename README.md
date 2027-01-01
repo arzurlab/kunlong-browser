@@ -86,7 +86,7 @@ Versions up to 0.1.8 were not signed, so macOS calls them "damaged". Install a n
 
 ## Publishing themes
 
-Edit [shared/themes.json](shared/themes.json) and push it to `main` on `arzurlab/kunlong-browser`. This file is the complete palette list. Copy an entry to add a theme, give it a unique `ide-` ID and name, and set the light and dark colors using six-digit hex values. Delete an entry to retire it. Run `npm test` before publishing. New scene artwork and animations still require an app release.
+Edit [shared/themes.json](shared/themes.json) and push it to `main` on `arzurlab/kunlong-browser`. This file is the live list of always-on palettes. Copy an entry to add a theme, give it a unique `ide-` ID and name, and set the light and dark colors using six-digit hex values. Delete an entry to retire it. Keep scheduled seasonal themes in [shared/browserThemes.ts](shared/browserThemes.ts) (`SEASONAL_THEMES`) so older builds without date scheduling do not display them year-round. Run `npm test` before publishing. New scene artwork and animations still require an app release.
 
 Packaged builds with catalog support fetch the file at startup and hourly, independently of browser updates. Changes appear in open windows without a restart. Removing the selected theme restores Original. Offline clients keep the last valid list or the bundled themes. The catalog accepts up to 128 palettes and 128 KiB.
 
