@@ -3,7 +3,7 @@ import { execFile } from 'child_process'
 import path from 'path'
 import fs from 'fs'
 import { getAppIconPath } from '../resources'
-import { refreshPinImages } from './pinImages'
+import { refreshShortcutImages } from './pinImages'
 
 function getShortcutIconPath(): string {
   const iconPath = getAppIconPath()
@@ -23,14 +23,16 @@ function getShortcutIconPath(): string {
  * instead of the default generic "Electron" text and blue Electron atom icon
  * when right-clicked on the Windows taskbar in both development and production.
  */
-export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, startup = true): string[] {
+export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, startup = true) {
+  const pins: string[] = []
+  const shortcuts: string[] = []
   // A development run has its own identity and shortcut: it must never take over the installed
   // browser's "Kunlong" entry in the Start menu
   const appId = app.isPackaged ? releaseAppId : `${releaseAppId}.dev`
   const displayName = app.isPackaged ? releaseName : `${releaseName} (development)`
 
   // Microsoft Store package: Windows creates the Start menu entry and taskbar identity itself
-  if (process.platform !== 'win32' || process.windowsStore) return []
+  if (process.platform !== 'win32' || process.windowsStore) return { pins, shortcuts }
 
   // Windows remembers an app's name from its first run. Versions before 0.1.6 were still called
   // "Electron" by "GitHub, Inc.", and the firewall and "Open with" kept showing that after updates.
@@ -45,9 +47,9 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, s
     if (fs.existsSync(programsPath)) {
       const shortcutPath = path.join(programsPath, `${displayName}.lnk`)
       if (fs.existsSync(shortcutPath)) {
-        updateShortcutIcon(shortcutPath, appId, iconPath)
+        if (updateShortcutIcon(shortcutPath, appId, iconPath)) shortcuts.push(shortcutPath)
       } else if (startup) {
-        shell.writeShortcutLink(shortcutPath, 'create', {
+        const created = shell.writeShortcutLink(shortcutPath, 'create', {
           target: process.execPath,
           args: app.isPackaged ? '' : `"${app.getAppPath()}"`,
           cwd: app.isPackaged ? path.dirname(process.execPath) : app.getAppPath(),
@@ -56,6 +58,7 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, s
           iconIndex: 0,
           description: displayName
         })
+        if (created) shortcuts.push(shortcutPath)
       }
     }
   } catch (err) {
@@ -64,8 +67,9 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, s
 
   // 3. Update any pinned Windows Taskbar or Desktop .lnk shortcuts for this exact executable
   // in place so the new icon applies without unpinning or recreating shortcuts.
-  const pins: string[] = []
   updatePinnedTaskbarShortcuts(appId, iconPath, pins)
+  shortcuts.push(...pins)
+  if (startup && shortcuts.length) refreshShortcutImages(shortcuts)
   updateDesktopShortcuts(appId, iconPath)
 
   // 4. Populate Windows JumpList tasks for right-click context menu ("New Window", "New Incognito Window")
@@ -91,7 +95,7 @@ export function setupWindowsTaskbar(releaseAppId: string, releaseName: string, s
   } catch (err) {
     console.warn('[Windows Taskbar] Failed to configure JumpList tasks:', err)
   }
-  return pins
+  return { pins, shortcuts }
 }
 
 const MUI_CACHE = 'HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache'
@@ -216,16 +220,15 @@ let refreshTimer: ReturnType<typeof setTimeout> | undefined
 
 export function refreshWindowsTaskbarIcon(releaseAppId: string, releaseName: string): void {
   if (process.platform !== 'win32' || process.windowsStore) return
-  const pins = setupWindowsTaskbar(releaseAppId, releaseName, false)
+  const { pins, shortcuts } = setupWindowsTaskbar(releaseAppId, releaseName, false)
   // Explorer indexes the Start menu shortcut asynchronously. Rebuilding the
   // group immediately can cache the previous icon again. Coalesce quick picks.
   clearTimeout(refreshTimer)
   refreshTimer = setTimeout(() => {
-    if (pins.length) refreshPinImages(pins)
-    else {
-      refreshRunningButtons(BrowserWindow.getAllWindows())
-      execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {})
-    }
+    // Windows Search uses the Start menu link even when the app isn't pinned.
+    if (!pins.length) refreshRunningButtons(BrowserWindow.getAllWindows())
+    if (shortcuts.length) refreshShortcutImages(shortcuts)
+    else execFile('ie4uinit.exe', ['-show'], { windowsHide: true }, () => {})
   }, 900)
 }
 

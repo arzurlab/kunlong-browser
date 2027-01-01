@@ -49,9 +49,10 @@ app.whenReady().then(() => {
     const icon = join(process.cwd(), 'resources', 'app-icons', name + '.ico')
     applyAppIcon(name, { appId: id, displayName: 'Test' })
     for (const win of windows) assert.deepEqual(details.get(win.id), windowsAppDetails(id, 'Test', icon))
-    const changedPins = setupWindowsTaskbar('com.kunlong.test', 'Test', false)
-    assert.deepEqual(changedPins, [join(pins, 'Renamed.lnk')])
-    assert.deepEqual(setupWindowsTaskbar('com.kunlong.test', 'Test', false), [])
+    const changed = setupWindowsTaskbar('com.kunlong.test', 'Test', false)
+    assert.deepEqual(changed.pins, [join(pins, 'Renamed.lnk')])
+    assert.deepEqual(changed.shortcuts, [menuLink, ...changed.pins])
+    assert.deepEqual(setupWindowsTaskbar('com.kunlong.test', 'Test', false), { pins: [], shortcuts: [] })
     assert.equal(shell.readShortcutLink(menuLink).icon, icon)
     assert.deepEqual(tasks.map(task => task.iconPath), [icon, icon])
     for (const dir of folders) {
@@ -66,6 +67,11 @@ app.whenReady().then(() => {
     assert.equal(updatePinnedTaskbarShortcuts(id, icon), 0)
     verified.push(name)
   }
+  // Search must also be notified when only the Start menu shortcut changed.
+  assert.ok(shell.writeShortcutLink(menuLink, 'create', original))
+  assert.deepEqual(setupWindowsTaskbar('com.kunlong.test', 'Test', false), {
+    pins: [], shortcuts: [menuLink]
+  })
   writeFileSync(join(__dirname, 'verified.txt'), verified.join(','))
   app.exit(0)
 }).catch(error => {

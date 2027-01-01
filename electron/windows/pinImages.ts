@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import path from 'node:path'
 
 // Electron updates the .lnk but doesn't expose the Shell's system image list.
-// Resolve the pin's current image index; never guess an index or alter the pin.
+// Resolve each shortcut's current image index without changing the link.
 const notifyShell = String.raw`
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
@@ -41,15 +41,15 @@ foreach ($pin in (ConvertFrom-Json $env:KUNLONG_ICON_LINKS)) {
 [KunlongPin]::SHChangeNotify(0x08000000, 0x1000, $null, [IntPtr]::Zero)
 `
 
-export function refreshPinImages(pins: string[]): void {
+export function refreshShortcutImages(shortcuts: string[]): void {
   const system = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32')
   const powershell = path.join(system, 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   // Keep shortcut names out of the command, including quotes and shell characters.
   execFile(powershell, ['-NoProfile', '-NonInteractive', '-Command', notifyShell], {
     windowsHide: true, timeout: 10000,
-    env: { ...process.env, KUNLONG_ICON_LINKS: JSON.stringify(pins) }
+    env: { ...process.env, KUNLONG_ICON_LINKS: JSON.stringify(shortcuts) }
   }, error => {
-    if (error) console.warn('[Windows Taskbar] Pin image notification failed:', error.code)
+    if (error) console.warn('[Windows Taskbar] Shortcut image notification failed:', error.code)
     execFile(path.join(system, 'ie4uinit.exe'), ['-show'], { windowsHide: true }, () => {})
   })
 }
