@@ -31,6 +31,8 @@ class ThemeManager {
     const rewards = new Set(settings.exclusiveRewards ?? [])
     rewards.delete('ide-dragon')
     if (settings.goldenLotusUnlocked) rewards.add(goldenLotus.id)
+    if (rewards.has('ide-krongdev')) rewards.add('krongdev')
+    if (rewards.has('ide-founder')) rewards.add('founder')
     return [...rewards]
   }
 

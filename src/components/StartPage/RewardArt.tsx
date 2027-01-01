@@ -1,21 +1,37 @@
 import { memo, useId } from 'react'
-import { Compass, Crown, Gem, Orbit } from 'lucide-react'
+import { Award, Compass, Crown, Flame, Flower2, Gem, Orbit, ShieldCheck, Snowflake } from 'lucide-react'
 import { badges, type BadgeId, type WallpaperId } from '@shared/startPageRewards'
-import { AngkorLandscape } from '../NewYearScenes'
+import krongDevsLogo from '@/assets/krongdevs-logo.png'
+import angkorWallpaper from '@/assets/wallpapers/angkor.jpg'
 
-const emblems = {
+const emblems: Record<BadgeId, { Icon?: typeof Crown; color: string; ink: string }> = {
   vip: { Icon: Crown, color: '#ffca50', ink: '#522708' },
   pioneer: { Icon: Compass, color: '#ff9669', ink: '#531e11' },
   stargazer: { Icon: Orbit, color: '#b5a1ff', ink: '#2a145a' },
-  jade: { Icon: Gem, color: '#48dfb0', ink: '#073c37' }
+  jade: { Icon: Gem, color: '#48dfb0', ink: '#073c37' },
+  phoenix: { Icon: Flame, color: '#ff6b57', ink: '#4a0f08' },
+  frost: { Icon: Snowflake, color: '#72e0ff', ink: '#083447' },
+  lotus: { Icon: Flower2, color: '#ff9ec9', ink: '#4a102e' },
+  sentinel: { Icon: ShieldCheck, color: '#c7d7ff', ink: '#132248' },
+  og: { Icon: Award, color: '#18181b', ink: '#f5e1a4' },
+  founder: { Icon: Crown, color: '#13100d', ink: '#e8b86d' },
+  krongdev: { color: '#0f172a', ink: '#ffbf24' }
 }
+
+const obsidianBadges = new Set<BadgeId>(['og', 'founder', 'krongdev'])
 
 export function RewardBadge({ badge }: { badge: BadgeId }) {
   const { Icon, color, ink } = emblems[badge]
+  const dark = obsidianBadges.has(badge)
   return (
     <span title={badges[badge] + ' badge'} className="reward-badge inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[10px] font-black uppercase tracking-wider"
-      style={{ color: ink, backgroundImage: `linear-gradient(115deg, ${color} 25%, #fff 45%, ${color} 64%)` }}>
-      <Icon size={13} aria-hidden />{badges[badge]}
+      style={{
+        color: ink,
+        backgroundImage: `linear-gradient(115deg, ${color} 25%, ${dark ? (badge === 'krongdev' ? '#24324a' : '#2f271e') : '#fff'} 45%, ${color} 64%)`,
+        boxShadow: dark ? `inset 0 0 0 1px ${badge === 'founder' ? 'rgba(232, 184, 109, 0.5)' : badge === 'og' ? 'rgba(245, 225, 164, 0.45)' : 'rgba(255, 191, 36, 0.45)'}` : undefined
+      }}>
+      {Icon ? <Icon size={13} aria-hidden /> : <img src={krongDevsLogo} alt="" aria-hidden className="size-3.5 rounded-sm" />}
+      {badges[badge]}
     </span>
   )
 }
@@ -76,9 +92,7 @@ function BlossomBranch() {
 export const WallpaperArt = memo(function WallpaperArt({ id }: { id: WallpaperId }) {
   const key = useId()
   if (id === 'angkor') return (
-    <svg className="size-full" viewBox="0 0 560 158" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <AngkorLandscape />
-    </svg>
+    <img src={angkorWallpaper} alt="" className="size-full object-cover" draggable={false} />
   )
   const [top, middle, horizon, distant, ink] = palettes[id]
   const polar = id === 'polar'

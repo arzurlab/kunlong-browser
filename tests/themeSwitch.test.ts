@@ -34,8 +34,8 @@ it('batches accent changes through profile storage without touching website colo
 })
 
 
-it.each(['KUNLONG-OG', 'GOLDEN-LOTUS', 'MIDNIGHT', 'ANGKOR-2027', 'VIP-2027', 'KRONGDEV',
-  'PIONEER', 'STARGAZER', 'JADE', 'POLAR-LIGHTS', 'MEKONG', 'SAKURA'])(
+it.each(['OG', 'FOUNDER', 'KUNLONG-OG', 'GOLDEN-LOTUS', 'MIDNIGHT', 'ANGKOR-2027', 'VIP-2027', 'KRONGDEV',
+  'PIONEER', 'STARGAZER', 'JADE', 'PHOENIX', 'FROST', 'LOTUS', 'SENTINEL', 'POLAR-LIGHTS', 'MEKONG', 'SAKURA'])(
   'reports a repeat %s redemption without changing the profile or active theme',
   code => {
     const reward = themeManager.redeem(code)
@@ -49,3 +49,7 @@ it.each(['KUNLONG-OG', 'GOLDEN-LOTUS', 'MIDNIGHT', 'ANGKOR-2027', 'VIP-2027', 'K
     expect(localStorageService.flushSave).not.toHaveBeenCalled()
   }
 )
+
+it('grants the KrongDevs Team badge when the team theme is unlocked', () => {
+  expect(themeManager.getState().rewards).toEqual(expect.arrayContaining(['ide-krongdev', 'krongdev']))
+})

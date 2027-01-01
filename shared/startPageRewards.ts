@@ -2,7 +2,14 @@ export const badges = {
   vip: 'VIP',
   pioneer: 'Pioneer',
   stargazer: 'Stargazer',
-  jade: 'Jade'
+  jade: 'Jade',
+  phoenix: 'Phoenix',
+  frost: 'Frost',
+  lotus: 'Lotus',
+  sentinel: 'Sentinel',
+  og: 'OG',
+  founder: 'Founder',
+  krongdev: 'KrongDevs Team'
 }
 export const wallpapers = {
   angkor: 'Angkor Wat',
