@@ -1,8 +1,11 @@
+import krongDevsLogo from '@/assets/krongdevs-logo.png'
 import { useState } from 'react'
 import {
   Check,
   ChevronDown,
   Flower2,
+  Crown,
+  Orbit,
   Gift,
   LampCeiling,
   Landmark,
@@ -29,6 +32,8 @@ interface Props {
 const themeIcons: Record<string, typeof TreePine> = {
   'ide-chinese-new-year': LampCeiling,
   'ide-khmer-new-year': Landmark,
+  'ide-founder': Crown,
+  'ide-midnight-galaxy': Orbit,
   'ide-golden-lotus': Gift,
   'ide-christmas': TreePine,
   'ide-new-year': PartyPopper,
@@ -51,7 +56,7 @@ function Swatch({ id }: { id: string }) {
     >
       <span className="w-3 bg-chrome" />
       <span className="m-auto text-primary">
-        {Icon ? <Icon size={15} /> : <span className="block h-1.5 w-4 rounded-full bg-primary" />}
+        {id === 'ide-krongdev' ? <img src={krongDevsLogo} alt="" className="size-4 rounded-sm" /> : Icon ? <Icon size={15} /> : <span className="block h-1.5 w-4 rounded-full bg-primary" />}
       </span>
     </span>
   )

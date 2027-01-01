@@ -67,6 +67,8 @@ import { resolveIsDark } from '@/lib/theme'
 import { useThemeStore } from '@/store/useThemeStore'
 import { NewYearCountdown } from '@/components/NewYearCountdown'
 import { ThemeScene } from '@/components/ThemeScene'
+import { RewardBadge, WallpaperArt } from './RewardArt'
+import { badges, wallpapers, isBadge, isWallpaper, type BadgeId } from '@shared/startPageRewards'
 import { KhmerCornerArt } from '@/components/KhmerVillage'
 import { LionDance } from '@/components/LionDance'
 import { SeasonalEffects } from '@/components/SeasonalEffects'
@@ -133,6 +135,7 @@ interface StartPageTask {
 interface StartPagePrefs {
   layout: StartPageLayout
   wallpaper: StartPageWallpaper
+  badge: BadgeId | 'none' | 'auto'
   greetingName: string
   customBgUrl: string
   bgDim: number
@@ -173,6 +176,7 @@ const TASKS_KEY_PREFIX = 'tct_start_tasks_'
 const DEFAULT_PREFS: StartPagePrefs = {
   layout: 'lumora',
   wallpaper: 'aurora',
+  badge: 'auto',
   greetingName: '',
   customBgUrl: '',
   bgDim: 55,
@@ -329,6 +333,7 @@ function isStartPageLayout(value: unknown): value is StartPageLayout {
 
 function isStartPageWallpaper(value: unknown): value is StartPageWallpaper {
   return (
+    isWallpaper(value) ||
     value === 'aurora' ||
     value === 'midnight' ||
     value === 'ocean' ||
@@ -369,6 +374,7 @@ function loadPrefs(): StartPagePrefs {
     if (!raw || typeof raw !== 'object') return DEFAULT_PREFS
     return {
       layout: isStartPageLayout(raw.layout) ? raw.layout : DEFAULT_PREFS.layout,
+      badge: isBadge(raw.badge) || raw.badge === 'none' ? raw.badge : 'auto',
       wallpaper: isStartPageWallpaper(raw.wallpaper) ? raw.wallpaper : DEFAULT_PREFS.wallpaper,
       greetingName: typeof raw.greetingName === 'string' ? raw.greetingName : '',
       customBgUrl: typeof raw.customBgUrl === 'string' ? raw.customBgUrl : '',
@@ -599,6 +605,13 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const detectedBang = useMemo(() => parseSearchBang(query), [query])
   const baseEngine: SearchEngineId =
     sessionEngine && isSearchEngineId(sessionEngine) ? sessionEngine : defaultEngine
+  const rewards = useThemeStore(state => state.rewards)
+  const availableBadges = rewards.filter(isBadge)
+  const availableWallpapers = rewards.filter(isWallpaper)
+  const badge = prefs.badge === 'auto' ? availableBadges[0] : prefs.badge
+  const activeBadge = isBadge(badge) && availableBadges.includes(badge) ? badge : undefined
+  const wallpaper = isWallpaper(prefs.wallpaper) && !availableWallpapers.includes(prefs.wallpaper)
+    ? 'aurora' : prefs.wallpaper
   const activeAccent = useThemeStore(state => state.accent)
   const fitStartPage = activeAccent === 'ide-khmer-new-year'
   React.useLayoutEffect(() => {
@@ -654,6 +667,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const updatePref = <K extends keyof StartPagePrefs>(key: K, value: StartPagePrefs[K]) => {
     setPrefs((prev) => {
       const next = { ...prev, [key]: value }
+      if (key === 'customBgUrl' && value && isWallpaper(prev.wallpaper)) next.wallpaper = 'aurora'
       savePrefs(next)
       return next
     })
@@ -2009,6 +2023,42 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
         </div>
       </div>
 
+      {availableBadges.length > 0 && (
+        <fieldset>
+          <legend className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Profile badge</legend>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" aria-pressed={!activeBadge} onClick={() => updatePref('badge', 'none')}
+              className="rounded-full border px-2 text-xs aria-pressed:border-primary">None</button>
+            {availableBadges.map(id => (
+              <button key={id} type="button" aria-label={badges[id] + ' badge'}
+                aria-pressed={activeBadge === id} onClick={() => updatePref('badge', id)}
+                className="rounded-full border border-transparent p-0.5 opacity-80 hover:opacity-100 aria-pressed:border-primary aria-pressed:opacity-100">
+                <RewardBadge badge={id} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {availableWallpapers.length > 0 && (
+        <fieldset>
+          <legend className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Exclusive wallpapers</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {availableWallpapers.map(id => (
+              <button key={id} type="button" aria-pressed={wallpaper === id}
+                onClick={() => updatePref('wallpaper', wallpaper === id ? 'aurora' : id)}
+                className="overflow-hidden rounded-lg border bg-card text-left text-[11px] font-medium hover:bg-muted aria-pressed:border-primary">
+                <span className="block aspect-video"><WallpaperArt id={id} /></span>
+                <span className="flex items-center px-2 py-1">
+                  {wallpapers[id]}
+                  {wallpaper === id && <Check size={13} className="ml-auto text-primary" />}
+                </span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       {/* Optional Custom Background Image Upload + Dim Slider */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -2045,7 +2095,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
             }}
           />
         </label>
-        {prefs.customBgUrl && (
+        {(prefs.customBgUrl || isWallpaper(wallpaper)) && (
           <div className="flex items-center gap-2">
             <span className="text-[10px] text-muted-foreground shrink-0">Dim</span>
             <input
@@ -2097,7 +2147,8 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-80 p-3.5 rounded-2xl bg-popover/95 backdrop-blur-2xl border-border/80 shadow-2xl select-none"
+        data-lenis-prevent
+        className="w-80 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto overscroll-contain p-3.5 rounded-2xl bg-popover/95 backdrop-blur-2xl border-border/80 shadow-2xl select-none"
       >
         <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-border/60">
           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
@@ -2782,6 +2833,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
 
   const headerControlsNode = (
     <>
+      {activeBadge && <RewardBadge badge={activeBadge} />}
       {/* Quick Dark / Light Theme Toggle */}
       <button
         type="button"
@@ -2902,7 +2954,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     showShortcuts: prefs.showShortcuts,
     showBento: prefs.showBento,
     hiddenCount,
-    wallpaper: prefs.wallpaper,
+    wallpaper,
     customBgUrl: prefs.customBgUrl,
     bgDim: prefs.bgDim,
     privacyBlockedCount,

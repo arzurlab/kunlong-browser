@@ -15,6 +15,8 @@ const effects = new Map<string, Effect>([
   ['ide-chinese-new-year', envelopes],
   ['ide-khmer-new-year', { row: 4, size: 24, speed: 0.55, spin: 0.72 }],
   ['ide-golden-lotus', fireflies],
+  ['ide-founder', fireflies],
+  ['ide-krongdev', fireflies],
   ['ide-christmas', snow],
   ['ide-winter', snow],
   ['ide-new-year', { row: 0, size: 19, speed: 1.35, spin: 2.4 }],
@@ -34,6 +36,21 @@ export const SeasonalEffects = memo(function SeasonalEffects({ surface }: { surf
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const glowing = effect === fireflies
     const dropping = effect === envelopes
+    // Reuse the same two sprites across particles and frames, including mode changes.
+    const makeGlow = (dark: boolean) => {
+      const sprite = document.createElement('canvas')
+      sprite.width = sprite.height = 32
+      const brush = sprite.getContext('2d')!
+      const light = brush.createRadialGradient(16, 16, 0, 16, 16, 16)
+      light.addColorStop(0, dark ? '#ffffda' : '#a85b04')
+      light.addColorStop(.15, dark ? '#ffdf67' : '#dd8810')
+      light.addColorStop(.24, '#ffc33366')
+      light.addColorStop(1, '#ffc33300')
+      brush.fillStyle = light
+      brush.fillRect(0, 0, 32, 32)
+      return sprite
+    }
+    const glow = glowing ? { dark: makeGlow(true), light: makeGlow(false) } : null
     const image = new Image()
     if (!glowing) image.src = dropping ? envelopeUrl : effect === snow ? crystalUrl : particlesUrl
     const page = surface === 'page'
@@ -108,18 +125,12 @@ export const SeasonalEffects = memo(function SeasonalEffects({ surface }: { surf
             ctx.fill()
           }
           ctx.restore()
-        } else if (glowing) {
+        } else if (glow) {
           const pulse = .5 + .5 * Math.sin(f.phase * 2.6)
           const cy = y + Math.cos(f.phase * 1.7) * f.sway * .36
           const radius = f.size * .5
-          const light = ctx.createRadialGradient(x, cy, 0, x, cy, radius)
-          light.addColorStop(0, dark ? '#ffffda' : '#a85b04')
-          light.addColorStop(.15, dark ? '#ffdf67' : '#dd8810')
-          light.addColorStop(.24, '#ffc33366')
-          light.addColorStop(1, '#ffc33300')
-          ctx.fillStyle = light
           ctx.globalAlpha = f.alpha * (.35 + 1.75 * pulse)
-          ctx.fillRect(x - radius, cy - radius, f.size, f.size)
+          ctx.drawImage(dark ? glow.dark : glow.light, x - radius, cy - radius, f.size, f.size)
         } else if (f.detailed && image.naturalWidth) {
           ctx.save()
           ctx.translate(x, y)
@@ -141,20 +152,33 @@ export const SeasonalEffects = memo(function SeasonalEffects({ surface }: { surf
       }
     }
 
+    let visible = false
     const sync = () => {
       window.clearInterval(timer)
-      if (motion.matches || document.hidden || !canvas.clientWidth || !canvas.clientHeight) return
-      canvas.width = canvas.clientWidth
-      canvas.height = canvas.clientHeight
+      if (motion.matches || document.hidden || !visible) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        return
+      }
+      const width = canvas.clientWidth
+      const height = canvas.clientHeight
+      if (!width || !height) return
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
       last = performance.now()
       draw()
       timer = window.setInterval(draw, 1000 / 15)
     }
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      sync()
+    })
+    visibility.observe(canvas)
     const observer = new ResizeObserver(sync)
     observer.observe(canvas)
     document.addEventListener('visibilitychange', sync)
     motion.addEventListener('change', sync)
     return () => {
+      visibility.disconnect()
       observer.disconnect()
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', sync)

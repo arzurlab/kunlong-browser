@@ -1,16 +1,41 @@
 import { expect, it } from 'vitest'
-import { goldenLotus, matchesLotusCode, profileThemes } from '../electron/theme/goldenLotus'
+import { goldenLotus, rewardForCode, profileThemes } from '../electron/theme/goldenLotus'
 import { BROWSER_THEMES } from '../shared/browserThemes'
 
 it('rejects invalid codes and keeps Golden Lotus out of the public picker', () => {
-  expect(matchesLotusCode('invalid')).toBe(false)
-  expect(profileThemes([goldenLotus, ...BROWSER_THEMES], false)).toEqual(BROWSER_THEMES)
+  expect(rewardForCode('invalid')).toBeUndefined()
+  expect(profileThemes([goldenLotus, ...BROWSER_THEMES], [])).toEqual(BROWSER_THEMES)
 })
 
 it('keeps one unlocked theme across catalog changes without modifying the public list', () => {
   const updated = BROWSER_THEMES.slice(1)
-  const unlocked = profileThemes(updated, true)
+  const unlocked = profileThemes(updated, [goldenLotus.id])
   expect(unlocked).toEqual([goldenLotus, ...updated])
-  expect(profileThemes(unlocked, true)).toEqual(unlocked)
+  expect(profileThemes(unlocked, [goldenLotus.id])).toEqual(unlocked)
   expect(updated).not.toContain(goldenLotus)
+})
+
+it.each([
+  ['KUNLONG-OG', 'ide-founder'],
+  [' golden-lotus ', 'ide-golden-lotus'],
+  ['MIDNIGHT', 'ide-midnight-galaxy'],
+  ['ANGKOR-2027', 'angkor'],
+  ['KRONGDEV', 'ide-krongdev'],
+  ['PIONEER', 'pioneer'],
+  ['STARGAZER', 'stargazer'],
+  ['JADE', 'jade'],
+  ['POLAR-LIGHTS', 'polar'],
+  ['MEKONG', 'mekong'],
+  ['SAKURA', 'sakura'],
+  ['VIP-2027', 'vip']
+])('unlocks the correct reward for %s', (code, id) => {
+  expect(rewardForCode(code)?.id).toBe(id)
+  const unlocked = profileThemes([], [id, id])
+  expect(unlocked.map(t => t.id)).toEqual(id.startsWith('ide-') ? [id] : [])
+  expect(profileThemes(unlocked, [])).toEqual([])
+})
+
+it('retires Dragon without granting the team theme to former Dragon users', () => {
+  expect(rewardForCode('DRAGON')).toBeUndefined()
+  expect(profileThemes([], ['ide-dragon'])).toEqual([])
 })

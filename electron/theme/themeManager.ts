@@ -1,7 +1,7 @@
 import { BrowserWindow, nativeTheme, session, type IpcMain } from 'electron'
 import { BROWSER_THEMES } from '../../shared/browserThemes'
 import { availableAccent } from './catalog'
-import { goldenLotus, matchesLotusCode, profileThemes } from './goldenLotus'
+import { goldenLotus, rewardForCode, profileThemes } from './goldenLotus'
 import { localStorageService } from '../storage/localStorage'
 import { secureHandle, Schemas } from '../security'
 import type {
@@ -10,6 +10,7 @@ import type {
   AccentPreset,
   WebColorScheme,
   ThemeState,
+  ThemeRewardResult,
   SetThemeData
 } from '../../src/types/api'
 
@@ -25,8 +26,16 @@ export const LIGHT_SYMBOL_COLOR = '#18181b'
 class ThemeManager {
   private themes = BROWSER_THEMES
 
+  private get rewards(): string[] {
+    const settings = localStorageService.getSettings()
+    const rewards = new Set(settings.exclusiveRewards ?? [])
+    rewards.delete('ide-dragon')
+    if (settings.goldenLotusUnlocked) rewards.add(goldenLotus.id)
+    return [...rewards]
+  }
+
   public setCatalog(themes: typeof BROWSER_THEMES): void {
-    this.themes = profileThemes(themes, localStorageService.getSettings().goldenLotusUnlocked === true)
+    this.themes = profileThemes(themes, this.rewards)
     const accent = availableAccent(this.accent, this.themes)
     if (accent !== this.accent) {
       this.accent = accent
@@ -82,7 +91,7 @@ class ThemeManager {
     backgroundColor: string
   } {
     const persisted = this.getPersistedThemeSettings()
-    this.themes = profileThemes(this.themes, localStorageService.getSettings().goldenLotusUnlocked === true)
+    this.themes = profileThemes(this.themes, this.rewards)
     this.mode = persisted.mode
     this.accent = availableAccent(persisted.accent, this.themes)
     if (this.accent !== persisted.accent) this.persistTheme({ accent: this.accent })
@@ -208,6 +217,7 @@ class ThemeManager {
     const resolved = this.resolveTheme(this.mode)
     return {
       themes: this.themes,
+      rewards: this.rewards,
       mode: this.mode,
       resolved,
       accent: this.accent,
@@ -241,6 +251,22 @@ class ThemeManager {
     return this.getState()
   }
 
+  public redeem(code: string): ThemeRewardResult | null {
+    const reward = rewardForCode(code)
+    if (!reward) return null
+    const { id, name } = reward
+    const rewards = this.rewards
+    if (rewards.includes(id)) return { id, name, alreadyUnlocked: true }
+
+    const exclusiveRewards = [...rewards, id]
+    localStorageService.updateSettings({ exclusiveRewards })
+    localStorageService.flushSave()
+    this.themes = profileThemes(this.themes, exclusiveRewards)
+    if (id.startsWith('ide-')) this.setTheme({ accent: id })
+    else this.broadcastThemeChanged()
+    return { id, name, alreadyUnlocked: false }
+  }
+
   /**
    * Initialize theme manager and register IPC & OS theme listeners
    */
@@ -255,14 +281,7 @@ class ThemeManager {
       }
     })
 
-    secureHandle(ipcMain, 'theme:redeem', Schemas.themeCode, (_, code: string) => {
-      if (!matchesLotusCode(code)) return null
-      localStorageService.updateSettings({ goldenLotusUnlocked: true })
-      localStorageService.flushSave()
-      this.themes = profileThemes(this.themes, true)
-      this.setTheme({ accent: goldenLotus.id })
-      return goldenLotus.name
-    })
+    secureHandle(ipcMain, 'theme:redeem', Schemas.themeCode, (_, code: string) => this.redeem(code))
 
     secureHandle(ipcMain, 'theme:get', null, () => {
       return this.getState()

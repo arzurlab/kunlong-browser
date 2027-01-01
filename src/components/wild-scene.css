@@ -1,0 +1,27 @@
+.theme-scene:is([data-scene='krongdev'], [data-scene='founder'], [data-scene='midnight-galaxy'], [data-scene='golden-lotus']) {
+  mask-image: none;
+  max-width: 36rem;
+  aspect-ratio: 560 / 128;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent), 0 6px 20px #060d211a;
+}
+
+.theme-scene[data-scene='golden-lotus'] {
+  aspect-ratio: 560 / 88;
+}
+
+.reward-badge {
+  background-size: 250% 100%;
+  box-shadow: inset 0 0 0 1px #ffffff77, 0 1px 6px #0001;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme-motion='on'] .reward-badge {
+    animation: badge-shine 6s ease-in-out infinite;
+  }
+}
+
+@keyframes badge-shine {
+  0%, 68% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}

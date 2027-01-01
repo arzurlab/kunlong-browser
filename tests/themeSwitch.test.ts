@@ -33,3 +33,19 @@ it('batches accent changes through profile storage without touching website colo
   expect(native).toHaveBeenCalledExactlyOnceWith('light', 'match-browser')
 })
 
+
+it.each(['KUNLONG-OG', 'GOLDEN-LOTUS', 'MIDNIGHT', 'ANGKOR-2027', 'VIP-2027', 'KRONGDEV',
+  'PIONEER', 'STARGAZER', 'JADE', 'POLAR-LIGHTS', 'MEKONG', 'SAKURA'])(
+  'reports a repeat %s redemption without changing the profile or active theme',
+  code => {
+    const reward = themeManager.redeem(code)
+    expect(reward?.alreadyUnlocked).toBe(false)
+    themeManager.setTheme({ accent: 'kunlong-blue' })
+    const before = themeManager.getState()
+    vi.clearAllMocks()
+    expect(themeManager.redeem(' ' + code.toLowerCase() + ' ')).toEqual({ ...reward, alreadyUnlocked: true })
+    expect(themeManager.getState()).toEqual(before)
+    expect(localStorageService.updateSettings).not.toHaveBeenCalled()
+    expect(localStorageService.flushSave).not.toHaveBeenCalled()
+  }
+)

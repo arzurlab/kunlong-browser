@@ -1,3 +1,4 @@
+import { AngkorWat } from './NewYearScenes'
 import { useId } from 'react'
 
 export function GoldenLotus() {
@@ -40,6 +41,7 @@ export function GoldenLotus() {
       <path className="scene-clouds" fill="#fff4da" opacity=".36" d="M105 21Q147 16 171 20L235 22ZM315 26L389 23L426 26Z" />
       <path fill="light-dark(#589e97,#386b67)" opacity=".56" d="M0 40L109 11L161 30L203 19L231 32L262 27L330 44L382 32L406 34L458 12L560 37V48H0Z" />
       <path fill="light-dark(#418b78,#174b45)" d="M0 8Q70 11 106 28T201 39L245 47H0ZM560 7Q509 8 465 31T367 47H560Z" />
+      <g transform="translate(137 14) scale(.51)" opacity=".85"><AngkorWat id={id + '-temple'} /></g>
       <path fill={paint('water')} d="M0 46H560V88H0Z" />
       <ellipse cx="347" cy="57" rx="49" ry="21" fill={paint('glow')} opacity=".6" />
       <g stroke="#fff1ae" strokeLinecap="round">

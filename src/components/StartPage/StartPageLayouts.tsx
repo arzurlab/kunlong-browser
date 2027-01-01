@@ -1,3 +1,6 @@
+import { WallpaperArt } from './RewardArt'
+import { isBadge, isWallpaper, type WallpaperId } from '@shared/startPageRewards'
+import { useThemeStore } from '@/store/useThemeStore'
 import React from 'react'
 import {
   ArrowUpRight,
@@ -19,7 +22,7 @@ import {
 import { AppIconImage } from '@/components/AppIconImage'
 
 export type StartPageLayout = 'lumora' | 'zen' | 'cutout' | 'classic'
-export type StartPageWallpaper = 'aurora' | 'midnight' | 'ocean' | 'sunset' | 'ember' | 'minimal'
+export type StartPageWallpaper = 'aurora' | 'midnight' | 'ocean' | 'sunset' | 'ember' | 'minimal' | WallpaperId
 
 export const WALLPAPER_OPTIONS: {
   id: StartPageWallpaper
@@ -33,6 +36,20 @@ export const WALLPAPER_OPTIONS: {
   { id: 'ember', name: 'Ember', swatch: 'linear-gradient(135deg, #ea580c, #b91c1c)' },
   { id: 'minimal', name: 'Minimal', swatch: 'linear-gradient(135deg, #52525b, #27272a)' }
 ]
+
+function Wallpaper({ url, dim, wallpaper }: { url: string; dim: number; wallpaper: StartPageWallpaper }) {
+  return (
+    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
+      {isWallpaper(wallpaper) ? (
+        <WallpaperArt id={wallpaper} />
+      ) : (
+        <img src={url} alt="" className="size-full object-cover" />
+      )}
+      <div className="absolute inset-0 bg-background transition-opacity duration-300"
+        style={{ opacity: Math.min(0.92, Math.max(0.15, dim / 100)) }} />
+    </div>
+  )
+}
 
 export function getWallpaperGradient(
   wallpaper: StartPageWallpaper,
@@ -238,9 +255,10 @@ const SpaceDot: React.FC<{ accent: string }> = ({ accent }) => (
 )
 
 const LibraryNavBar: React.FC<{ compact?: boolean; paneWidth?: number }> = ({ compact = false, paneWidth = 0 }) => {
+  const hasBadge = useThemeStore(state => state.rewards.some(isBadge))
   // Hide completely in very narrow panes (3-pane / 4-pane split)
   if (paneWidth > 0 && paneWidth < 600) return null
-  const iconOnly = paneWidth > 0 && paneWidth < 1080
+  const iconOnly = paneWidth > 0 && paneWidth < (hasBadge ? 1360 : 1080)
   return (
     <nav aria-label="Quick library navigation" className="hidden xl:flex items-center gap-0.5 shrink-0">
       {LIBRARY_LINKS.map(({ label, icon: Icon, event }) => (
@@ -460,18 +478,8 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
   return (
     <>
       {/* Custom uploaded background image or ambient wallpaper glow */}
-      {customBgUrl ? (
-        <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-          <img
-            src={customBgUrl}
-            alt=""
-            className="w-full h-full object-cover"
-          />
-          <div
-            className="absolute inset-0 bg-background transition-opacity duration-300"
-            style={{ opacity: Math.min(0.92, Math.max(0.15, bgDim / 100)) }}
-          />
-        </div>
+      {customBgUrl || isWallpaper(wallpaper) ? (
+        <Wallpaper wallpaper={wallpaper} url={customBgUrl} dim={bgDim} />
       ) : wallpaperGrad ? (
         <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
           <div
@@ -493,7 +501,7 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
       >
         <div
           className={`relative flex-1 flex flex-col rounded-[26px] border border-border/70 dark:border-white/[0.1] backdrop-blur-2xl shadow-[0_24px_80px_-24px_rgba(0,0,0,0.45)] overflow-hidden ${
-            customBgUrl ? 'bg-card/65 dark:bg-background/68' : 'bg-card/95 dark:bg-background/95'
+            isWallpaper(wallpaper) ? 'bg-card/45 dark:bg-background/50 !backdrop-blur-none' : customBgUrl ? 'bg-card/65 dark:bg-background/68' : 'bg-card/95 dark:bg-background/95'
           }`}
           style={{
             boxShadow: `0 0 0 1px ${accent}1c, 0 28px 80px -24px rgba(0,0,0,0.65)`
@@ -985,14 +993,8 @@ export const ZenStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
   return (
     <>
-      {customBgUrl ? (
-        <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-          <img src={customBgUrl} alt="" className="w-full h-full object-cover" />
-          <div
-            className="absolute inset-0 bg-background transition-opacity duration-300"
-            style={{ opacity: Math.min(0.92, Math.max(0.15, bgDim / 100)) }}
-          />
-        </div>
+      {customBgUrl || isWallpaper(wallpaper) ? (
+        <Wallpaper wallpaper={wallpaper} url={customBgUrl} dim={bgDim} />
       ) : wallpaperGrad ? (
         <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
           <div
@@ -1005,7 +1007,7 @@ export const ZenStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
       <div className="relative w-full flex-1 flex flex-col p-3 sm:p-5 select-none">
         <div
           className={`relative flex-1 flex flex-col justify-between rounded-[28px] border border-border/75 dark:border-white/[0.12] backdrop-blur-2xl shadow-2xl overflow-hidden ${
-            customBgUrl ? 'bg-card/55 dark:bg-background/60' : 'bg-card/75 dark:bg-background/85'
+            isWallpaper(wallpaper) ? 'bg-card/45 dark:bg-background/50 !backdrop-blur-none' : customBgUrl ? 'bg-card/55 dark:bg-background/60' : 'bg-card/75 dark:bg-background/85'
           }`}
         >
           {/* Top Bar with Refined Frosted Top-Right Notch */}
@@ -1224,14 +1226,8 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
   return (
     <>
-      {customBgUrl ? (
-        <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-          <img src={customBgUrl} alt="" className="w-full h-full object-cover" />
-          <div
-            className="absolute inset-0 bg-background transition-opacity duration-300"
-            style={{ opacity: Math.min(0.92, Math.max(0.15, bgDim / 100)) }}
-          />
-        </div>
+      {customBgUrl || isWallpaper(wallpaper) ? (
+        <Wallpaper wallpaper={wallpaper} url={customBgUrl} dim={bgDim} />
       ) : wallpaperGrad ? (
         <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
           <div
@@ -1348,7 +1344,7 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
         {/* Panoramic Center Block */}
         <div
           className={`relative flex-1 rounded-[28px] border border-border/75 dark:border-white/[0.09] backdrop-blur-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-5 ${
-            customBgUrl ? 'bg-card/65 dark:bg-card/72' : 'bg-card/85 dark:bg-card/95'
+            isWallpaper(wallpaper) ? 'bg-card/45 dark:bg-background/50 !backdrop-blur-none' : customBgUrl ? 'bg-card/65 dark:bg-card/72' : 'bg-card/85 dark:bg-card/95'
           }`}
         >
           <div className="w-full max-w-[920px] mx-auto space-y-2.5">
@@ -1564,14 +1560,8 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
   return (
     <>
-      {customBgUrl ? (
-        <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-          <img src={customBgUrl} alt="" className="w-full h-full object-cover" />
-          <div
-            className="absolute inset-0 bg-background transition-opacity duration-300"
-            style={{ opacity: Math.min(0.92, Math.max(0.15, bgDim / 100)) }}
-          />
-        </div>
+      {customBgUrl || isWallpaper(wallpaper) ? (
+        <Wallpaper wallpaper={wallpaper} url={customBgUrl} dim={bgDim} />
       ) : wallpaperGrad ? (
         <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
           <div
@@ -1599,7 +1589,7 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
         {/* Clean Notched Hero Stage */}
         <section
           className={`relative z-20 rounded-[26px] border border-border/75 dark:border-white/[0.09] backdrop-blur-2xl shadow-[0_20px_56px_-24px_rgba(0,0,0,0.4)] ${
-            customBgUrl ? 'bg-card/65 dark:bg-card/68' : 'bg-card/90 dark:bg-card/95'
+            isWallpaper(wallpaper) ? 'bg-card/45 dark:bg-background/50 !backdrop-blur-none' : customBgUrl ? 'bg-card/65 dark:bg-card/68' : 'bg-card/90 dark:bg-card/95'
           } ${compactMode ? 'px-5 sm:px-8 pt-9 pb-4' : 'px-5 sm:px-8 pt-10 pb-5'}`}
         >
           {/* Clipped inner aurora + subtle grid */}

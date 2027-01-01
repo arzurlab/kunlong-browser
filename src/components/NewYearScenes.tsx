@@ -444,7 +444,7 @@ function SugarPalm() {
   )
 }
 
-function AngkorWat({ id }: { id: string }) {
+export function AngkorWat({ id }: { id: string }) {
   const stone = useId()
   const tower = useId()
   const columns = useId()
@@ -534,11 +534,6 @@ function AngkorWat({ id }: { id: string }) {
 export function KhmerNewYear() {
   const weave = useId()
   const lettering = useId()
-  const sky = useId()
-  const lake = useId()
-  const temple = useId()
-  const sunlight = useId()
-  const ripples = useId()
   return (
     <>
       <pattern id={weave} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
@@ -551,6 +546,49 @@ export function KhmerNewYear() {
         <stop offset=".65" stopColor="#ffe492" />
         <stop offset="1" stopColor="#ffb042" />
       </linearGradient>
+      <AngkorLandscape />
+      {[0, 560].map(edge => (
+        <g key={edge} transform={`translate(${edge} 0) scale(${edge ? -1 : 1} 1)`}>
+          <path stroke="#ffe5a7" fill="none" d="M66 21Q133 29 200-4" />
+          {Array.from({ length: 8 }, (_, i) => {
+            const t = (i + 4.5) / 12
+            return (
+              <g key={i} transform={`translate(${200 * t} ${3 + 86 * t - 93 * t * t}) rotate(${23 - 50 * t})`}>
+                <path className="festival-flag" style={{ animationDelay: `-${i * .27}s` }}
+                  stroke="#fff0be" strokeWidth=".55" fill={festivalColors[i % 6]} d="M-8 0H8L0 15Z" />
+              </g>
+            )
+          })}
+          <g transform="translate(54 6)">
+            <StarLantern delay={edge ? 2.4 : 0} cloth={edge ? `url(#${weave})` : undefined} />
+          </g>
+          <FloweringBranch />
+          <g transform="translate(161 3) scale(.48)">
+            <StarLantern delay={edge ? .6 : 3.5} cloth={edge ? undefined : `url(#${weave})`} />
+          </g>
+          <path fill="#ffde8d" d="M181 43L184 49L190 51L184 53L181 59L178 53L172 51L178 49Z" />
+        </g>
+      ))}
+      <g transform="translate(0 -2)" textAnchor="middle" fontFamily="'Khmer OS Muol Light', MoolBoran, 'Noto Serif Khmer', 'Khmer UI', sans-serif"
+        fontSize="30" fontWeight="bold" strokeLinejoin="round" paintOrder="stroke">
+        <text x="280" y="52" stroke="#671538" strokeWidth="7" fill="#671538">សួស្តីឆ្នាំថ្មី</text>
+        <text x="280" y="49" stroke="#c51936" strokeWidth="6" fill={`url(#${lettering})`}>សួស្តីឆ្នាំថ្មី</text>
+      </g>
+      <rect x="4" y="4" width="552" height="150" rx="13" fill="none" stroke="#ffe2a0" strokeOpacity=".65" />
+      <rect y="151" width="560" height="7" fill={`url(#${weave})`} />
+      <path d="M0 151H560" stroke="#ffda7b" strokeWidth="2" />
+    </>
+  )
+}
+
+export function AngkorLandscape() {
+  const sky = useId()
+  const lake = useId()
+  const temple = useId()
+  const sunlight = useId()
+  const ripples = useId()
+  return (
+    <>
       <linearGradient id={sky} x2="0" y2="1">
         <stop stopColor="light-dark(#118ad8,#131744)" />
         <stop offset=".49" stopColor="light-dark(#90e2f7,#534695)" />
@@ -602,36 +640,6 @@ export function KhmerNewYear() {
           </g>
         ))}
       </g>
-      {[0, 560].map(edge => (
-        <g key={edge} transform={`translate(${edge} 0) scale(${edge ? -1 : 1} 1)`}>
-          <path stroke="#ffe5a7" fill="none" d="M66 21Q133 29 200-4" />
-          {Array.from({ length: 8 }, (_, i) => {
-            const t = (i + 4.5) / 12
-            return (
-              <g key={i} transform={`translate(${200 * t} ${3 + 86 * t - 93 * t * t}) rotate(${23 - 50 * t})`}>
-                <path className="festival-flag" style={{ animationDelay: `-${i * .27}s` }}
-                  stroke="#fff0be" strokeWidth=".55" fill={festivalColors[i % 6]} d="M-8 0H8L0 15Z" />
-              </g>
-            )
-          })}
-          <g transform="translate(54 6)">
-            <StarLantern delay={edge ? 2.4 : 0} cloth={edge ? `url(#${weave})` : undefined} />
-          </g>
-          <FloweringBranch />
-          <g transform="translate(161 3) scale(.48)">
-            <StarLantern delay={edge ? .6 : 3.5} cloth={edge ? undefined : `url(#${weave})`} />
-          </g>
-          <path fill="#ffde8d" d="M181 43L184 49L190 51L184 53L181 59L178 53L172 51L178 49Z" />
-        </g>
-      ))}
-      <g transform="translate(0 -2)" textAnchor="middle" fontFamily="'Khmer OS Muol Light', MoolBoran, 'Noto Serif Khmer', 'Khmer UI', sans-serif"
-        fontSize="30" fontWeight="bold" strokeLinejoin="round" paintOrder="stroke">
-        <text x="280" y="52" stroke="#671538" strokeWidth="7" fill="#671538">សួស្តីឆ្នាំថ្មី</text>
-        <text x="280" y="49" stroke="#c51936" strokeWidth="6" fill={`url(#${lettering})`}>សួស្តីឆ្នាំថ្មី</text>
-      </g>
-      <rect x="4" y="4" width="552" height="150" rx="13" fill="none" stroke="#ffe2a0" strokeOpacity=".65" />
-      <rect y="151" width="560" height="7" fill={`url(#${weave})`} />
-      <path d="M0 151H560" stroke="#ffda7b" strokeWidth="2" />
     </>
   )
 }

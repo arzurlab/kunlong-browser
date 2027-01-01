@@ -1,3 +1,4 @@
+import { rewardLabel } from '@shared/startPageRewards'
 import React, { useState, useEffect } from 'react'
 import { PrivacyAdvancedSettings } from './PrivacyAdvancedSettings'
 import { PrivacyPinSection } from './PrivacyPinSection'
@@ -159,6 +160,13 @@ const setLocalPref = <T,>(key: string, value: T): void => {
 }
 
 function SecretCodeForm() {
+  const rewards = useThemeStore(state => state.rewards)
+  const themes = useThemeStore(state => state.themes)
+  const unlocked = themes.filter(theme => rewards.includes(theme.id)).map(theme => theme.name)
+  for (const id of rewards) {
+    const label = rewardLabel(id)
+    if (label) unlocked.push(label)
+  }
   const t = useT()
   const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
@@ -169,14 +177,20 @@ function SecretCodeForm() {
     if (pending || !code.trim()) return
     setPending(true)
     try {
-      const theme = await window.api.theme.redeem(code)
-      if (!theme) {
+      const reward = await window.api.theme.redeem(code)
+      if (!reward) {
         setError(t('Invalid secret code'))
         return
       }
       setCode('')
       setError('')
-      toast.success(`${theme} · ${t('Theme applied')}`)
+      if (reward.alreadyUnlocked) {
+        toast.info(reward.name + ' ' + t('is already unlocked'))
+        return
+      }
+      toast.success(reward.name + ' unlocked', {
+        description: rewardLabel(reward.id) ? 'Select it in Start Page > Customize.' : undefined
+      })
     } catch {
       setError(t('Could not redeem code'))
     } finally {
@@ -195,7 +209,7 @@ function SecretCodeForm() {
             {t('Secret code')}
           </label>
           <p id="secret-code-hint" aria-live="polite" className={`mt-0.5 text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}>
-            {error || t('Unlock exclusive themes')}
+            {error || t('Unlock themes, wallpapers and badges')}
           </p>
         </div>
       </div>
@@ -220,6 +234,14 @@ function SecretCodeForm() {
           {t('Redeem')}
         </Button>
       </div>
+      {unlocked.length > 0 && (
+        <div className="flex w-full flex-wrap items-center gap-1.5 border-t pt-3 text-xs">
+          <span className="mr-1 font-medium text-muted-foreground">{t('Unlocked')} ({unlocked.length})</span>
+          {unlocked.map(name => (
+            <span key={name} className="rounded-full bg-primary/10 px-2 py-1 text-primary">{name}</span>
+          ))}
+        </div>
+      )}
     </form>
   )
 }
@@ -308,8 +330,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const resolvedTheme = useThemeStore((s) => s.resolved)
   const currentAccent = useThemeStore((s) => s.accent)
   const webColorScheme = useThemeStore((s) => s.webColorScheme)
-  const setThemeModeStore = useThemeStore((s) => s.setThemeMode)
-  const setWebColorSchemeStore = useThemeStore((s) => s.setWebColorScheme)
 
   const currentEngine: SearchEngineId = isSearchEngineId(settings?.defaultSearchEngine)
     ? (settings?.defaultSearchEngine as SearchEngineId)
@@ -400,7 +420,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   const [isClearingCache, setIsClearingCache] = useState(false)
 
   const handleSelectTheme = async (mode: ThemeMode) => {
-    await setThemeModeStore(mode)
     await setTheme(mode)
     toast.success(`Theme mode set to ${mode === 'system' ? 'System sync' : mode === 'dark' ? 'Dark' : 'Light'}`)
   }
@@ -421,7 +440,6 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   }
 
   const handleWebColorSchemeChange = async (scheme: WebColorScheme) => {
-    await setWebColorSchemeStore(scheme)
     await persistWebColorScheme(scheme)
     toast.success(`Website color scheme updated to ${scheme}`)
   }
@@ -444,11 +462,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   } = usePrivacyShield()
 
   const handleResetSettings = async () => {
-    await setThemeModeStore('dark')
     await setTheme('dark')
     await setAccentPreset('kunlong-blue')
     await updateSettings({ themeAnimations: true, startPageSceneAnimations: true, browserFont: 'system', appIcon: 'bright-vibe' })
-    await setWebColorSchemeStore('match-browser')
     await persistWebColorScheme('match-browser')
     setDefaultSearchEngine('duckduckgo')
     setSidebarCollapsed(false)

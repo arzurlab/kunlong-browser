@@ -5,6 +5,7 @@ import { applyThemeToDOM, ACCENT_PRESETS, installThemeCatalog } from '@/lib/them
 import { BROWSER_THEMES } from '@shared/browserThemes'
 
 interface ThemeStoreState {
+  rewards: string[]
   themes: ThemeState['themes']
   mode: ThemeMode
   resolved: ResolvedTheme
@@ -71,6 +72,7 @@ function getInitialLocalStorage(): {
 const initial = getInitialLocalStorage()
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => ({
+  rewards: [],
   themes: BROWSER_THEMES,
   mode: initial.mode,
   resolved: initial.resolved,
@@ -166,6 +168,9 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     if (get().isInitialized) return
 
     const syncCatalog = (state: ThemeState) => {
+      const rewards = state.rewards ?? []
+      const current = get().rewards
+      if (current.length !== rewards.length || rewards.some((id, i) => id !== current[i])) set({ rewards })
       if (!state.themes || JSON.stringify(state.themes) === JSON.stringify(get().themes)) return false
       installThemeCatalog(state.themes)
       set({ themes: state.themes })

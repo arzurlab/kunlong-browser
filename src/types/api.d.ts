@@ -183,7 +183,14 @@ export type ResolvedTheme = 'light' | 'dark';
 export type AccentPreset = 'kunlong-blue' | 'orbit-blue' | 'nebula-violet' | 'emerald' | 'amber' | 'rose' | 'monochrome' | string;
 export type WebColorScheme = 'match-browser' | 'light' | 'dark' | 'system';
 
+export interface ThemeRewardResult {
+  id: string;
+  name: string;
+  alreadyUnlocked: boolean;
+}
+
 export interface ThemeState {
+  rewards?: string[];
   themes: import('../../shared/browserThemes').BrowserTheme[];
   mode: ThemeMode;
   resolved: ResolvedTheme;
@@ -213,6 +220,7 @@ export interface Settings {
   accentColor?: string;
   accentPreset?: AccentPreset;
   goldenLotusUnlocked?: boolean;
+  exclusiveRewards?: string[];
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
   themeAnimations?: boolean;
@@ -315,6 +323,7 @@ export interface UpdateSettingsData {
   accentColor?: string;
   accentPreset?: AccentPreset;
   goldenLotusUnlocked?: boolean;
+  exclusiveRewards?: string[];
   webColorScheme?: WebColorScheme;
   smoothScrolling?: boolean;
   themeAnimations?: boolean;
@@ -726,7 +735,7 @@ export interface ElectronAPI {
   theme: {
     get: () => Promise<ThemeState>;
     set: (data: SetThemeData) => Promise<ThemeState>;
-    redeem: (code: string) => Promise<string | null>;
+    redeem: (code: string) => Promise<ThemeRewardResult | null>;
     onChanged?: (callback: (state: ThemeState) => void) => () => void;
   };
   tabs: {

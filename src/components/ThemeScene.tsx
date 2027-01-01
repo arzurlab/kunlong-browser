@@ -1,3 +1,4 @@
+import { KrongDevs, WildScene } from './WildScene'
 import { Landscape } from './Landscape'
 import { GoldenLotus } from './GoldenLotus'
 import { ChineseNewYear, KhmerNewYear } from './NewYearScenes'
@@ -156,6 +157,11 @@ function Artwork({ theme }: { theme: string }) {
       return <ChineseNewYear />
     case 'khmer-new-year':
       return <KhmerNewYear />
+    case 'krongdev':
+      return <KrongDevs />
+    case 'founder':
+    case 'midnight-galaxy':
+      return <WildScene theme={theme} />
     case 'golden-lotus':
       return <GoldenLotus />
     case 'spring':
@@ -265,7 +271,8 @@ export const ThemeScene = memo(function ThemeScene() {
   const animate = useBrowserStore(
     (state) => !!state.settings && state.settings.startPageSceneAnimations !== false
   )
-  const hasLandscape = [
+  const panoramic = ['founder', 'midnight-galaxy', 'krongdev'].includes(theme)
+  const hasLandscape = panoramic || [
     'spring', 'summer', 'autumn', 'winter', 'golden-lotus', 'chinese-new-year', 'khmer-new-year'
   ].includes(theme)
   const scene = useRef<SVGSVGElement>(null)
@@ -307,7 +314,7 @@ export const ThemeScene = memo(function ThemeScene() {
     <svg
       ref={scene}
       aria-hidden="true"
-      viewBox={theme === 'khmer-new-year' ? '0 0 560 158' : '0 0 560 88'}
+      viewBox={theme === 'khmer-new-year' ? '0 0 560 158' : panoramic ? '0 0 560 128' : '0 0 560 88'}
       data-scene={theme}
       data-motion={animate ? 'on' : 'off'}
       className="theme-scene pointer-events-none block text-primary"
