@@ -140,6 +140,7 @@ const hardenedApi: ElectronAPI = {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     update: (data: UpdateSettingsData) => ipcRenderer.invoke('settings:update', data),
+    onFinderIconFailed: (callback) => listen('settings:finderIconFailed', callback),
     onChanged: (callback) => listen('settings:changed', callback)
   },
 

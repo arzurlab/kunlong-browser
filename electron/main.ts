@@ -53,6 +53,7 @@ import {
   profilePartitionFor
 } from './sessions'
 import { applyAppIcon, getAppNativeIcon, getBrowserLogoPath } from './resources'
+import { syncMacFinderIcon } from './mac/finderIcon'
 import {
   setupIsolatedTabSession,
   lockDownSessionPermissions,
@@ -673,7 +674,10 @@ if (!gotSingleInstanceLock) {
       displayName: app.isPackaged ? appPaths.channelMeta.displayName : `${appPaths.channelMeta.displayName} (development)`
     }
     // Load the saved icon before Explorer sees any shortcuts for this session.
-    applyAppIcon(localStorageService.getSettings().appIcon, appIconMeta)
+    const savedIcon = applyAppIcon(localStorageService.getSettings().appIcon, appIconMeta)
+    void syncMacFinderIcon(savedIcon, true).catch(error => {
+      console.warn('[AppIcon] Could not restore Finder icon:', error)
+    })
     setupWindowsTaskbar(appPaths.channelMeta.appId, appPaths.channelMeta.displayName)
     passwordManager.init(() => mainWindow)
     historyService.init()

@@ -442,6 +442,14 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   }
 
   const t = useT()
+  useEffect(() => {
+    if (!open) return
+    return api.settings.onFinderIconFailed?.(() => {
+      toast.warning(t('Icon saved, but macOS could not update Finder. Check that Kunlong is in Applications and writable.'), {
+        id: 'app-icon', position: 'top-center'
+      })
+    })
+  }, [open, t])
   const navItems: {
     id: SettingsTab
     label: string

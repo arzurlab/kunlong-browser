@@ -754,6 +754,7 @@ export interface ElectronAPI {
   settings: {
     get: () => Promise<Settings>;
     update: (data: UpdateSettingsData) => Promise<Settings>;
+    onFinderIconFailed: (callback: () => void) => () => void;
     /** Another window changed a setting */
     onChanged: (callback: (settings: Settings) => void) => () => void;
   };

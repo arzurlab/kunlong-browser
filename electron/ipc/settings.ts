@@ -8,6 +8,7 @@ import { localStorageService } from '../storage/localStorage'
 import { getAppPaths } from '../storage/paths'
 import { themeManager } from '../theme/themeManager'
 import { applyAppIcon, refreshLinuxLauncherIcons } from '../resources'
+import { syncMacFinderIcon } from '../mac/finderIcon'
 import { refreshWindowsTaskbarIcon } from '../windows/taskbar'
 import { secureHandle, Schemas } from '../security'
 
@@ -76,7 +77,13 @@ export function register(ipcMain: IpcMain): void {
         const releaseName = paths.channelMeta.displayName
         const appId = app.isPackaged ? releaseAppId : `${releaseAppId}.dev`
         const displayName = app.isPackaged ? releaseName : `${releaseName} (development)`
-        applyAppIcon(updated.appIcon, { appId, displayName })
+        const icon = applyAppIcon(updated.appIcon, { appId, displayName })
+        void syncMacFinderIcon(icon).catch(error => {
+          console.warn('[AppIcon] Could not update Finder icon:', error)
+          if (!event.sender.isDestroyed() && localStorageService.getSettings().appIcon === icon) {
+            event.sender.send('settings:finderIconFailed')
+          }
+        })
         refreshLinuxLauncherIcons()
         refreshWindowsTaskbarIcon(releaseAppId, releaseName)
       } catch (err) {
