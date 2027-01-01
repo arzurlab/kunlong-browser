@@ -17,6 +17,7 @@ import { downloadsService } from './storage/downloadsService'
 import { bookmarksService } from './storage/bookmarksService'
 import { applyNativeTheme } from './ipc/settings'
 import { themeManager } from './theme/themeManager'
+import { startThemeCatalog } from './theme/catalog'
 import { initAppPaths, runStartupMigration } from './storage/paths'
 import { privacyEngine, isSignInPage } from './privacy/privacyEngine'
 import { sitePermissions } from './permissions/sitePermissions'
@@ -767,6 +768,7 @@ if (!gotSingleInstanceLock) {
 
     // Initialize Privacy Engine before window creation
     await privacyEngine.init()
+    startThemeCatalog(() => privacyEngine.getProxyConfig(), themes => themeManager.setCatalog(themes))
 
     // Screen sharing picker and spellcheck for every tab session (shared, private, space profiles)
     const privateSession = session.fromPartition(PRIVATE_PARTITION)

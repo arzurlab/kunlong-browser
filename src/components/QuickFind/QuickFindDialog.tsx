@@ -54,6 +54,7 @@ export const QuickFindDialog: React.FC = () => {
   const activeTabId = useBrowserStore((s) => s.activeTabId)
   const shortcutOverrides = useBrowserStore((s) => s.settings?.shortcuts)
   const currentAccent = useThemeStore((s) => s.accent)
+  const themes = useThemeStore((s) => s.themes)
   const resolvedTheme = useThemeStore((s) => s.resolved)
 
   const handleOpenChange = (next: boolean): void => {
@@ -89,7 +90,7 @@ export const QuickFindDialog: React.FC = () => {
 
   const items: QuickFindItem[] = useMemo(() => {
     if (mode === 'themes') {
-      return buildQuickFindThemeItems(query, currentAccent)
+      return buildQuickFindThemeItems(query, currentAccent, themes)
     }
     return filterQuickFindItems({
       query,
@@ -98,9 +99,10 @@ export const QuickFindDialog: React.FC = () => {
       activeSpaceId,
       activeTabId,
       currentAccent,
+      themes,
       isPrivateWindow
     })
-  }, [mode, query, spaces, tabsBySpace, activeSpaceId, activeTabId, currentAccent])
+  }, [mode, query, spaces, tabsBySpace, activeSpaceId, activeTabId, currentAccent, themes, isPrivateWindow])
 
   useEffect(() => {
     if (!open || !listRef.current) return

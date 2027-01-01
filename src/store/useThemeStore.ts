@@ -1,8 +1,10 @@
 import { create } from 'zustand'
 import type { ThemeMode, ResolvedTheme, AccentPreset, WebColorScheme, ThemeState } from '@/types/api'
-import { applyThemeToDOM, ACCENT_PRESETS } from '@/lib/theme'
+import { applyThemeToDOM, ACCENT_PRESETS, installThemeCatalog } from '@/lib/theme'
+import { BROWSER_THEMES } from '@shared/browserThemes'
 
 interface ThemeStoreState {
+  themes: ThemeState['themes']
   mode: ThemeMode
   resolved: ResolvedTheme
   accent: AccentPreset
@@ -68,6 +70,7 @@ function getInitialLocalStorage(): {
 const initial = getInitialLocalStorage()
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => ({
+  themes: BROWSER_THEMES,
   mode: initial.mode,
   resolved: initial.resolved,
   accent: initial.accent,
@@ -161,11 +164,18 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   initTheme: async () => {
     if (get().isInitialized) return
 
+    const syncCatalog = (state: ThemeState) => {
+      if (!state.themes || JSON.stringify(state.themes) === JSON.stringify(get().themes)) return
+      installThemeCatalog(state.themes)
+      set({ themes: state.themes })
+    }
+
     // 1. Fetch persistent theme from Electron IPC
     if (typeof window !== 'undefined' && window.api?.theme?.get) {
       try {
         const state: ThemeState = await window.api.theme.get()
         if (state) {
+          syncCatalog(state)
           const resolved =
             state.mode === 'system'
               ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -198,6 +208,7 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
     // 2. Subscribe to IPC theme:changed broadcast
     if (typeof window !== 'undefined' && window.api?.theme?.onChanged) {
       window.api.theme.onChanged((state) => {
+        syncCatalog(state)
         const resolved =
           state.mode === 'system'
             ? window.matchMedia('(prefers-color-scheme: dark)').matches

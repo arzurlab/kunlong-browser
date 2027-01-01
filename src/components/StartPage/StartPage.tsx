@@ -65,7 +65,6 @@ import { useMeetingStore } from '@/store/useMeetingStore'
 import { usePomodoroStore } from '@/store/usePomodoroStore'
 import { resolveIsDark } from '@/lib/theme'
 import { useThemeStore } from '@/store/useThemeStore'
-import { BROWSER_THEMES } from '@shared/browserThemes'
 import { NewYearCountdown } from '@/components/NewYearCountdown'
 import { ThemeScene } from '@/components/ThemeScene'
 import { SeasonalEffects } from '@/components/SeasonalEffects'
@@ -601,7 +600,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const effectiveEngineMeta = SEARCH_ENGINES[effectiveEngine] || SEARCH_ENGINES[DEFAULT_ENGINE]
   const effectiveQuery = detectedBang ? detectedBang.cleanQuery : query
   const themeAccent = useThemeStore((state) => {
-    const theme = BROWSER_THEMES.find((item) => item.id === state.accent)
+    const theme = state.themes.find((item) => item.id === state.accent)
     return state.resolved === 'dark' ? theme?.darkPrimary : theme?.lightPrimary
   })
   const accent = themeAccent || space?.color || settings?.accentColor || '#6366f1'

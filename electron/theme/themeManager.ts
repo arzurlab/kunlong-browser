@@ -1,5 +1,6 @@
 import { app, BrowserWindow, nativeTheme, session, type IpcMain } from 'electron'
 import { BROWSER_THEMES } from '../../shared/browserThemes'
+import { availableAccent } from './catalog'
 import fs from 'fs'
 import path from 'path'
 import { getAppPaths } from '../storage/paths'
@@ -24,6 +25,18 @@ export const DARK_SYMBOL_COLOR = '#f4f4f5'
 export const LIGHT_SYMBOL_COLOR = '#18181b'
 
 class ThemeManager {
+  private themes = BROWSER_THEMES
+
+  public setCatalog(themes: typeof BROWSER_THEMES): void {
+    this.themes = themes
+    const accent = availableAccent(this.accent, themes)
+    if (accent !== this.accent) {
+      this.accent = accent
+      this.persistThemeAtomic({ accent })
+    }
+    this.broadcastThemeChanged()
+  }
+
   private mode: ThemeMode = 'dark'
   private accent: AccentPreset = 'kunlong-blue'
   private webColorScheme: WebColorScheme = 'match-browser'
@@ -88,7 +101,7 @@ class ThemeManager {
    * Resolves exact window background color aligned with CSS --background (#09090b for dark, #ffffff for light)
    */
   public getBackgroundColor(resolved: ResolvedTheme): string {
-    const theme = BROWSER_THEMES.find((item) => item.id === this.accent)
+    const theme = this.themes.find((item) => item.id === this.accent)
     if (theme) return theme[resolved].background
     return resolved === 'dark' ? DARK_BACKGROUND_COLOR : LIGHT_BACKGROUND_COLOR
   }
@@ -105,7 +118,8 @@ class ThemeManager {
   } {
     const persisted = this.getPersistedThemeSettings()
     this.mode = persisted.mode
-    this.accent = persisted.accent
+    this.accent = availableAccent(persisted.accent, this.themes)
+    if (this.accent !== persisted.accent) this.persistThemeAtomic({ accent: this.accent })
     this.webColorScheme = persisted.webColorScheme
 
     const resolved = this.resolveTheme(this.mode)
@@ -186,7 +200,7 @@ class ThemeManager {
     if (typeof (win as any).setTitleBarOverlay === 'function') {
       try {
         ;(win as any).setTitleBarOverlay({
-          color: BROWSER_THEMES.find((item) => item.id === this.accent)?.[resolved].chrome
+          color: this.themes.find((item) => item.id === this.accent)?.[resolved].chrome
             ?? (isDark ? DARK_CHROME_COLOR : LIGHT_CHROME_COLOR),
           symbolColor: isDark ? DARK_SYMBOL_COLOR : LIGHT_SYMBOL_COLOR,
           height: 40
@@ -271,6 +285,7 @@ class ThemeManager {
   public getState(): ThemeState {
     const resolved = this.resolveTheme(this.mode)
     return {
+      themes: this.themes,
       mode: this.mode,
       resolved,
       accent: this.accent,
@@ -286,7 +301,8 @@ class ThemeManager {
       this.mode = data.mode
     }
     if (data.accent !== undefined) {
-      this.accent = data.accent
+      this.accent = availableAccent(data.accent, this.themes)
+      data = { ...data, accent: this.accent }
     }
     if (data.webColorScheme !== undefined) {
       this.webColorScheme = data.webColorScheme

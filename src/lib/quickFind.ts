@@ -123,10 +123,10 @@ export const QUICK_FIND_COMMANDS: QuickFindCommand[] = [
 ]
 
 /** Builds selectable theme and accent items matching the Settings > Appearance theme picker. */
-export function buildQuickFindThemeItems(query: string, currentAccent?: string): QuickFindThemeItem[] {
+export function buildQuickFindThemeItems(query: string, currentAccent?: string, themes = BROWSER_THEMES): QuickFindThemeItem[] {
   const q = query.trim().toLowerCase()
   const all: QuickFindThemeItem[] = [
-    ...BROWSER_THEMES.map((t) => ({
+    ...themes.map((t) => ({
       kind: 'theme' as const,
       id: `theme:${t.id}`,
       themeId: t.id,
@@ -164,6 +164,7 @@ export interface BuildQuickFindParams {
   activeSpaceId: string | null
   activeTabId: string | null
   currentAccent?: string
+  themes?: typeof BROWSER_THEMES
   isPrivateWindow?: boolean
 }
 
@@ -174,6 +175,7 @@ export function filterQuickFindItems({
   activeSpaceId,
   activeTabId,
   currentAccent,
+  themes,
   isPrivateWindow = false
 }: BuildQuickFindParams): QuickFindItem[] {
   const q = query.trim().toLowerCase()
@@ -185,7 +187,7 @@ export function filterQuickFindItems({
   })
 
   // Surface matching themes directly when searching (e.g. "dracula", "tokyo", "theme")
-  const themeItems = q ? buildQuickFindThemeItems(q, currentAccent) : []
+  const themeItems = q ? buildQuickFindThemeItems(q, currentAccent, themes) : []
 
   const spaceItems: QuickFindSpaceItem[] = spaces
     .filter((s) => !q || s.name.toLowerCase().includes(q) || 'space'.includes(q) || 'session'.includes(q))

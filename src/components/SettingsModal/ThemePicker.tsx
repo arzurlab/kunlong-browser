@@ -15,7 +15,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useT } from '@/lib/i18n'
 import { ACCENT_OPTIONS, ACCENT_PRESETS } from '@/lib/theme'
-import { BROWSER_THEMES } from '@shared/browserThemes'
+import { useThemeStore } from '@/store/useThemeStore'
 
 interface Props {
   current: string
@@ -57,7 +57,7 @@ export function ThemePicker({ current, onTheme, onAccent }: Props) {
   const original = { id: 'kunlong-blue', name: t('Original') }
   const selected =
     current === original.id ? original.name : ACCENT_PRESETS.find((p) => p.id === current)?.name
-  const themes = [original, ...BROWSER_THEMES]
+  const themes = [original, ...useThemeStore(state => state.themes)]
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

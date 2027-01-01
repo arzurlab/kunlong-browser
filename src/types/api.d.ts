@@ -184,6 +184,7 @@ export type AccentPreset = 'kunlong-blue' | 'orbit-blue' | 'nebula-violet' | 'em
 export type WebColorScheme = 'match-browser' | 'light' | 'dark' | 'system';
 
 export interface ThemeState {
+  themes: import('../../shared/browserThemes').BrowserTheme[];
   mode: ThemeMode;
   resolved: ResolvedTheme;
   accent: AccentPreset;

@@ -1,5 +1,6 @@
 import { hexToHsl } from '@shared/color'
 import { BROWSER_THEMES } from '@shared/browserThemes'
+import { tokens } from '@shared/themeTokens'
 import type { ThemeMode, ResolvedTheme, AccentPreset, WebColorScheme } from '@/types/api'
 
 export interface AccentPresetOption {
@@ -63,6 +64,24 @@ export const ACCENT_OPTIONS: AccentPresetOption[] = [
 ]
 
 export const ACCENT_PRESETS = [...ACCENT_OPTIONS, ...BROWSER_THEMES]
+
+/** Generate the same palette variables as Tailwind for new or changed themes. */
+export function installThemeCatalog(themes: typeof BROWSER_THEMES): void {
+  const rules: string[] = []
+  for (const theme of themes) {
+    for (const mode of ['light', 'dark'] as const) {
+      const selector = `[data-accent="${theme.id}"]`
+      const targets = mode === 'light' ? `:root${selector}, span${selector}` : `:root.dark${selector}, .dark span${selector}`
+      const css = Object.entries(tokens(theme, mode)).map(([key, value]) => `${key}:${value}`).join(';')
+      rules.push(`${targets}{${css}}`)
+    }
+  }
+  const style = document.getElementById('kunlong-theme-catalog') ?? document.createElement('style')
+  style.id = 'kunlong-theme-catalog'
+  style.textContent = rules.join('\n')
+  document.head.appendChild(style)
+  ACCENT_PRESETS.splice(ACCENT_OPTIONS.length, Infinity, ...themes)
+}
 
 export { hexToHsl }
 
