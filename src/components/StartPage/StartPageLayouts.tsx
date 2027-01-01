@@ -1675,6 +1675,8 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
   const isPaneCompact = paneWidth > 0 && paneWidth < 1050
   const isPaneNarrow = paneWidth > 0 && paneWidth < 680
   const wallpaperGrad = getWallpaperGradient(wallpaper, accent, engineColor)
+  // Blend small accent text toward the theme foreground for bright and muted presets.
+  const accentText = `color-mix(in srgb, ${accent} 45%, hsl(var(--foreground)))`
   const heroRef = React.useRef<HTMLElement>(null)
   const workspaceRef = React.useRef<HTMLElement>(null)
   const [rightCardTab, setRightCardTab] = React.useState<'activity' | 'notes'>('activity')
@@ -1876,9 +1878,9 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                 heroRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }}
               className={`px-1 py-0.5 rounded-sm outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 transition-colors cursor-pointer ${
-                rightCardTab === 'activity' ? '' : 'text-muted-foreground/70 hover:text-foreground'
+                rightCardTab === 'activity' ? '' : 'text-foreground/80 hover:text-foreground'
               }`}
-              style={rightCardTab === 'activity' ? { color: accent } : undefined}
+              style={rightCardTab === 'activity' ? { color: accentText } : undefined}
               title="Switch to Activity"
               aria-pressed={rightCardTab === 'activity'}
             >
@@ -1907,9 +1909,9 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                   ? 'cursor-pointer'
                   : 'cursor-default opacity-50'
               } ${
-                rightCardTab === 'notes' ? '' : 'text-muted-foreground/70 hover:text-foreground'
+                rightCardTab === 'notes' ? '' : 'text-foreground/80 hover:text-foreground'
               }`}
-              style={rightCardTab === 'notes' ? { color: accent } : undefined}
+              style={rightCardTab === 'notes' ? { color: accentText } : undefined}
               title={showBento ? 'Switch to Notes' : undefined}
               aria-pressed={rightCardTab === 'notes'}
             >
@@ -1941,7 +1943,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                       {greetingLead && (
                         <span className="text-foreground/60 mr-1.5">{greetingLead}</span>
                       )}
-                      <span className="font-bold" style={{ color: accent }}>
+                      <span className="font-bold" style={{ color: accentText }}>
                         {greetingTail}
                       </span>
                     </h1>
@@ -1965,7 +1967,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                           {timePeriod ? (
                             <span
                               className="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] leading-none"
-                              style={{ color: accent }}
+                              style={{ color: accentText }}
                             >
                               {timePeriod}
                             </span>
@@ -2051,7 +2053,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                         <span
                           className="text-[9px] font-semibold uppercase tracking-[0.16em] px-2 py-0.5 rounded-full border"
                           style={{
-                            color: accent,
+                            color: accentText,
                             borderColor: `${accent}45`,
                             backgroundColor: `${accent}14`
                           }}
@@ -2080,7 +2082,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               </div>
 
               {showQuickEngines && (
-                <div className="flex items-center justify-center flex-wrap gap-x-5 gap-y-1 [&_button]:!h-6 [&_button]:!px-0 [&_button]:!bg-transparent [&_button]:!border-0 [&_button]:!rounded-none [&_button]:!shadow-none [&_button]:text-[11px] [&_button]:font-medium [&_button]:text-muted-foreground/70 hover:[&_button]:text-foreground [&_button]:transition-colors [&_button[aria-pressed='true']]:!text-foreground [&_button[aria-pressed='true']]:font-semibold [&_button[aria-pressed='true']]:relative [&_button[aria-pressed='true']]:after:content-[''] [&_button[aria-pressed='true']]:after:absolute [&_button[aria-pressed='true']]:after:left-0 [&_button[aria-pressed='true']]:after:right-0 [&_button[aria-pressed='true']]:after:-bottom-0.5 [&_button[aria-pressed='true']]:after:h-[1.5px] [&_button[aria-pressed='true']]:after:rounded-full [&_button[aria-pressed='true']]:after:bg-[var(--kd-accent)]">
+                <div className="flex items-center justify-center flex-wrap gap-x-5 gap-y-1 [&_button]:!h-6 [&_button]:!px-0 [&_button]:!bg-transparent [&_button]:!border-0 [&_button]:!rounded-none [&_button]:!shadow-none [&_button]:text-[11px] [&_button]:font-medium [&_button]:!text-foreground/80 [&_button:hover]:!text-foreground [&_button]:transition-colors [&_button[aria-pressed='true']]:!text-foreground [&_button[aria-pressed='true']]:font-semibold [&_button[aria-pressed='true']]:relative [&_button[aria-pressed='true']]:after:content-[''] [&_button[aria-pressed='true']]:after:absolute [&_button[aria-pressed='true']]:after:left-0 [&_button[aria-pressed='true']]:after:right-0 [&_button[aria-pressed='true']]:after:-bottom-0.5 [&_button[aria-pressed='true']]:after:h-[1.5px] [&_button[aria-pressed='true']]:after:rounded-full [&_button[aria-pressed='true']]:after:bg-[var(--kd-accent)]">
                   {enginePills}
                 </div>
               )}
@@ -2239,21 +2241,21 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
             {/* Mobile/compact inline stats pill */}
             <div className="lg:hidden flex items-center gap-5 px-4 py-3 mx-4 rounded-2xl bg-background/90 border border-border/60 dark:border-white/10 w-fit">
               <div>
-                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accentText }}>
                   {openTabsCount}
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1">Open Tabs</div>
               </div>
               <span className="h-6 w-px bg-border/60 dark:bg-white/15" aria-hidden />
               <div>
-                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accentText }}>
                   {splitsCount}
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1">Splits</div>
               </div>
               <span className="h-6 w-px bg-border/60 dark:bg-white/15" aria-hidden />
               <div>
-                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accentText }}>
                   {statCount}
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1">{statLabel}</div>
@@ -2280,7 +2282,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span
                     className="text-[10.5px] font-bold uppercase tracking-[0.18em]"
-                    style={{ color: accent }}
+                    style={{ color: accentText }}
                   >
                     Explore {spaceName || 'Kunlong'}
                   </span>
@@ -2364,7 +2366,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                   className="w-full h-9 rounded-full border text-xs font-semibold tracking-wide transition-all cursor-pointer hover:opacity-95"
                   style={{
                     borderColor: `${accent}75`,
-                    color: accent,
+                    color: accentText,
                     backgroundColor: `${accent}0f`
                   }}
                 >
@@ -2399,7 +2401,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
             <div className="flex items-center gap-6 px-6 py-3 rounded-full border border-border/70 dark:border-white/[0.14] bg-muted/40 dark:bg-white/[0.04]">
               <div>
-                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accentText }}>
                   {openTabsCount}+
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
@@ -2408,7 +2410,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               </div>
               <span className="h-7 w-px bg-border/70 dark:bg-white/[0.14]" aria-hidden />
               <div>
-                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accentText }}>
                   {splitsCount}
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
@@ -2417,7 +2419,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               </div>
               <span className="h-7 w-px bg-border/70 dark:bg-white/[0.14]" aria-hidden />
               <div>
-                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accentText }}>
                   {statCount}
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
