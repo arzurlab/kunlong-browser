@@ -56,6 +56,7 @@ const S = {
   image: z.string().startsWith('data:image/png;base64,'),
   saveImage: z.tuple([z.string().startsWith('data:image/png;base64,'), z.string().max(300)]),
   ask: z.object({
+    provider: z.object({ baseUrl: z.string().min(1).max(2048), apiKey: z.string().max(500) }).optional(),
     id,
     model: z.string().min(1).max(200),
     question: z.string().min(1).max(4000),

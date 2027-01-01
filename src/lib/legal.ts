@@ -80,7 +80,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             'Spelling dictionaries: downloaded once per language from Google servers when spell checking is on (the default, except on macOS, which uses its own dictionaries). What you type is checked on your computer.',
             '"Translate page" and "Translate selection": open Google Translate, only when you choose them. Google receives the page address or the selected text.',
             '"Create QR Code": generated locally on your computer. The address is never sent anywhere.',
-            '"Ask this page": sends the page text to an Ollama model running on your own computer (127.0.0.1), only when you ask. It does not leave your computer through Kunlong.',
+            '"Ask this page" uses Ollama on your computer by default. If you enable a custom AI provider, Kunlong sends your question, recent chat history, selected page text, titles and addresses to that provider when you ask.',
             'Encrypted DNS (DNS over HTTPS): when enabled (on by default), the names of the sites you visit are resolved through the provider you choose (Cloudflare by default, or Mullvad, Quad9 or AdGuard) instead of your internet provider. That provider handles those lookups under its own privacy policy.',
             'Your search engine: searches typed in the address bar or command bar are sent to the search engine you choose (DuckDuckGo by default). When search suggestions are on (Settings → Search Engine), what you type is also sent to that search engine; they are never used in private tabs.',
             'Site icons: to show a site icon in your tabs, bookmarks and settings, the browser may request it from that site.',

@@ -115,6 +115,7 @@ export interface AiStatus {
 }
 
 export interface AiAskData {
+  provider?: { baseUrl: string; apiKey: string }
   id: string
   model: string
   question: string

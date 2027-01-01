@@ -18,7 +18,6 @@ import {
   type TabContextSource
 } from '@/lib/aiSkills'
 import {
-  askCustomOpenAi,
   loadCustomAiConfig,
   saveCustomAiConfig,
   validateAiBaseUrl,
@@ -35,7 +34,7 @@ interface Message {
 
 const newId = () => `ask-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
-/** Side panel: questions about the current page, answered by a model on this computer (Ollama) */
+/** Questions about the selected pages, answered by Ollama or the configured provider. */
 export const AskPagePanel: React.FC = () => {
   const t = useT()
   const { settings, updateSettings } = useSettings()
@@ -47,7 +46,6 @@ export const AskPagePanel: React.FC = () => {
   const [customAi, setCustomAi] = useState<CustomAiConfig>(() => loadCustomAiConfig())
   const [showAiConfig, setShowAiConfig] = useState(false)
   const [aiConfigError, setAiConfigError] = useState<string | null>(null)
-  const customAbortRef = useRef<AbortController | null>(null)
   const [contextTabIds, setContextTabIds] = useState<string[]>([])
   const [showTabPicker, setShowTabPicker] = useState(false)
   const [skills, setSkills] = useState<AiSkill[]>(() => loadAiSkills())
@@ -121,7 +119,7 @@ export const AskPagePanel: React.FC = () => {
       setMessages((list) => {
         const last = list[list.length - 1]
         if (!last || last.role !== 'assistant') return list
-        const content = chunk.error ? chunk.error : last.content + chunk.text
+        const content = chunk.error ? [last.content, chunk.error].filter(Boolean).join('\n\n') : last.content + chunk.text
         return [...list.slice(0, -1), { ...last, content, error: !!chunk.error }]
       })
       if (chunk.done) setPending(null)
@@ -155,7 +153,7 @@ export const AskPagePanel: React.FC = () => {
     }
 
     const text = buildCrossTabContext(sources)
-    const ctxKey = `${tab.url}|${attachedIds.join(',')}`
+    const ctxKey = JSON.stringify([tab.url, attachedIds, useCustom ? customAi.baseUrl : null, model])
     const history = pageRef.current === ctxKey ? messages.filter((m) => !m.error && m.content) : []
     pageRef.current = ctxKey
     if (!text) {
@@ -167,43 +165,11 @@ export const AskPagePanel: React.FC = () => {
     setMessages([...history, { role: 'user', content: q }, { role: 'assistant', content: '' }])
     setPending(id)
     pendingRef.current = id
-    if (useCustom) {
-      const controller = new AbortController()
-      customAbortRef.current = controller
-      try {
-        await askCustomOpenAi(customAi, {
-          question: q,
-          pageTitle: tab.title.slice(0, 1000),
-          pageUrl: tab.url.slice(0, 8192),
-          pageText: text.slice(0, 100_000),
-          history: history.slice(-8).map(({ role, content }) => ({ role, content: content.slice(0, 20_000) })),
-          signal: controller.signal,
-          onChunk: (delta) => {
-            if (pendingRef.current !== id) return
-            setMessages((list) => {
-              const last = list[list.length - 1]
-              if (!last || last.role !== 'assistant') return list
-              return [...list.slice(0, -1), { ...last, content: last.content + delta, error: false }]
-            })
-          }
-        })
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setMessages((l) => [
-            ...l.slice(0, -1),
-            { role: 'assistant', content: err instanceof Error ? err.message : 'Request failed', error: true }
-          ])
-        }
-      } finally {
-        if (customAbortRef.current === controller) customAbortRef.current = null
-        if (pendingRef.current === id) setPending(null)
-      }
-      return
-    }
     const ok = await api.essentials.ai
       .ask({
         id,
         model,
+        provider: useCustom ? { baseUrl: customAi.baseUrl, apiKey: customAi.apiKey } : undefined,
         question: q,
         pageTitle: tab.title.slice(0, 1000),
         pageUrl: tab.url.slice(0, 8192),
@@ -225,9 +191,9 @@ export const AskPagePanel: React.FC = () => {
   }, [open, queuedPrompt, model, pending])
 
   const stop = () => {
-    customAbortRef.current?.abort()
-    customAbortRef.current = null
+    pendingRef.current = null
     if (pending) void api.essentials.ai.cancel(pending)
+    setMessages(list => list.at(-1)?.content === '' ? list.slice(0, -1) : list)
     setPending(null)
   }
 
@@ -259,7 +225,7 @@ export const AskPagePanel: React.FC = () => {
       <header className="h-12 px-4 border-b border-border flex items-center gap-2 shrink-0 bg-muted/20 select-none">
         <Bot className="w-4 h-4 text-primary" />
         <span className="text-xs font-bold flex-1">{t('Ask this page')}</span>
-        {models.length > 1 && (
+        {!useCustom && models.length > 1 && (
           <select
             aria-label="Model"
             value={model}
@@ -284,6 +250,11 @@ export const AskPagePanel: React.FC = () => {
         </button>
       </header>
 
+      {useCustom && (
+        <p className="px-4 py-2 text-[11px] text-muted-foreground break-words border-b border-border">
+          Questions, recent chat history and selected page text go to {new URL(customAi.baseUrl).host}.
+        </p>
+      )}
       {showAiConfig && (
         <div className="p-3 border-b border-border bg-muted/20 space-y-2 text-[11px] shrink-0">
           <label className="flex items-center justify-between gap-2 cursor-pointer">
@@ -342,7 +313,7 @@ export const AskPagePanel: React.FC = () => {
       ) : (
         <>
           <div className="flex-1 overflow-y-auto p-4 space-y-3" data-lenis-prevent aria-live="polite">
-            {messages.length === 0 && (
+            {!useCustom && messages.length === 0 && (
               <p className="flex items-start gap-2 text-[11.5px] text-muted-foreground">
                 <ShieldCheck className="w-3.5 h-3.5 mt-0.5 text-emerald-500 shrink-0" /> Answered on this computer. Small models make mistakes: check important facts on the page.
               </p>
