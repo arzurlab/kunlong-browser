@@ -12,16 +12,16 @@ import {
   Pin,
   PinOff,
   Pencil,
+  Play,
   Puzzle,
   Settings2,
   ShieldCheck,
   Star,
-  Video,
   X
 } from 'lucide-react'
 import { AppIconImage } from '@/components/AppIconImage'
 
-export type StartPageLayout = 'lumora' | 'zen' | 'cutout' | 'classic'
+export type StartPageLayout = 'lumora' | 'cutout' | 'classic' | 'krongdevs'
 export type StartPageWallpaper = 'aurora' | 'midnight' | 'ocean' | 'sunset' | 'ember' | 'minimal' | WallpaperId
 
 export const WALLPAPER_OPTIONS: {
@@ -92,9 +92,9 @@ export const LAYOUT_OPTIONS: {
   subtitle: string
 }[] = [
   { id: 'lumora', name: 'Editorial Split', subtitle: 'Default · Split hero' },
-  { id: 'zen', name: 'Scenic Focus', subtitle: 'Calm scenic minimal' },
   { id: 'cutout', name: 'Cutout Studio', subtitle: 'Twin stats + bento' },
-  { id: 'classic', name: 'Notched Dashboard', subtitle: 'Centered 2×2 bento' }
+  { id: 'classic', name: 'Notched Dashboard', subtitle: 'Centered 2×2 bento' },
+  { id: 'krongdevs', name: 'KrongDevs Framed', subtitle: 'Corner notches + glass card' }
 ]
 
 export const LIBRARY_LINKS: {
@@ -140,21 +140,6 @@ export const LayoutPreviewThumb: React.FC<{
           <rect x="44" y="27" width="18" height="10" rx="2" fill={fill} opacity={softOp} />
         </svg>
       )
-    case 'zen':
-      return (
-        <svg
-          viewBox="0 0 64 40"
-          className="w-full h-9 rounded-md bg-background/60 dark:bg-black/40 border border-border/50 dark:border-white/[0.08] p-1"
-          aria-hidden
-        >
-          <rect x="2" y="2" width="60" height="36" rx="5" fill={fill} opacity={softOp} />
-          <rect x="40" y="2" width="22" height="6" rx="3" fill={fill} opacity={0.65} />
-          <rect x="6" y="12" width="28" height="4.5" rx="2" fill={fill} opacity={op} />
-          <rect x="6" y="19" width="20" height="3" rx="1.5" fill={fill} opacity={0.5} />
-          <rect x="2" y="30" width="24" height="8" rx="3.5" fill={fill} opacity={op} />
-          <rect x="41" y="22" width="18" height="13" rx="2.5" fill={fill} opacity={0.5} />
-        </svg>
-      )
     case 'cutout':
       return (
         <svg
@@ -167,6 +152,41 @@ export const LayoutPreviewThumb: React.FC<{
           <rect x="50" y="2" width="12" height="13" rx="2.5" fill={fill} opacity={op} />
           <rect x="2" y="16" width="60" height="21" rx="4" fill={fill} opacity={softOp} />
           <rect x="45" y="19" width="15" height="16" rx="2.5" fill={fill} opacity={op} />
+        </svg>
+      )
+    case 'krongdevs':
+      return (
+        <svg
+          viewBox="0 0 64 40"
+          className="w-full h-9 rounded-md bg-background/60 dark:bg-black/40 border border-border/50 dark:border-white/[0.08] p-1"
+          aria-hidden
+        >
+          <rect x="2" y="2" width="60" height="36" rx="5" fill={fill} opacity={softOp} />
+          {/* Top-left brand + nav links */}
+          <circle cx="7" cy="7" r="2.2" fill={fill} opacity={op} />
+          <rect x="12" y="6" width="5" height="1.5" rx="0.75" fill={fill} opacity={op} />
+          <rect x="12" y="8.2" width="5" height="0.8" rx="0.4" fill={fill} opacity={op} />
+          <rect x="19" y="6" width="5" height="1.5" rx="0.75" fill={fill} opacity={0.4} />
+          <rect x="26" y="6" width="6" height="1.5" rx="0.75" fill={fill} opacity={0.4} />
+          {/* Top-right inverted cutout notch */}
+          <path d="M44 2 H62 V9 H47 A3 3 0 0 1 44 6 Z" fill="currentColor" opacity={0.55} />
+          <rect x="52" y="3.8" width="8.5" height="3.2" rx="1.6" fill={fill} opacity={op} />
+          {/* Left stacked hero typography */}
+          <rect x="6" y="13.5" width="22" height="3.2" rx="1.2" fill={fill} opacity={op} />
+          <rect x="6" y="18" width="16" height="3.2" rx="1.2" fill={fill} opacity={0.65} />
+          <circle cx="8" cy="24.5" r="2" fill={fill} opacity={op} />
+          <rect x="11.5" y="23.2" width="10" height="2.6" rx="1.3" fill={fill} opacity={0.45} />
+          {/* Right edge rail */}
+          <rect x="59.2" y="13.5" width="1" height="11" rx="0.5" fill={fill} opacity={0.45} />
+          <rect x="59.2" y="14.5" width="1" height="4" rx="0.5" fill={fill} opacity={op} />
+          {/* Bottom-left inverted cutout notch with 3 stats */}
+          <path d="M2 31 H21 A3 3 0 0 1 24 34 V38 H2 Z" fill="currentColor" opacity={0.55} />
+          <rect x="4.5" y="33.2" width="4.5" height="2.6" rx="0.8" fill={fill} opacity={op} />
+          <rect x="11" y="33.2" width="4.5" height="2.6" rx="0.8" fill={fill} opacity={op} />
+          <rect x="17.5" y="33.2" width="4.5" height="2.6" rx="0.8" fill={fill} opacity={op} />
+          {/* Bottom-right floating glass card */}
+          <rect x="40" y="23.5" width="18.5" height="12" rx="2.5" fill={fill} opacity={0.4} />
+          <rect x="42.5" y="31.5" width="13.5" height="2.2" rx="1.1" fill={fill} opacity={op} />
         </svg>
       )
     case 'classic':
@@ -209,12 +229,12 @@ export interface SharedStartLayoutProps {
   greetingText: string
   openTabsCount: number
   splitsCount: number
-  activeMeeting: boolean
   compactMode: boolean
   showClockGreeting: boolean
   showQuickEngines: boolean
   showShortcuts: boolean
   showBento: boolean
+  showNavLinks?: boolean
   hiddenCount: number
   wallpaper: StartPageWallpaper
   customBgUrl: string
@@ -231,10 +251,11 @@ export interface SharedStartLayoutProps {
   onUnpinShortcut: (id: string) => void
   onHideShortcut: (origin: string) => void
   onRestoreShortcuts: () => void
-  onLaunchMeeting: () => void
   headerControls?: React.ReactNode
   customizeTrigger: React.ReactNode
   searchHub: React.ReactNode
+  themeScene?: React.ReactNode
+  newYearCountdown?: React.ReactNode
   enginePills: React.ReactNode
   addShortcutButton: React.ReactNode
   jumpBackInHeaderTabs?: React.ReactNode
@@ -434,12 +455,12 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     greetingText,
     openTabsCount,
     splitsCount,
-    activeMeeting,
     compactMode,
     showClockGreeting,
     showQuickEngines,
     showShortcuts,
     showBento,
+    showNavLinks = true,
     hiddenCount,
     wallpaper,
     customBgUrl,
@@ -456,7 +477,6 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     onUnpinShortcut,
     onHideShortcut,
     onRestoreShortcuts,
-    onLaunchMeeting,
     headerControls,
     customizeTrigger,
     searchHub,
@@ -525,31 +545,10 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               </span>
             </div>
 
-            <LibraryNavBar paneWidth={paneWidth} />
+            {showNavLinks && <LibraryNavBar paneWidth={paneWidth} />}
 
             <div className="flex items-center gap-1.5 shrink-0">
               {headerControls}
-
-              {/* Compact Meeting pill in header */}
-              <button
-                type="button"
-                onClick={onLaunchMeeting}
-                className={`h-7 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-all cursor-pointer shrink-0 ${
-                  isPaneCompact ? 'w-7 justify-center px-0' : 'px-2.5'
-                } ${
-                  activeMeeting
-                    ? 'bg-rose-500/15 border-rose-500/35 text-rose-500'
-                    : 'bg-muted/60 dark:bg-white/[0.05] hover:bg-muted dark:hover:bg-white/[0.1] border-border/60 dark:border-white/[0.08] text-muted-foreground hover:text-foreground'
-                }`}
-                title={activeMeeting ? 'Manage active meeting' : 'Launch meeting mode'}
-              >
-                {activeMeeting ? (
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                ) : (
-                  <Video className="w-3 h-3" />
-                )}
-                {!isPaneCompact && <span className="hidden md:inline">{activeMeeting ? 'Live' : 'Meet'}</span>}
-              </button>
 
               {!isPaneCompact && (
                 <span className="hidden lg:inline-flex h-7 px-2.5 rounded-full bg-muted/60 dark:bg-white/[0.05] border border-border/60 dark:border-white/[0.08] text-[11px] font-medium text-muted-foreground tabular-nums items-center whitespace-nowrap">
@@ -850,30 +849,6 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                       <div className={`grid gap-2.5 flex-1 ${isPaneTiny ? 'grid-cols-1' : 'grid-cols-2'}`}>
                         <button
                           type="button"
-                          onClick={onLaunchMeeting}
-                          className="group flex flex-col justify-between p-3 rounded-2xl border border-border/60 dark:border-white/[0.07] bg-background/50 dark:bg-white/[0.03] hover:bg-muted/70 dark:hover:bg-white/[0.07] text-left transition-all cursor-pointer"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span
-                              className="w-7 h-7 rounded-lg flex items-center justify-center"
-                              style={{ backgroundColor: `${accent}20`, color: accent }}
-                            >
-                              <Video className="w-3.5 h-3.5" />
-                            </span>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
-                          </div>
-                          <div className="mt-3">
-                            <div className="text-xs font-semibold text-foreground">
-                              {activeMeeting ? 'Active meeting' : 'Meeting mode'}
-                            </div>
-                            <div className="text-[10.5px] text-muted-foreground">
-                              Call + Space notes
-                            </div>
-                          </div>
-                        </button>
-
-                        <button
-                          type="button"
                           onClick={() => window.dispatchEvent(new CustomEvent('open-bookmarks'))}
                           className="group flex flex-col justify-between p-3 rounded-2xl border border-border/60 dark:border-white/[0.07] bg-background/50 dark:bg-white/[0.03] hover:bg-muted/70 dark:hover:bg-white/[0.07] text-left transition-all cursor-pointer"
                         >
@@ -952,224 +927,6 @@ export const LumoraStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 }
 
 /**
- * 2. ZEN / SCENIC FOCUS (Images 3 & 4) — Polished Glass Edition
- * Calm full-bleed atmospheric frame, refined frosted corner notches,
- * left-aligned hero, bottom-left stats notch, bottom-right tabbed Activity card.
- */
-export const ZenStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
-  const {
-    paneWidth = 0,
-    spaceName,
-    accent,
-    engineColor,
-    time,
-    date,
-    greetingText,
-    openTabsCount,
-    splitsCount,
-    shortcuts,
-    showClockGreeting,
-    showQuickEngines,
-    wallpaper,
-    customBgUrl,
-    bgDim,
-    privacyBlockedCount,
-    duplicateTabsCount = 0,
-    onCleanDuplicates,
-    headerControls,
-    customizeTrigger,
-    searchHub,
-    enginePills,
-    jumpBackInHeaderTabs,
-    jumpBackInContent,
-    renderSiteIcon,
-    onOpenUrl
-  } = p
-
-  const isPaneCompact = paneWidth > 0 && paneWidth < 1050
-  const isPaneNarrow = paneWidth > 0 && paneWidth < 680
-  const isPaneTiny = paneWidth > 0 && paneWidth < 400
-  const wallpaperGrad = getWallpaperGradient(wallpaper, accent, engineColor)
-
-  return (
-    <>
-      {customBgUrl || isWallpaper(wallpaper) ? (
-        <Wallpaper wallpaper={wallpaper} url={customBgUrl} dim={bgDim} />
-      ) : wallpaperGrad ? (
-        <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-          <div
-            className="absolute inset-0 opacity-[0.26] dark:opacity-[0.34] blur-[90px] transition-all duration-700"
-            style={{ background: wallpaperGrad }}
-          />
-        </div>
-      ) : null}
-
-      <div className="relative w-full flex-1 flex flex-col p-3 sm:p-5 select-none">
-        <div
-          className={`relative flex-1 flex flex-col justify-between rounded-[28px] border border-border/75 dark:border-white/[0.12] backdrop-blur-2xl shadow-2xl overflow-hidden ${
-            isWallpaper(wallpaper) ? 'bg-card/45 dark:bg-background/50 !backdrop-blur-none' : customBgUrl ? 'bg-card/55 dark:bg-background/60' : 'bg-card/75 dark:bg-background/85'
-          }`}
-        >
-          {/* Top Bar with Refined Frosted Top-Right Notch */}
-          <div className="relative z-30 flex items-center justify-between gap-3 px-5 sm:px-7 pt-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="inline-flex items-center gap-2 shrink-0 whitespace-nowrap">
-                <AppIconImage
-                  alt="Kunlong"
-                  className="w-5 h-5 shrink-0"
-                  draggable={false}
-                />
-                <SpaceDot accent={accent} />
-                <span className="text-xs font-extrabold uppercase tracking-[0.16em] text-foreground">
-                  {spaceName || 'Kunlong'}
-                </span>
-              </div>
-              <LibraryNavBar compact paneWidth={paneWidth} />
-            </div>
-
-            <div className="flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full bg-background/75 dark:bg-white/[0.06] border border-border/70 dark:border-white/[0.1] backdrop-blur-xl shadow-sm shrink-0">
-              {headerControls}
-              {customizeTrigger}
-            </div>
-          </div>
-
-          {/* Right-Edge Subtle Vertical Indicator */}
-          <div
-            className="hidden xl:flex flex-col items-center gap-2 absolute right-6 top-1/2 -translate-y-1/2 z-20 text-[10px] font-bold text-muted-foreground/70 tabular-nums"
-            aria-hidden
-          >
-            <span>01</span>
-            <span className="relative w-px h-24 bg-border/80 dark:bg-white/15">
-              <span
-                className="absolute top-0 left-0 right-0 h-8 rounded-full"
-                style={{ backgroundColor: accent }}
-              />
-            </span>
-            <span>04</span>
-          </div>
-
-          {/* Spacious Left-Aligned Focal Hero */}
-          <div className="relative z-20 w-full max-w-[780px] my-auto px-5 sm:px-10 py-6">
-            {showClockGreeting && (
-              <div className="mb-5">
-                <div className="text-6xl sm:text-[78px] font-extrabold tracking-[-0.048em] tabular-nums leading-[0.9] bg-gradient-to-b from-foreground via-foreground to-foreground/65 bg-clip-text text-transparent">
-                  {time}
-                </div>
-                <h1 className="mt-3 text-sm sm:text-base font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                  {greetingText}
-                </h1>
-              </div>
-            )}
-            {searchHub}
-            {showQuickEngines && (
-              <div className="flex items-center flex-wrap gap-1 mt-3">{enginePills}</div>
-            )}
-            {shortcuts.length > 0 && (
-              <div className="flex items-center flex-wrap gap-2 mt-5">
-                {shortcuts.slice(0, 6).map((s) => (
-                  <button
-                    key={s.pinned ? s.id : s.origin}
-                    type="button"
-                    onClick={(e) => onOpenUrl(s.url, e.ctrlKey || e.metaKey)}
-                    className="h-9 px-3 rounded-full bg-background/70 dark:bg-white/[0.06] hover:bg-background dark:hover:bg-white/[0.12] border border-border/60 dark:border-white/[0.1] inline-flex items-center gap-2 text-xs font-medium text-foreground/90 transition-all cursor-pointer capitalize"
-                    title={s.url}
-                  >
-                    {renderSiteIcon(s, 15)}
-                    <span className="max-w-[120px] truncate">
-                      {s.pinned ? s.title : shortHostLabel(s.host)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Bottom Row: Frosted Stats Notch + Floating Tabbed Activity Card */}
-          <div className={`relative z-10 flex ${isPaneCompact ? 'flex-col items-stretch' : 'flex-col lg:flex-row lg:items-end'} justify-between gap-4 px-5 sm:px-7 pb-5`}>
-            <div className="inline-flex items-center gap-5 px-5 py-3 rounded-[20px] bg-background/80 dark:bg-white/[0.05] border border-border/70 dark:border-white/[0.1] backdrop-blur-2xl shadow-lg w-fit">
-              <div>
-                <div className="text-base font-extrabold text-foreground tabular-nums leading-none">
-                  {openTabsCount}
-                </div>
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-1">
-                  Tabs
-                </div>
-              </div>
-              <span className="h-6 w-px bg-border/80 dark:bg-white/15" aria-hidden />
-              <div>
-                <div className="text-base font-extrabold text-foreground tabular-nums leading-none">
-                  {shortcuts.length}
-                </div>
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-1">
-                  Sites
-                </div>
-              </div>
-              <span className="h-6 w-px bg-border/80 dark:bg-white/15" aria-hidden />
-              <div>
-                <div className="text-base font-extrabold text-foreground tabular-nums leading-none">
-                  {splitsCount}
-                </div>
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-1">
-                  Splits
-                </div>
-              </div>
-              {privacyBlockedCount > 0 && (
-                <>
-                  <span className="h-6 w-px bg-border/80 dark:bg-white/15" aria-hidden />
-                  <div>
-                    <div className="text-base font-extrabold text-emerald-500 tabular-nums leading-none flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      {formatCompactCount(privacyBlockedCount)}
-                    </div>
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-1">
-                      Blocked
-                    </div>
-                  </div>
-                </>
-              )}
-              <span className="h-6 w-px bg-border/80 dark:bg-white/15 hidden sm:block" aria-hidden />
-              <div className="hidden sm:block">
-                <div className="text-xs font-bold text-foreground tabular-nums leading-none">
-                  {date}
-                </div>
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-1">
-                  Today
-                </div>
-              </div>
-            </div>
-
-            <div className="w-full lg:w-[440px] rounded-[22px] border border-border/75 dark:border-white/[0.1] bg-background/80 dark:bg-card/85 backdrop-blur-2xl p-4 shadow-xl">
-              <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
-                {jumpBackInHeaderTabs || (
-                  <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-foreground/85 flex items-center gap-1.5">
-                    <HistoryIcon className="w-3.5 h-3.5" style={{ color: accent }} />
-                    Jump back in
-                  </span>
-                )}
-                {duplicateTabsCount > 0 && onCleanDuplicates && (
-                  <button
-                    type="button"
-                    onClick={onCleanDuplicates}
-                    className="h-5 px-2 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-semibold text-amber-500 cursor-pointer"
-                  >
-                    {duplicateTabsCount} dup · Tidy
-                  </button>
-                )}
-              </div>
-              {jumpBackInContent}
-            </div>
-          </div>
-
-          <div className="xl:hidden px-4 pb-4">
-            <FloatingLibraryDock />
-          </div>
-        </div>
-      </div>
-    </>
-  )
-}
-
-/**
  * 3. CUTOUT STUDIO (Images 5 & 6) — Refined Dark-Glass Edition
  * Clean header → Left bold clock + Right twin glass utility cards
  * → Panoramic center bento with Quick Access, tabbed Activity, Notes/Tasks & Splits.
@@ -1185,11 +942,11 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     greetingText,
     openTabsCount,
     splitsCount,
-    activeMeeting,
     showClockGreeting,
     showQuickEngines,
     showShortcuts,
     showBento,
+    showNavLinks = true,
     hiddenCount,
     wallpaper,
     customBgUrl,
@@ -1206,7 +963,6 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     onUnpinShortcut,
     onHideShortcut,
     onRestoreShortcuts,
-    onLaunchMeeting,
     headerControls,
     customizeTrigger,
     searchHub,
@@ -1258,9 +1014,11 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               · {date}
             </span>
           </div>
-          <div className="px-2 py-1 rounded-full bg-card/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08] hidden xl:block">
-            <LibraryNavBar compact paneWidth={paneWidth} />
-          </div>
+          {showNavLinks && (
+            <div className="px-2 py-1 rounded-full bg-card/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08] hidden xl:block">
+              <LibraryNavBar compact paneWidth={paneWidth} />
+            </div>
+          )}
           <div className="flex items-center gap-1.5 shrink-0">
             {headerControls}
             {customizeTrigger}
@@ -1306,37 +1064,6 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                   </span>
                 )}
               </div>
-            </div>
-
-            {/* Stat Card 2: Meeting Mode */}
-            <div
-              className="rounded-[24px] border border-border/70 dark:border-white/[0.1] p-4 flex flex-col justify-between shadow-lg"
-              style={{
-                background: `linear-gradient(145deg, ${accent}26, ${accent}0a 65%, transparent)`
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-foreground/75">
-                  Meeting mode
-                </span>
-                {activeMeeting ? (
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                ) : (
-                  <Video className="w-3.5 h-3.5 text-foreground/70" />
-                )}
-              </div>
-              <div className="text-xs font-medium text-foreground/85 leading-snug my-1">
-                {activeMeeting ? 'Call live now' : 'Call + Space notes'}
-              </div>
-              <button
-                type="button"
-                onClick={onLaunchMeeting}
-                className="h-7 px-3 rounded-full text-white text-[10.5px] font-bold inline-flex items-center justify-center gap-1 hover:opacity-90 transition-opacity cursor-pointer w-fit"
-                style={{ backgroundColor: accent }}
-              >
-                {activeMeeting ? 'Manage' : 'Launch'}
-                <ArrowUpRight className="w-3 h-3" />
-              </button>
             </div>
           </div>
         </div>
@@ -1505,7 +1232,7 @@ export const CutoutStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 /**
  * 4. CLASSIC / NOTCHED DASHBOARD — Redesigned Modern Edition
  * Full-width notched hero (no stray side dots) + aligned shortcut row
- * + tabbed Activity & Notes/Tasks grid + compact Meeting/Splits bar + floating dock.
+ * + tabbed Activity & Notes/Tasks grid + Saved Splits + floating dock.
  */
 export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
   const {
@@ -1518,12 +1245,12 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     greetingText,
     openTabsCount,
     splitsCount,
-    activeMeeting,
     compactMode,
     showClockGreeting,
     showQuickEngines,
     showShortcuts,
     showBento,
+    showNavLinks = true,
     hiddenCount,
     wallpaper,
     customBgUrl,
@@ -1540,7 +1267,6 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     onUnpinShortcut,
     onHideShortcut,
     onRestoreShortcuts,
-    onLaunchMeeting,
     headerControls,
     customizeTrigger,
     searchHub,
@@ -1829,51 +1555,692 @@ export const ClassicStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
 
             <div className={`${isPaneCompact ? '' : 'lg:col-span-5'} flex flex-col`}>{notesCard}</div>
 
-            {/* Compact bottom strip: Saved Splits (if any) + Meeting CTA */}
-            {splitsCount > 0 && <div className="lg:col-span-7 flex flex-col">{splitsCard}</div>}
-            <div className={splitsCount > 0 ? 'lg:col-span-5' : 'lg:col-span-12'}>
-              <div className="rounded-[20px] border border-border/70 dark:border-white/[0.08] bg-card/85 dark:bg-card/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: `${accent}20`, color: accent }}
-                  >
-                    <Video className="w-4 h-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-foreground flex items-center gap-2">
-                      Meeting Mode
-                      {activeMeeting && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold bg-rose-500/15 text-rose-500">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                          Live
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[11px] text-muted-foreground truncate">
-                      Open your call side-by-side with timestamped Space Notes.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onLaunchMeeting}
-                  className="h-8 pl-3.5 pr-1.5 rounded-full text-xs font-semibold text-white inline-flex items-center gap-2 shadow-sm hover:opacity-95 transition-opacity cursor-pointer shrink-0"
-                  style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)` }}
-                >
-                  <span>{activeMeeting ? 'Manage call' : 'Launch meeting'}</span>
-                  <span className="w-5 h-5 rounded-full bg-white text-black flex items-center justify-center">
-                    <ArrowUpRight className="w-3 h-3" />
-                  </span>
-                </button>
-              </div>
-            </div>
+            {/* Compact bottom strip: Saved Splits (if any) */}
+            {splitsCount > 0 && <div className="lg:col-span-12 flex flex-col">{splitsCard}</div>}
 
             {downloadsCard && <div className="lg:col-span-12">{downloadsCard}</div>}
           </div>
         )}
 
         <FloatingLibraryDock />
+      </div>
+    </>
+  )
+}
+
+/**
+ * 5. KRONGDEVS FRAMED — Inspired by https://www.krongdevs.org/
+ * Full-bleed rounded hero frame with inverted top-right & bottom-left corner cutouts,
+ * left stacked uppercase display hero (white + accent highlight), right vertical 01/02 rail,
+ * bottom-left stats notch, bottom-right floating glass card, and below-the-fold workspace bento.
+ */
+export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
+  const {
+    paneWidth = 0,
+    spaceName,
+    accent,
+    engineColor,
+    time,
+    date,
+    greetingText,
+    openTabsCount,
+    splitsCount,
+    compactMode,
+    showClockGreeting,
+    showQuickEngines,
+    showShortcuts,
+    showBento,
+    showNavLinks = true,
+    hiddenCount,
+    wallpaper,
+    customBgUrl,
+    bgDim,
+    privacyBlockedCount,
+    duplicateTabsCount = 0,
+    onCleanDuplicates,
+    onReorderPinned,
+    onEditPinned,
+    shortcuts,
+    renderSiteIcon,
+    onOpenUrl,
+    onPinShortcut,
+    onUnpinShortcut,
+    onHideShortcut,
+    onRestoreShortcuts,
+    headerControls,
+    customizeTrigger,
+    searchHub,
+    themeScene,
+    newYearCountdown,
+    enginePills,
+    addShortcutButton,
+    jumpBackInHeaderTabs,
+    jumpBackInContent,
+    notesCard,
+    splitsCard,
+    downloadsCard
+  } = p
+
+  const isPaneCompact = paneWidth > 0 && paneWidth < 1050
+  const isPaneNarrow = paneWidth > 0 && paneWidth < 680
+  const wallpaperGrad = getWallpaperGradient(wallpaper, accent, engineColor)
+  const heroRef = React.useRef<HTMLElement>(null)
+  const workspaceRef = React.useRef<HTMLElement>(null)
+  const [rightCardTab, setRightCardTab] = React.useState<'activity' | 'notes'>('activity')
+  const [rightCardPaused, setRightCardPaused] = React.useState(false)
+
+  // Automatically rotate between Activity and Notes inside the bottom-right glass card
+  React.useEffect(() => {
+    if (!showBento || rightCardPaused) return
+    const timer = window.setInterval(() => {
+      setRightCardTab((prev) => (prev === 'activity' ? 'notes' : 'activity'))
+    }, 8000)
+    return () => window.clearInterval(timer)
+  }, [showBento, rightCardPaused])
+
+  // Split greeting so the final word pops in the accent color, matching the KrongDevs hero rhythm
+  const greetingWords = greetingText.trim().split(/\s+/).filter(Boolean)
+  const greetingLead = greetingWords.length > 1 ? greetingWords.slice(0, -1).join(' ') : ''
+  const greetingTail = greetingWords.length > 0 ? greetingWords[greetingWords.length - 1] : ''
+
+  // Use warm gold as default highlight when user hasn't picked a distinct theme, or respect their accent
+  const hasCustomWallpaper = Boolean(customBgUrl || isWallpaper(wallpaper))
+  const statCount = privacyBlockedCount > 0 ? formatCompactCount(privacyBlockedCount) : String(shortcuts.length)
+  const statLabel = privacyBlockedCount > 0 ? 'Blocked Trackers' : 'Quick Sites'
+
+  const scrollToWorkspace = (): void => {
+    workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  return (
+    <>
+      {hasCustomWallpaper && <Wallpaper wallpaper={wallpaper} url={customBgUrl} dim={bgDim} />}
+
+      <div className="relative w-full flex-1 flex flex-col gap-5 px-2.5 sm:px-4 py-2.5 sm:py-3.5 select-none bg-background/0">
+        {/* Framed Full-Bleed Hero Canvas */}
+        <section
+          ref={heroRef}
+          className={`relative w-full flex-1 flex flex-col justify-between rounded-[26px] sm:rounded-[30px] overflow-hidden shadow-[0_28px_80px_-28px_rgba(0,0,0,0.6)] ${
+            compactMode ? 'min-h-[540px]' : 'min-h-[620px]'
+          } ${
+            hasCustomWallpaper
+              ? 'bg-card/35 dark:bg-[#090b11]/45'
+              : 'bg-card dark:bg-[#090b11]'
+          }`}
+        >
+          {/* Full-bleed atmospheric dusk reflection backdrop (when no custom wallpaper overrides it) */}
+          {!hasCustomWallpaper && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+              {/* Twilight sky-to-water reflection wash */}
+              <div
+                className="absolute inset-0 opacity-90 dark:opacity-100"
+                style={{
+                  background: wallpaperGrad
+                    ? `radial-gradient(ellipse 95% 58% at 58% 18%, ${accent}38 0%, transparent 62%), radial-gradient(ellipse 80% 42% at 62% 84%, ${engineColor}2e 0%, transparent 66%), linear-gradient(180deg, rgba(145,112,126,0.28) 0%, rgba(18,16,24,0.88) 44%, rgba(5,6,10,0.96) 58%, rgba(132,102,118,0.24) 100%)`
+                    : 'linear-gradient(180deg, rgba(145,112,126,0.22) 0%, rgba(15,17,24,0.92) 48%, rgba(5,6,10,0.98) 100%)'
+                }}
+              />
+              {/* Subtle left vignette for crisp typography contrast */}
+              <div
+                className="absolute inset-0 dark:opacity-90 opacity-40"
+                style={{
+                  background:
+                    'linear-gradient(90deg, rgba(8,10,16,0.86) 0%, rgba(8,10,16,0.52) 44%, rgba(8,10,16,0.14) 76%, rgba(8,10,16,0.4) 100%)'
+                }}
+              />
+            </div>
+          )}
+
+          {/* Subtle readability scrim when custom wallpaper is active */}
+          {hasCustomWallpaper && (
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(8,10,16,0.72) 0%, rgba(8,10,16,0.34) 55%, rgba(8,10,16,0.28) 100%)'
+              }}
+              aria-hidden
+            />
+          )}
+
+          {/* TOP-RIGHT INVERTED CORNER NOTCH (signature KrongDevs cutout) */}
+          <div className="absolute top-0 right-0 z-30 flex items-center gap-1.5 pl-4 pr-4 sm:pr-5 pt-2.5 pb-2.5 rounded-bl-[24px] bg-background">
+            {/* Top-left concave fillet */}
+            <svg
+              className="pointer-events-none absolute top-0 right-full w-5 h-5 text-background"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden
+            >
+              <path d="M 20 0 L 0 0 A 20 20 0 0 1 20 20 Z" />
+            </svg>
+            {/* Bottom-right concave fillet */}
+            <svg
+              className="pointer-events-none absolute top-full right-0 w-5 h-5 text-background"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden
+            >
+              <path d="M 20 0 L 0 0 A 20 20 0 0 1 20 20 Z" />
+            </svg>
+
+            {headerControls}
+            {customizeTrigger}
+          </div>
+
+          {/* TOP-LEFT BRAND & NAV BAR */}
+          <header
+            className={`relative z-20 flex items-center gap-5 pt-4 sm:pt-5 ${
+              isPaneNarrow ? 'pl-4 pr-36' : 'pl-6 sm:pl-8 pr-56'
+            }`}
+          >
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-background/55 dark:bg-black/45 backdrop-blur-md shadow-sm"
+              style={{ borderColor: `${accent}88` }}
+            >
+              <AppIconImage alt="Kunlong" className="w-5 h-5 shrink-0" draggable={false} />
+            </div>
+
+            <nav aria-label="KrongDevs start navigation" className="flex items-center gap-4 sm:gap-6 min-w-0">
+              {showNavLinks && (
+                <>
+                  <span className="relative py-1 text-xs sm:text-[13px] font-semibold tracking-wide whitespace-nowrap" style={{ color: accent }}>
+                    {spaceName || 'Home'}
+                    <span
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full"
+                      style={{ backgroundColor: accent }}
+                    />
+                  </span>
+
+                  {!isPaneCompact && (
+                    <div className="hidden lg:flex items-center gap-5">
+                      {LIBRARY_LINKS.slice(0, 4).map(({ label, event }) => (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => window.dispatchEvent(new CustomEvent(event))}
+                          className="text-xs sm:text-[13px] font-medium text-foreground/75 hover:text-foreground transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </nav>
+          </header>
+
+          {/* RIGHT-EDGE VERTICAL SECTION RAIL (01 / 02 — synced with Activity / Notes) */}
+          <div
+            className="hidden lg:flex flex-col items-center gap-2 absolute right-5 top-1/2 -translate-y-1/2 z-20 text-[10px] font-bold tabular-nums"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setRightCardTab('activity')
+                heroRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+              className={`px-1 py-0.5 rounded-sm outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 transition-colors cursor-pointer ${
+                rightCardTab === 'activity' ? '' : 'text-muted-foreground/70 hover:text-foreground'
+              }`}
+              style={rightCardTab === 'activity' ? { color: accent } : undefined}
+              title="Switch to Activity"
+              aria-pressed={rightCardTab === 'activity'}
+            >
+              01
+            </button>
+            <span className="relative w-px h-28 bg-border/60 dark:bg-white/20">
+              <span
+                className="absolute top-0 left-[-0.5px] w-[2px] h-11 rounded-full transition-transform duration-300 ease-out"
+                style={{
+                  backgroundColor: accent,
+                  transform: rightCardTab === 'notes' ? 'translateY(68px)' : 'translateY(0)'
+                }}
+              />
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (showBento) {
+                  setRightCardTab('notes')
+                } else if (splitsCount > 0 || downloadsCard) {
+                  scrollToWorkspace()
+                }
+              }}
+              className={`px-1 py-0.5 rounded-sm outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 transition-colors ${
+                showBento || splitsCount > 0 || downloadsCard
+                  ? 'cursor-pointer'
+                  : 'cursor-default opacity-50'
+              } ${
+                rightCardTab === 'notes' ? '' : 'text-muted-foreground/70 hover:text-foreground'
+              }`}
+              style={rightCardTab === 'notes' ? { color: accent } : undefined}
+              title={showBento ? 'Switch to Notes' : undefined}
+              aria-pressed={rightCardTab === 'notes'}
+            >
+              02
+            </button>
+          </div>
+
+          {/* CENTER HERO STAGE */}
+          <div className="relative z-20 my-auto flex flex-col gap-5 py-8">
+            <div
+              className={`flex items-center justify-between gap-6 ${
+                isPaneNarrow ? 'px-4' : 'px-6 sm:px-10 lg:px-12'
+              }`}
+            >
+              <div className="flex flex-col gap-4 max-w-[680px] min-w-0">
+                {showClockGreeting && (
+                  <div>
+                    <div
+                      className={`font-black uppercase tracking-[-0.03em] leading-[0.94] text-foreground tabular-nums drop-shadow-sm ${
+                        isPaneNarrow
+                          ? 'text-5xl'
+                          : compactMode
+                          ? 'text-5xl sm:text-6xl'
+                          : 'text-6xl sm:text-[72px] xl:text-[82px]'
+                      }`}
+                    >
+                      {time}
+                    </div>
+                    <h1
+                      className={`mt-2 font-black uppercase tracking-[-0.02em] leading-[1.02] ${
+                        isPaneNarrow ? 'text-2xl' : 'text-3xl sm:text-[42px]'
+                      }`}
+                    >
+                      {greetingLead && (
+                        <span className="text-foreground/95 mr-2.5">{greetingLead}</span>
+                      )}
+                      <span style={{ color: accent }}>{greetingTail}</span>
+                    </h1>
+                  </div>
+                )}
+
+                {newYearCountdown && (
+                  <div className="w-fit">{newYearCountdown}</div>
+                )}
+              </div>
+
+              {/* Collector / Seasonal ThemeScene balanced opposite the clock (borderless, uses native SVG edge fade) */}
+              {themeScene && !isPaneCompact && (
+                <div className="hidden lg:flex items-center justify-end shrink-0 w-[340px] xl:w-[410px] mr-4 [&_.theme-scene]:max-w-none [&_.theme-scene]:w-full">
+                  {themeScene}
+                </div>
+              )}
+            </div>
+
+            {/* Centered 80%-width Search Bar & Engine Strip */}
+            <div
+              className="w-[80%] mx-auto space-y-2.5"
+              style={{ '--kd-accent': accent } as React.CSSProperties}
+            >
+              <div className="[&>form]:mb-0 [&>form]:max-w-none [&>form>div:nth-of-type(1)]:rounded-full [&>form>div:nth-of-type(2)]:rounded-full [&>form>div:nth-of-type(3)]:rounded-full [&>form>div:nth-of-type(3)]:h-[52px] [&>form>div:nth-of-type(3)]:bg-background/92 dark:[&>form>div:nth-of-type(3)]:bg-[#0e1018]/92 [&>form>div:nth-of-type(3)]:border-border/60 dark:[&>form>div:nth-of-type(3)]:border-white/[0.12] [&>form>div:nth-of-type(3)]:shadow-none [&>form>div:nth-of-type(3)>div:first-child]:hidden">
+                {searchHub}
+              </div>
+
+              {showQuickEngines && (
+                <div className="flex items-center justify-center flex-wrap gap-x-5 gap-y-1 [&_button]:!h-6 [&_button]:!px-0 [&_button]:!bg-transparent [&_button]:!border-0 [&_button]:!rounded-none [&_button]:!shadow-none [&_button]:text-[11px] [&_button]:font-medium [&_button]:text-muted-foreground/70 hover:[&_button]:text-foreground [&_button]:transition-colors [&_button[aria-pressed='true']]:!text-foreground [&_button[aria-pressed='true']]:font-semibold [&_button[aria-pressed='true']]:relative [&_button[aria-pressed='true']]:after:content-[''] [&_button[aria-pressed='true']]:after:absolute [&_button[aria-pressed='true']]:after:left-0 [&_button[aria-pressed='true']]:after:right-0 [&_button[aria-pressed='true']]:after:-bottom-0.5 [&_button[aria-pressed='true']]:after:h-[1.5px] [&_button[aria-pressed='true']]:after:rounded-full [&_button[aria-pressed='true']]:after:bg-[var(--kd-accent)]">
+                  {enginePills}
+                </div>
+              )}
+            </div>
+
+            {/* Unified, single-layer glass Hero Action Dock (centered under search bar) */}
+            <div className="flex items-center justify-center px-4 pt-1">
+              <div className="inline-flex items-center flex-wrap justify-center gap-1.5 p-1.5 rounded-full border border-border/55 dark:border-white/[0.1] bg-background/45 dark:bg-[#0e1018]/65 backdrop-blur-xl shadow-[0_12px_32px_-14px_rgba(0,0,0,0.55)]">
+                {/* Single cohesive Timeline CTA (Play badge + label in one pill) */}
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('open-history'))}
+                  className="group h-8 pl-1 pr-3.5 rounded-full inline-flex items-center gap-2 hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+                  title="Open browsing timeline"
+                >
+                  <span
+                    className="w-6 h-6 rounded-full flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                    style={{
+                      backgroundColor: `${accent}26`,
+                      color: accent
+                    }}
+                  >
+                    <Play className="w-3 h-3 fill-current ml-0.5" />
+                  </span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-foreground/90 group-hover:text-foreground whitespace-nowrap">
+                    Timeline
+                  </span>
+                </button>
+
+                {showShortcuts && (
+                  <>
+                    <span
+                      className="h-5 w-px bg-border/60 dark:bg-white/[0.12] mx-0.5 shrink-0"
+                      aria-hidden
+                    />
+
+                    <div className="flex items-center gap-1">
+                      {shortcuts.slice(0, 6).map((s) => {
+                        const label = s.pinned ? s.title : shortHostLabel(s.host)
+                        return (
+                          <div
+                            key={s.pinned ? s.id : s.origin}
+                            role="button"
+                            tabIndex={0}
+                            draggable={s.pinned && !!onReorderPinned}
+                            onDragStart={(e) => {
+                              if (s.pinned) e.dataTransfer.setData('text/plain', s.id)
+                            }}
+                            onDragOver={(e) => {
+                              if (s.pinned && onReorderPinned) e.preventDefault()
+                            }}
+                            onDrop={(e) => {
+                              if (!s.pinned || !onReorderPinned) return
+                              e.preventDefault()
+                              const fromId = e.dataTransfer.getData('text/plain')
+                              if (fromId && fromId !== s.id) onReorderPinned(fromId, s.id)
+                            }}
+                            onClick={(e) => onOpenUrl(s.url, e.ctrlKey || e.metaKey)}
+                            onAuxClick={(e) => {
+                              if (e.button === 1) {
+                                e.preventDefault()
+                                onOpenUrl(s.url, true)
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') onOpenUrl(s.url, e.ctrlKey || e.metaKey)
+                            }}
+                            className={`group relative w-8 h-8 rounded-full hover:bg-foreground/[0.08] dark:hover:bg-white/[0.12] flex items-center justify-center transition-colors ${
+                              s.pinned && onReorderPinned ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                            }`}
+                            title={`${label}\n${s.url}`}
+                            aria-label={label}
+                          >
+                            {renderSiteIcon(s, 16)}
+
+                            {s.pinned ? (
+                              <div className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 flex items-center gap-0.5 transition-opacity">
+                                {onEditPinned && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      onEditPinned(s)
+                                    }}
+                                    className="w-4 h-4 rounded-full bg-popover border border-border/80 flex items-center justify-center text-muted-foreground hover:text-foreground shadow-sm cursor-pointer"
+                                    title="Edit shortcut"
+                                  >
+                                    <Pencil className="w-2 h-2" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    onUnpinShortcut(s.id)
+                                  }}
+                                  className="w-4 h-4 rounded-full bg-popover border border-border/80 flex items-center justify-center text-muted-foreground hover:text-destructive shadow-sm cursor-pointer"
+                                  title="Unpin shortcut"
+                                >
+                                  <PinOff className="w-2 h-2" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  onHideShortcut(s.origin)
+                                }}
+                                className="opacity-0 group-hover:opacity-100 absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-popover border border-border/80 flex items-center justify-center text-muted-foreground hover:text-foreground shadow-sm cursor-pointer transition-opacity"
+                                title="Remove shortcut"
+                              >
+                                <X className="w-2 h-2" />
+                              </button>
+                            )}
+                          </div>
+                        )
+                      })}
+
+                      <div className="[&>button]:!w-8 [&>button]:!h-8 [&>button]:!min-h-0 [&>button]:!p-0 [&>button]:!gap-0 [&>button]:!rounded-full [&>button]:!border-0 [&>button]:!bg-foreground/[0.05] dark:[&>button]:!bg-white/[0.06] [&>button]:hover:!bg-foreground/[0.1] dark:[&>button]:hover:!bg-white/[0.14] [&>button>span]:sr-only">
+                        {addShortcutButton}
+                      </div>
+
+                      {hiddenCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={onRestoreShortcuts}
+                          className="h-7 px-2 rounded-full text-[10.5px] font-medium text-muted-foreground/80 hover:text-foreground hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          +{hiddenCount}
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* BOTTOM ROW: Bottom-Left Inverted Stats Notch + Bottom-Right Floating Glass Card */}
+          <div className={`relative z-20 flex items-end justify-between gap-4 ${isPaneCompact ? 'flex-col items-stretch' : 'flex-row'}`}>
+            {/* Spacer for the absolutely positioned bottom-left notch on desktop */}
+            <div className="hidden lg:block w-[360px] h-[68px] shrink-0" aria-hidden />
+
+            {/* Mobile/compact inline stats pill */}
+            <div className="lg:hidden flex items-center gap-5 px-4 py-3 mx-4 rounded-2xl bg-background/90 border border-border/60 dark:border-white/10 w-fit">
+              <div>
+                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                  {openTabsCount}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-1">Open Tabs</div>
+              </div>
+              <span className="h-6 w-px bg-border/60 dark:bg-white/15" aria-hidden />
+              <div>
+                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                  {splitsCount}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-1">Splits</div>
+              </div>
+              <span className="h-6 w-px bg-border/60 dark:bg-white/15" aria-hidden />
+              <div>
+                <div className="text-sm font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                  {statCount}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-1">{statLabel}</div>
+              </div>
+            </div>
+
+            {/* Bottom-Right Floating Glass Card (echoing "EXPLORE KRONGDEVS" card) */}
+            <div
+              className={`w-full flex flex-col gap-2.5 ${
+                isPaneCompact ? 'px-4 pb-4' : 'lg:w-[390px] xl:w-[420px] pr-6 sm:pr-8 pb-6 sm:pb-7'
+              }`}
+            >
+              <div
+                className="rounded-[22px] border border-border/65 dark:border-white/[0.12] bg-card/88 dark:bg-[#11131d]/82 backdrop-blur-2xl p-4 sm:p-5 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.75)] flex flex-col gap-3"
+                onMouseEnter={() => setRightCardPaused(true)}
+                onMouseLeave={() => setRightCardPaused(false)}
+                onFocusCapture={() => setRightCardPaused(true)}
+                onBlurCapture={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setRightCardPaused(false)
+                  }
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span
+                    className="text-[10.5px] font-bold uppercase tracking-[0.18em]"
+                    style={{ color: accent }}
+                  >
+                    Explore {spaceName || 'Kunlong'}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {duplicateTabsCount > 0 && onCleanDuplicates && rightCardTab === 'activity' && (
+                      <button
+                        type="button"
+                        onClick={onCleanDuplicates}
+                        className="h-5 px-2 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-semibold text-amber-500 cursor-pointer"
+                      >
+                        {duplicateTabsCount} dup · Tidy
+                      </button>
+                    )}
+                    {showBento && (
+                      <div
+                        className="inline-flex items-center p-0.5 rounded-full bg-muted/65 dark:bg-white/[0.06] border border-border/50 dark:border-white/[0.08]"
+                        role="tablist"
+                        aria-label="Card view switcher"
+                      >
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={rightCardTab === 'activity'}
+                          onClick={() => setRightCardTab('activity')}
+                          className={`h-5 px-2.5 rounded-full text-[10px] font-semibold transition-all cursor-pointer outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                            rightCardTab === 'activity'
+                              ? 'bg-background dark:bg-white/[0.16] text-foreground shadow-2xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          Activity
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={rightCardTab === 'notes'}
+                          onClick={() => setRightCardTab('notes')}
+                          className={`h-5 px-2.5 rounded-full text-[10px] font-semibold transition-all cursor-pointer outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30 ${
+                            rightCardTab === 'notes'
+                              ? 'bg-background dark:bg-white/[0.16] text-foreground shadow-2xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          Notes
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Fixed-height body slot so switching/auto-rotating never resizes the card */}
+                <div className="h-[196px] flex flex-col min-h-0 overflow-hidden">
+                  {!showBento || rightCardTab === 'activity' ? (
+                    <div className="flex flex-col h-full min-h-0 gap-2.5">
+                      {jumpBackInHeaderTabs && (
+                        <div className="flex items-center flex-wrap gap-1.5 shrink-0">
+                          {jumpBackInHeaderTabs}
+                        </div>
+                      )}
+                      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5" data-lenis-prevent>
+                        {jumpBackInContent}
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className="flex flex-col h-full min-h-0 [&>section]:h-full [&>section]:min-h-0 [&>section]:flex [&>section]:flex-col [&>section]:!p-0 [&>section]:!border-0 [&>section]:!bg-transparent [&>section]:!shadow-none [&>section]:!rounded-none [&>section]:!backdrop-blur-none [&>section>div[aria-hidden]]:hidden [&>section>header]:mb-2 [&>section>header]:shrink-0 [&>section>header]:gap-1.5 [&>section>header_h2]:text-[10px] [&>section>header_h2]:tracking-[0.08em] [&_textarea]:flex-1 [&_textarea]:!min-h-0 [&_textarea]:!h-full [&_textarea]:resize-none [&_textarea]:rounded-xl [&_textarea]:!bg-background/40 dark:[&_textarea]:!bg-black/25 [&_textarea]:!border-border/45 dark:[&_textarea]:!border-white/[0.08]"
+                      data-lenis-prevent
+                    >
+                      {notesCard}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    showBento && (splitsCount > 0 || downloadsCard)
+                      ? scrollToWorkspace()
+                      : window.dispatchEvent(new CustomEvent('open-bookmarks'))
+                  }
+                  className="w-full h-9 rounded-full border text-xs font-semibold tracking-wide transition-all cursor-pointer hover:opacity-95"
+                  style={{
+                    borderColor: `${accent}75`,
+                    color: accent,
+                    backgroundColor: `${accent}0f`
+                  }}
+                >
+                  {showBento && (splitsCount > 0 || downloadsCard)
+                    ? 'Explore Workspace'
+                    : 'Explore Bookmarks'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* BOTTOM-LEFT INVERTED CORNER NOTCH (signature KrongDevs cutout with inner bordered stats pill) */}
+          <div className="hidden lg:flex items-center absolute bottom-0 left-0 z-30 pl-3 pr-4 pt-3 pb-3 rounded-tr-[28px] bg-background">
+            {/* Top-left concave fillet */}
+            <svg
+              className="pointer-events-none absolute bottom-full left-0 w-5 h-5 text-background"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden
+            >
+              <path d="M 0 20 L 0 0 A 20 20 0 0 0 20 20 Z" />
+            </svg>
+            {/* Bottom-right concave fillet */}
+            <svg
+              className="pointer-events-none absolute bottom-0 left-full w-5 h-5 text-background"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden
+            >
+              <path d="M 0 20 L 0 0 A 20 20 0 0 0 20 20 Z" />
+            </svg>
+
+            <div className="flex items-center gap-6 px-6 py-3 rounded-full border border-border/70 dark:border-white/[0.14] bg-muted/40 dark:bg-white/[0.04]">
+              <div>
+                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                  {openTabsCount}+
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
+                  Open Tabs
+                </div>
+              </div>
+              <span className="h-7 w-px bg-border/70 dark:bg-white/[0.14]" aria-hidden />
+              <div>
+                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                  {splitsCount}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
+                  Active Splits
+                </div>
+              </div>
+              <span className="h-7 w-px bg-border/70 dark:bg-white/[0.14]" aria-hidden />
+              <div>
+                <div className="text-base font-extrabold tabular-nums leading-none" style={{ color: accent }}>
+                  {statCount}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
+                  {statLabel}
+                </div>
+              </div>
+              <span className="h-7 w-px bg-border/70 dark:bg-white/[0.14] hidden xl:block" aria-hidden />
+              <div className="hidden xl:block">
+                <div className="text-xs font-bold text-foreground tabular-nums leading-none">
+                  {date}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
+                  Today
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 02: Remaining Workspace Bento below the hero frame (Splits & Downloads) */}
+        {showBento && (splitsCount > 0 || downloadsCard) && (
+          <section
+            ref={workspaceRef}
+            id="krongdevs-workspace-section"
+            className="grid gap-4 items-stretch grid-cols-1"
+          >
+            {splitsCount > 0 && <div className="flex flex-col min-w-0">{splitsCard}</div>}
+            {downloadsCard && <div className="flex flex-col min-w-0">{downloadsCard}</div>}
+          </section>
+        )}
+
+        <div className="xl:hidden">
+          <FloatingLibraryDock />
+        </div>
       </div>
     </>
   )

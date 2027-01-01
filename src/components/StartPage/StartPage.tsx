@@ -4,7 +4,6 @@ import {
   Columns2,
   FileText,
   Download,
-  Video,
   X,
   History as HistoryIcon,
   Settings2,
@@ -24,9 +23,6 @@ import {
   Layers,
   Globe,
   FolderOpen,
-  Timer,
-  Pause,
-  Play,
   BookOpen,
   Trash2,
   CheckSquare,
@@ -60,8 +56,6 @@ import {
 } from '@/lib/startPage'
 import { useSearchSuggestions } from '@/hooks/useSearchSuggestions'
 import { openSavedSplit, removeSavedSplit } from '@/lib/savedSplits'
-import { useMeetingStore } from '@/store/useMeetingStore'
-import { usePomodoroStore } from '@/store/usePomodoroStore'
 import { resolveIsDark } from '@/lib/theme'
 import { useThemeStore } from '@/store/useThemeStore'
 import { NewYearCountdown } from '@/components/NewYearCountdown'
@@ -83,9 +77,9 @@ import {
 } from './SearchEngineCatalog'
 import {
   LumoraStartLayout,
-  ZenStartLayout,
   CutoutStartLayout,
   ClassicStartLayout,
+  KrongDevsStartLayout,
   LAYOUT_OPTIONS,
   WALLPAPER_OPTIONS,
   LayoutPreviewThumb,
@@ -144,6 +138,7 @@ interface StartPagePrefs {
   showQuickEngines: boolean
   showShortcuts: boolean
   showBento: boolean
+  showNavLinks: boolean
   compactMode: boolean
 }
 
@@ -185,6 +180,7 @@ const DEFAULT_PREFS: StartPagePrefs = {
   showQuickEngines: true,
   showShortcuts: true,
   showBento: true,
+  showNavLinks: true,
   compactMode: false
 }
 
@@ -327,7 +323,12 @@ function saveRecentSearches(list: RecentSearchItem[]) {
 }
 
 function isStartPageLayout(value: unknown): value is StartPageLayout {
-  return value === 'lumora' || value === 'zen' || value === 'cutout' || value === 'classic'
+  return (
+    value === 'lumora' ||
+    value === 'cutout' ||
+    value === 'classic' ||
+    value === 'krongdevs'
+  )
 }
 
 function isStartPageWallpaper(value: unknown): value is StartPageWallpaper {
@@ -361,12 +362,6 @@ function saveTasks(spaceId: string, tasks: StartPageTask[]) {
   } catch {}
 }
 
-function formatTimer(seconds: number): string {
-  const m = Math.floor(Math.max(0, seconds) / 60)
-  const s = Math.max(0, seconds) % 60
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-}
-
 function loadPrefs(): StartPagePrefs {
   try {
     const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')
@@ -393,6 +388,8 @@ function loadPrefs(): StartPagePrefs {
       showShortcuts:
         typeof raw.showShortcuts === 'boolean' ? raw.showShortcuts : DEFAULT_PREFS.showShortcuts,
       showBento: typeof raw.showBento === 'boolean' ? raw.showBento : DEFAULT_PREFS.showBento,
+      showNavLinks:
+        typeof raw.showNavLinks === 'boolean' ? raw.showNavLinks : DEFAULT_PREFS.showNavLinks,
       compactMode: typeof raw.compactMode === 'boolean' ? raw.compactMode : DEFAULT_PREFS.compactMode
     }
   } catch {
@@ -514,15 +511,13 @@ const BentoCard: React.FC<{
 
 /**
  * Kunlong Start Page: atmospheric multi-engine search hub, pinned + smart shortcuts,
- * and inline workspace Bento grid (recent activity, live space scratchpad, split layouts, meetings, downloads).
+ * and inline workspace Bento grid (recent activity, live space scratchpad, split layouts, downloads).
  */
 export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, onFocusPane }) => {
   const settings = useBrowserStore((s) => s.settings)
   const space = useBrowserStore((s) => s.spaces.find((sp) => sp.id === tab.spaceId))
   const spaceTabs = useBrowserStore((s) => s.tabsBySpace[tab.spaceId] || EMPTY_TABS)
   const notesDrawerOpen = useBrowserStore((s) => s.notesDrawerOpen)
-  const activeMeeting = useMeetingStore((s) => s.active)
-  const setMeetingOpen = useMeetingStore((s) => s.setDialogOpen)
 
   const [now, setNow] = useState(() => new Date())
   const [prefs, setPrefs] = useState<StartPagePrefs>(loadPrefs)
@@ -588,13 +583,6 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const [activeSoundscape, setActiveSoundscape] = useState<SoundscapeType>(() =>
     soundscape.getCurrentType()
   )
-
-  // Real Focus / Pomodoro store
-  const pomodoroTimeLeft = usePomodoroStore((s) => s.timeLeft)
-  const pomodoroRunning = usePomodoroStore((s) => s.isRunning)
-  const pomodoroMode = usePomodoroStore((s) => s.mode)
-  const togglePomodoro = usePomodoroStore((s) => s.toggleRunning)
-  const setPomodoroOpen = usePomodoroStore((s) => s.setIsOpen)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const searchWrapRef = useRef<HTMLFormElement>(null)
@@ -1381,12 +1369,10 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const commandQuery = isCommandMode ? query.trimStart().slice(1).trim().toLowerCase() : ''
   const browserCommands = useMemo(() => {
     const all = [
-      { id: 'focus', label: 'Toggle Focus Timer', hint: 'Start / pause Pomodoro', run: () => togglePomodoro() },
       { id: 'rain', label: 'Soundscape: Soft Rain', hint: 'Play gentle rain audio', run: () => handleSetSoundscape('rain') },
       { id: 'cafe', label: 'Soundscape: Cafe Ambience', hint: 'Play cafe background audio', run: () => handleSetSoundscape('cafe') },
       { id: 'noise', label: 'Soundscape: White Noise', hint: 'Play soft white noise', run: () => handleSetSoundscape('white-noise') },
       { id: 'mute', label: 'Soundscape: Off', hint: 'Stop ambient audio', run: () => handleSetSoundscape('none') },
-      { id: 'meeting', label: 'Launch Meeting Mode', hint: 'Call + Space Notes', run: () => setMeetingOpen(true) },
       { id: 'notes', label: 'Toggle Space Notes Drawer', hint: 'Open full notes panel', run: () => window.dispatchEvent(new CustomEvent('tct:toggle-notes')) },
       { id: 'theme', label: 'Toggle Dark / Light Theme', hint: 'Switch browser appearance', run: () => void handleToggleTheme() },
       { id: 'bookmarks', label: 'Open Bookmarks', hint: 'Saved sites & reading list', run: () => window.dispatchEvent(new CustomEvent('open-bookmarks')) },
@@ -1976,14 +1962,17 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
           Start Page Layout
         </div>
         <div className="grid grid-cols-2 gap-1.5">
-          {LAYOUT_OPTIONS.map((opt) => {
+          {LAYOUT_OPTIONS.map((opt, idx) => {
             const active = prefs.layout === opt.id
+            const spanFull = LAYOUT_OPTIONS.length % 2 === 1 && idx === LAYOUT_OPTIONS.length - 1
             return (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => updatePref('layout', opt.id)}
                 className={`group flex flex-col gap-1 p-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  spanFull ? 'col-span-2' : ''
+                } ${
                   active
                     ? 'bg-accent/90 border-primary/60 shadow-2xs'
                     : 'bg-background/40 border-border/55 hover:border-border hover:bg-muted/60'
@@ -2184,6 +2173,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
               ['showQuickEngines', 'Show Quick Engines Bar'],
               ['showShortcuts', 'Show Shortcuts'],
               ['showBento', 'Show Workspace Cards'],
+              ['showNavLinks', 'Show Navigation Bar'],
               ['compactMode', 'Compact Mode']
             ] as const
           ).map(([key, label]) => (
@@ -2269,6 +2259,7 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
           <button
             key={engId}
             type="button"
+            aria-pressed={active}
             onClick={(e) => {
               const qToRun = effectiveQuery.trim() || query.trim()
               if (qToRun) {
@@ -2868,35 +2859,6 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
           <Moon className="w-3 h-3" />
         )}
       </button>
-
-      {/* Mini Focus / Pomodoro Timer Pill */}
-      <button
-        type="button"
-        onClick={() => togglePomodoro()}
-        onContextMenu={(e) => {
-          e.preventDefault()
-          setPomodoroOpen(true)
-        }}
-        className={`h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-all cursor-pointer tabular-nums ${
-          pomodoroRunning
-            ? 'border-amber-500/40 bg-amber-500/15 text-amber-500'
-            : 'bg-muted/60 dark:bg-white/[0.05] hover:bg-muted dark:hover:bg-white/[0.1] border-border/60 dark:border-white/[0.08] text-muted-foreground hover:text-foreground'
-        }`}
-        title={`Focus timer (${pomodoroMode}) — click to ${pomodoroRunning ? 'pause' : 'start'}, right-click to open`}
-      >
-        {pomodoroRunning ? (
-          <Pause className="w-3 h-3" />
-        ) : pomodoroTimeLeft < 25 * 60 ? (
-          <Play className="w-3 h-3" />
-        ) : (
-          <Timer className="w-3 h-3" />
-        )}
-        {(!isPaneCompact || pomodoroRunning || pomodoroTimeLeft < 25 * 60) && (
-          <span className="hidden sm:inline">
-            {pomodoroRunning || pomodoroTimeLeft < 25 * 60 ? formatTimer(pomodoroTimeLeft) : 'Focus'}
-          </span>
-        )}
-      </button>
     </>
   )
 
@@ -2910,12 +2872,12 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     greetingText: personalizedGreeting,
     openTabsCount,
     splitsCount: splits.length,
-    activeMeeting: !!activeMeeting,
     compactMode: prefs.compactMode,
     showClockGreeting: prefs.showClockGreeting,
     showQuickEngines: prefs.showQuickEngines,
     showShortcuts: prefs.showShortcuts,
     showBento: prefs.showBento,
+    showNavLinks: prefs.showNavLinks,
     hiddenCount,
     wallpaper,
     customBgUrl: prefs.customBgUrl,
@@ -2949,16 +2911,20 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
     onUnpinShortcut: unpinShortcut,
     onHideShortcut: hideShortcut,
     onRestoreShortcuts: restoreShortcuts,
-    onLaunchMeeting: () => setMeetingOpen(true),
     headerControls: headerControlsNode,
     customizeTrigger: customizeTriggerNode,
-    searchHub: (
-      <>
-        {isActive && <ThemeScene />}
-        {isActive && <NewYearCountdown />}
-        {searchHub}
-      </>
-    ),
+    searchHub:
+      prefs.layout === 'krongdevs' ? (
+        searchHub
+      ) : (
+        <>
+          {isActive && <ThemeScene />}
+          {isActive && <NewYearCountdown />}
+          {searchHub}
+        </>
+      ),
+    themeScene: prefs.layout === 'krongdevs' && isActive ? <ThemeScene /> : undefined,
+    newYearCountdown: prefs.layout === 'krongdevs' && isActive ? <NewYearCountdown /> : undefined,
     enginePills: enginePillsNode,
     addShortcutButton: addShortcutCompactNode,
     jumpBackInHeaderTabs: jumpBackInHeaderTabsNode,
@@ -2996,9 +2962,9 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
       )}
       <div ref={layoutRef} className={fitStartPage ? 'flex flex-col grow shrink-0' : 'contents'}>
         {prefs.layout === 'lumora' && <LumoraStartLayout {...sharedLayoutProps} />}
-        {prefs.layout === 'zen' && <ZenStartLayout {...sharedLayoutProps} />}
         {prefs.layout === 'cutout' && <CutoutStartLayout {...sharedLayoutProps} />}
         {prefs.layout === 'classic' && <ClassicStartLayout {...sharedLayoutProps} />}
+        {prefs.layout === 'krongdevs' && <KrongDevsStartLayout {...sharedLayoutProps} />}
       </div>
       {isActive && fitStartPage && <KhmerCornerArt />}
       {isActive && activeAccent === 'ide-chinese-new-year' && <LionDance />}
