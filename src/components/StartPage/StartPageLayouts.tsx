@@ -255,6 +255,7 @@ export interface SharedStartLayoutProps {
   customizeTrigger: React.ReactNode
   searchHub: React.ReactNode
   themeScene?: React.ReactNode
+  themeSceneLabel?: string
   newYearCountdown?: React.ReactNode
   enginePills: React.ReactNode
   addShortcutButton: React.ReactNode
@@ -1649,6 +1650,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
     customizeTrigger,
     searchHub,
     themeScene,
+    themeSceneLabel = 'Browser Base Theme',
     newYearCountdown,
     enginePills,
     addShortcutButton,
@@ -1900,10 +1902,84 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                 )}
               </div>
 
-              {/* Collector / Seasonal ThemeScene balanced opposite the clock (borderless, uses native SVG edge fade) */}
+              {/* Collector / Seasonal ThemeScene — Architectural showcase frame balanced opposite the clock */}
               {themeScene && !isPaneCompact && (
-                <div className="hidden lg:flex items-center justify-end shrink-0 w-[340px] xl:w-[410px] mr-4 [&_.theme-scene]:max-w-none [&_.theme-scene]:w-full">
-                  {themeScene}
+                <div
+                  className="hidden lg:flex items-center justify-end shrink-0 w-[440px] xl:w-[560px] 2xl:w-[620px] mr-4"
+                  style={{ '--kd-accent': accent } as React.CSSProperties}
+                >
+                  <div className="group relative w-full transition-transform duration-500 ease-out hover:-translate-y-0.5">
+                    {/* Ambient accent halo behind the showcase frame */}
+                    <div
+                      className="pointer-events-none absolute -inset-3 rounded-[28px] blur-2xl opacity-25 transition-opacity duration-500 group-hover:opacity-45"
+                      style={{
+                        background: `radial-gradient(65% 80% at 30% 50%, ${accent}66, transparent 70%), radial-gradient(55% 75% at 80% 45%, ${accent}33, transparent 72%)`
+                      }}
+                      aria-hidden
+                    />
+
+                    {/* Outer beveled dark-glass chassis */}
+                    <div className="relative rounded-[22px] border border-border/60 dark:border-white/[0.12] bg-background/45 dark:bg-[#07090f]/60 backdrop-blur-xl p-2 shadow-[0_22px_54px_-18px_rgba(0,0,0,0.45)] dark:shadow-[0_28px_68px_-20px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/[0.05]">
+                      {/* Top specular edge highlight */}
+                      <div
+                        className="pointer-events-none absolute inset-x-10 top-0 h-px opacity-75"
+                        style={{
+                          background: `linear-gradient(90deg, transparent, ${accent}, transparent)`
+                        }}
+                        aria-hidden
+                      />
+
+                      {/* Signature architectural corner brackets (radius matched to outer rounded-[22px]) */}
+                      <span
+                        className="pointer-events-none absolute top-0 left-0 w-6 h-6 rounded-tl-[22px] border-t-[1.5px] border-l-[1.5px] opacity-85"
+                        style={{ borderColor: accent }}
+                        aria-hidden
+                      />
+                      <span
+                        className="pointer-events-none absolute top-0 right-0 w-6 h-6 rounded-tr-[22px] border-t-[1.5px] border-r-[1.5px] opacity-85"
+                        style={{ borderColor: accent }}
+                        aria-hidden
+                      />
+                      <span
+                        className="pointer-events-none absolute bottom-0 left-0 w-6 h-6 rounded-bl-[22px] border-b-[1.5px] border-l-[1.5px] opacity-85"
+                        style={{ borderColor: accent }}
+                        aria-hidden
+                      />
+                      <span
+                        className="pointer-events-none absolute bottom-0 right-0 w-6 h-6 rounded-br-[22px] border-b-[1.5px] border-r-[1.5px] opacity-85"
+                        style={{ borderColor: accent }}
+                        aria-hidden
+                      />
+
+                      {/* Micro header strip */}
+                      <div className="flex items-center justify-between px-2 pb-1.5">
+                        <div className="inline-flex items-center gap-1.5">
+                          <span
+                            className="w-1.5 h-1.5 rounded-full animate-pulse"
+                            style={{ backgroundColor: accent, boxShadow: `0 0 8px ${accent}` }}
+                          />
+                          <span className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-foreground/75">
+                            {themeSceneLabel}
+                          </span>
+                        </div>
+                        <span
+                          className="text-[9px] font-semibold uppercase tracking-[0.16em] px-2 py-0.5 rounded-full border"
+                          style={{
+                            color: accent,
+                            borderColor: `${accent}45`,
+                            backgroundColor: `${accent}14`
+                          }}
+                        >
+                          Active Theme
+                        </span>
+                      </div>
+
+                      {/* Inner framed theme banner (fixed 560/128 height so switching themes never jumps layout) */}
+                      <div className="relative aspect-[560/128] flex items-center justify-center overflow-hidden rounded-[15px] border border-border/50 dark:border-white/[0.1] bg-black/20 shadow-inner [&_.theme-scene]:!max-w-full [&_.theme-scene]:!max-h-full [&_.theme-scene]:!w-full [&_.theme-scene]:!rounded-[14px] [&_.theme-scene]:!shadow-none [&_.theme-scene]:transition-transform [&_.theme-scene]:duration-700 [&_.theme-scene]:ease-out group-hover:[&_.theme-scene]:scale-[1.02]">
+                        {themeScene}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

@@ -2924,6 +2924,13 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
         </>
       ),
     themeScene: prefs.layout === 'krongdevs' && isActive ? <ThemeScene /> : undefined,
+    themeSceneLabel: (() => {
+      const key = activeAccent.replace(/^ide-/, '')
+      if (['founder', 'midnight-galaxy', 'krongdev', 'golden-lotus'].includes(key)) return 'Exclusive'
+      if (['spring', 'summer', 'autumn', 'winter'].includes(key)) return 'Season Theme'
+      if (['chinese-new-year', 'khmer-new-year', 'christmas'].includes(key)) return 'Limited Time Theme'
+      return 'Browser Base Theme'
+    })(),
     newYearCountdown: prefs.layout === 'krongdevs' && isActive ? <NewYearCountdown /> : undefined,
     enginePills: enginePillsNode,
     addShortcutButton: addShortcutCompactNode,

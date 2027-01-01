@@ -1,6 +1,6 @@
 .theme-scene:is([data-scene='krongdev'], [data-scene='founder'], [data-scene='midnight-galaxy'], [data-scene='golden-lotus']) {
   mask-image: none;
-  max-width: 36rem;
+  max-width: 44rem;
   aspect-ratio: 560 / 128;
   border-radius: 1rem;
   box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent), 0 6px 20px #060d211a;
