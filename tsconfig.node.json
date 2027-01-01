@@ -3,6 +3,7 @@
     "composite": true,
     "module": "ESNext",
     "moduleResolution": "Node",
+    "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "skipLibCheck": true,
     "target": "ES2022",
@@ -19,6 +20,7 @@
     "src/main/**/*",
     "src/preload/**/*",
     "prisma/**/*",
+    "shared/themes.json",
     "shared/**/*",
     "src/types/**/*"
   ]
