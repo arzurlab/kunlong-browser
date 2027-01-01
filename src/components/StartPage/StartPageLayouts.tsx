@@ -1699,7 +1699,6 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
   const timeDigits = timeParts[0] ?? time
   const timePeriod = timeParts.slice(1).join(' ')
 
-  // Use warm gold as default highlight when user hasn't picked a distinct theme, or respect their accent
   const hasCustomWallpaper = Boolean(customBgUrl || isWallpaper(wallpaper))
   const statCount = privacyBlockedCount > 0 ? formatCompactCount(privacyBlockedCount) : String(shortcuts.length)
   const statLabel = privacyBlockedCount > 0 ? 'Blocked Trackers' : 'Quick Sites'
@@ -1716,7 +1715,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
         {/* Framed Full-Bleed Hero Canvas */}
         <section
           ref={heroRef}
-          className={`relative w-full flex-1 flex flex-col justify-between rounded-[26px] sm:rounded-[30px] overflow-hidden shadow-[0_28px_80px_-28px_rgba(0,0,0,0.6)] ${
+          className={`relative w-full flex-1 flex flex-col justify-between rounded-[26px] sm:rounded-[30px] overflow-hidden shadow-[0_20px_60px_-28px_rgba(15,23,42,0.24)] dark:shadow-[0_28px_80px_-28px_rgba(0,0,0,0.6)] ${
             compactMode ? 'min-h-[540px]' : 'min-h-[620px]'
           } ${
             hasCustomWallpaper
@@ -1724,12 +1723,20 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               : 'bg-card dark:bg-[#090b11]'
           }`}
         >
-          {/* Full-bleed atmospheric dusk reflection backdrop (when no custom wallpaper overrides it) */}
+          {/* Keep the center light behind the search engine labels. */}
           {!hasCustomWallpaper && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+              <div
+                className="absolute inset-0 dark:hidden"
+                style={{
+                  background: wallpaperGrad
+                    ? `radial-gradient(ellipse 95% 58% at 58% 12%, ${accent}24, transparent 70%), radial-gradient(ellipse 80% 42% at 62% 94%, ${engineColor}18, transparent 70%), linear-gradient(180deg, #edf2fa, #fafbfe 48%, #f2f4f9)`
+                    : 'linear-gradient(180deg, #eef1f6, #fafbfc 48%, #eef1f6)'
+                }}
+              />
               {/* Twilight sky-to-water reflection wash */}
               <div
-                className="absolute inset-0 opacity-90 dark:opacity-100"
+                className="absolute inset-0 hidden dark:block"
                 style={{
                   background: wallpaperGrad
                     ? `radial-gradient(ellipse 95% 58% at 58% 18%, ${accent}38 0%, transparent 62%), radial-gradient(ellipse 80% 42% at 62% 84%, ${engineColor}2e 0%, transparent 66%), linear-gradient(180deg, rgba(145,112,126,0.28) 0%, rgba(18,16,24,0.88) 44%, rgba(5,6,10,0.96) 58%, rgba(132,102,118,0.24) 100%)`
@@ -1738,7 +1745,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               />
               {/* Subtle left vignette for crisp typography contrast */}
               <div
-                className="absolute inset-0 dark:opacity-90 opacity-40"
+                className="absolute inset-0 hidden dark:block dark:opacity-90"
                 style={{
                   background:
                     'linear-gradient(90deg, rgba(8,10,16,0.86) 0%, rgba(8,10,16,0.52) 44%, rgba(8,10,16,0.14) 76%, rgba(8,10,16,0.4) 100%)'
@@ -1750,11 +1757,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
           {/* Subtle readability scrim when custom wallpaper is active */}
           {hasCustomWallpaper && (
             <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(90deg, rgba(8,10,16,0.72) 0%, rgba(8,10,16,0.34) 55%, rgba(8,10,16,0.28) 100%)'
-              }}
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-background/70 via-background/55 via-[55%] to-background/30 dark:from-[#080a10]/[0.72] dark:via-[#080a10]/[0.34] dark:to-[#080a10]/[0.28]"
               aria-hidden
             />
           )}
@@ -2264,7 +2267,7 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
               }`}
             >
               <div
-                className="rounded-[22px] border border-border/65 dark:border-white/[0.12] bg-card/88 dark:bg-[#11131d]/82 backdrop-blur-2xl p-4 sm:p-5 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.75)] flex flex-col gap-3"
+                className="rounded-[22px] border border-border/65 dark:border-white/[0.12] bg-card/[0.88] dark:bg-[#11131d]/[0.82] backdrop-blur-2xl p-4 sm:p-5 shadow-[0_16px_40px_-18px_rgba(15,23,42,0.24)] dark:shadow-[0_20px_50px_-18px_rgba(0,0,0,0.75)] flex flex-col gap-3"
                 onMouseEnter={() => setRightCardPaused(true)}
                 onMouseLeave={() => setRightCardPaused(false)}
                 onFocusCapture={() => setRightCardPaused(true)}
