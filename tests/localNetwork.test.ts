@@ -11,6 +11,12 @@ describe('local network IP and port access', () => {
     expect(yml).toMatch(/^\s+NSLocalNetworkUsageDescription:\s+.+/m)
   })
 
+  it('includes network.client entitlement in macOS entitlements plist', () => {
+    const plistPath = path.resolve(__dirname, '../build/entitlements.mac.plist')
+    const plist = fs.readFileSync(plistPath, 'utf8')
+    expect(plist).toContain('<key>com.apple.security.network.client</key>')
+  })
+
   it('recognizes and normalizes LAN IP addresses with ports as http URLs', () => {
     const cases = [
       ['192.168.100.52:8080', 'http://192.168.100.52:8080'],
@@ -31,11 +37,18 @@ describe('local network IP and port access', () => {
     expect(isLocalOrPrivateAddress('8.8.8.8:80')).toBe(false)
   })
 
-  it('explains Local Network permission when ERR_ADDRESS_UNREACHABLE happens on a LAN IP', () => {
-    const localErr = describeLoadError(-109, 'ERR_ADDRESS_UNREACHABLE', 'http://192.168.100.52:8080/')
-    expect(localErr.title).toBe('Local address can’t be reached')
-    expect(localErr.text).toContain('192.168.100.52:8080')
-    expect(localErr.text).toContain('Local Network')
+  it('explains Local Network permission on macOS and firewall check elsewhere for ERR_ADDRESS_UNREACHABLE on a LAN IP', () => {
+    const macErr = describeLoadError(-109, 'ERR_ADDRESS_UNREACHABLE', 'http://192.168.100.52:8080/', true)
+    expect(macErr.title).toBe('Local address can’t be reached')
+    expect(macErr.text).toContain('192.168.100.52:8080')
+    expect(macErr.text).toContain('Local Network')
+    expect(macErr.text).not.toContain('(macOS)')
+
+    const otherErr = describeLoadError(-109, 'ERR_ADDRESS_UNREACHABLE', 'http://192.168.100.52:8080/', false)
+    expect(otherErr.title).toBe('Local address can’t be reached')
+    expect(otherErr.text).toContain('192.168.100.52:8080')
+    expect(otherErr.text).toContain('firewall')
+    expect(otherErr.text).not.toContain('macOS')
 
     const publicErr = describeLoadError(-109, 'ERR_ADDRESS_UNREACHABLE', 'https://example.com/')
     expect(publicErr.title).toBe('The site can’t be reached')

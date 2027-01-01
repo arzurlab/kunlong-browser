@@ -1,5 +1,6 @@
 /** Plain-language texts for pages that could not be loaded (Chromium net error codes) */
 import { isLocalOrPrivateAddress } from './searchEngines'
+import { isMac } from './platform'
 
 export interface LoadError {
   title: string
@@ -11,7 +12,7 @@ export interface LoadError {
 
 const CERT = 'The site could not prove that it is really the address you typed. Someone may be trying to read what you send, or the site has a setup problem. Kunlong stopped the connection.'
 
-export function describeLoadError(errorCode: number, description: string, url: string): LoadError {
+export function describeLoadError(errorCode: number, description: string, url: string, onMac: boolean = isMac): LoadError {
   let host = ''
   try {
     host = new URL(url).host
@@ -42,7 +43,9 @@ export function describeLoadError(errorCode: number, description: string, url: s
       if (host && isLocalOrPrivateAddress(host)) {
         return e(
           'Local address can’t be reached',
-          `${site} could not be reached. Check that the server is running on your network and that Kunlong is allowed under Local Network in System Settings → Privacy & Security → Local Network (macOS).`
+          onMac
+            ? `${site} could not be reached. Check that the server is running on your network and that Kunlong is allowed under Local Network in System Settings → Privacy & Security → Local Network.`
+            : `${site} could not be reached. Check that the server is running on your network and that your firewall allows access to it.`
         )
       }
       return e('The site can’t be reached', `Check your internet connection, or try again: ${site} could not be reached.`)

@@ -17,6 +17,14 @@ for dmg in dist/*.dmg; do
   codesign --verify --deep --strict --verbose=2 "$app"
   codesign -dv "$app" 2>&1 | grep -E "Identifier|Signature|Sealed|flags" || true
 
+  # Ensure macOS Local Network privacy prompt can appear for LAN IP:port access
+  local_net_desc=$(/usr/libexec/PlistBuddy -c "Print :NSLocalNetworkUsageDescription" "$app/Contents/Info.plist" 2>/dev/null || true)
+  if [ -z "$local_net_desc" ]; then
+    echo "::error::$dmg is missing NSLocalNetworkUsageDescription in Info.plist"
+    exit 1
+  fi
+  echo "NSLocalNetworkUsageDescription: present"
+
   arch=$(lipo -archs "$bin")
   echo "architecture: $arch"
   case "$dmg" in
