@@ -24,7 +24,6 @@ import {
   Layers,
   Globe,
   FolderOpen,
-  Headphones,
   Timer,
   Pause,
   Play,
@@ -135,7 +134,7 @@ interface StartPageTask {
 interface StartPagePrefs {
   layout: StartPageLayout
   wallpaper: StartPageWallpaper
-  badge: BadgeId | 'none' | 'auto'
+  badge: BadgeId[] | 'none' | 'auto'
   greetingName: string
   customBgUrl: string
   bgDim: number
@@ -374,7 +373,13 @@ function loadPrefs(): StartPagePrefs {
     if (!raw || typeof raw !== 'object') return DEFAULT_PREFS
     return {
       layout: isStartPageLayout(raw.layout) ? raw.layout : DEFAULT_PREFS.layout,
-      badge: isBadge(raw.badge) || raw.badge === 'none' ? raw.badge : 'auto',
+      badge: Array.isArray(raw.badge)
+        ? raw.badge.filter(isBadge)
+        : isBadge(raw.badge)
+          ? [raw.badge]
+          : raw.badge === 'none'
+            ? 'none'
+            : 'auto',
       wallpaper: isStartPageWallpaper(raw.wallpaper) ? raw.wallpaper : DEFAULT_PREFS.wallpaper,
       greetingName: typeof raw.greetingName === 'string' ? raw.greetingName : '',
       customBgUrl: typeof raw.customBgUrl === 'string' ? raw.customBgUrl : '',
@@ -608,8 +613,17 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
   const rewards = useThemeStore(state => state.rewards)
   const availableBadges = rewards.filter(isBadge)
   const availableWallpapers = rewards.filter(isWallpaper)
-  const badge = prefs.badge === 'auto' ? availableBadges[0] : prefs.badge
-  const activeBadge = isBadge(badge) && availableBadges.includes(badge) ? badge : undefined
+  const activeBadges: BadgeId[] = prefs.badge === 'none'
+    ? []
+    : prefs.badge === 'auto'
+      ? (availableBadges[0] ? [availableBadges[0]] : [])
+      : prefs.badge.filter(id => availableBadges.includes(id))
+  const toggleBadge = (id: BadgeId) => {
+    const next = activeBadges.includes(id)
+      ? activeBadges.filter(b => b !== id)
+      : [...activeBadges, id]
+    updatePref('badge', next.length > 0 ? next : 'none')
+  }
   const wallpaper = isWallpaper(prefs.wallpaper) && !availableWallpapers.includes(prefs.wallpaper)
     ? 'aurora' : prefs.wallpaper
   const activeAccent = useThemeStore(state => state.accent)
@@ -2025,13 +2039,15 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
 
       {availableBadges.length > 0 && (
         <fieldset>
-          <legend className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Profile badge</legend>
+          <legend className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Profile badges{activeBadges.length > 1 ? ` (${activeBadges.length})` : ''}
+          </legend>
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={!activeBadge} onClick={() => updatePref('badge', 'none')}
+            <button type="button" aria-pressed={activeBadges.length === 0} onClick={() => updatePref('badge', 'none')}
               className="rounded-full border px-2 text-xs aria-pressed:border-primary">None</button>
             {availableBadges.map(id => (
               <button key={id} type="button" aria-label={badges[id] + ' badge'}
-                aria-pressed={activeBadge === id} onClick={() => updatePref('badge', id)}
+                aria-pressed={activeBadges.includes(id)} onClick={() => toggleBadge(id)}
                 className="rounded-full border border-transparent p-0.5 opacity-80 hover:opacity-100 aria-pressed:border-primary aria-pressed:opacity-100">
                 <RewardBadge badge={id} />
               </button>
@@ -2833,7 +2849,11 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
 
   const headerControlsNode = (
     <>
-      {activeBadge && <RewardBadge badge={activeBadge} />}
+      {activeBadges.length > 0 && (
+        <span className="inline-flex shrink-0 items-center gap-1">
+          {activeBadges.map(id => <RewardBadge key={id} badge={id} />)}
+        </span>
+      )}
       {/* Quick Dark / Light Theme Toggle */}
       <button
         type="button"
@@ -2848,63 +2868,6 @@ export const StartPage: React.FC<StartPageProps> = ({ tab, isActive, paneStyle, 
           <Moon className="w-3 h-3" />
         )}
       </button>
-
-      {/* Ambient Soundscapes Mini Toggle */}
-      <Popover open={soundMenuOpen} onOpenChange={setSoundMenuOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className={`h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
-              activeSoundscape !== 'none'
-                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-500'
-                : 'bg-muted/60 dark:bg-white/[0.05] hover:bg-muted dark:hover:bg-white/[0.1] border-border/60 dark:border-white/[0.08] text-muted-foreground hover:text-foreground'
-            }`}
-            title="Ambient soundscapes"
-            aria-label="Ambient soundscapes"
-          >
-            <Headphones className="w-3 h-3" />
-            {!isPaneCompact && (
-              <span className="hidden xl:inline capitalize">
-                {activeSoundscape === 'none' ? 'Audio' : activeSoundscape === 'white-noise' ? 'Noise' : activeSoundscape}
-              </span>
-            )}
-          </button>
-        </PopoverTrigger>
-        <PopoverContent
-          align="end"
-          sideOffset={8}
-          className="w-44 p-1.5 rounded-2xl bg-popover/95 backdrop-blur-2xl border-border/80 shadow-xl select-none"
-        >
-          <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Soundscapes
-          </div>
-          {(
-            [
-              ['none', 'Off'],
-              ['rain', 'Soft Rain'],
-              ['cafe', 'Cafe Ambience'],
-              ['white-noise', 'White Noise']
-            ] as const
-          ).map(([id, label]) => {
-            const active = activeSoundscape === id
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => handleSetSoundscape(id)}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-accent text-foreground font-semibold'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'
-                }`}
-              >
-                <span>{label}</span>
-                {active && <Check className="w-3 h-3" style={{ color: accent }} />}
-              </button>
-            )
-          })}
-        </PopoverContent>
-      </Popover>
 
       {/* Mini Focus / Pomodoro Timer Pill */}
       <button
