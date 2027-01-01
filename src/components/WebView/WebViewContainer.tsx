@@ -47,7 +47,6 @@ import { PROGRESS_SCRIPT, PROGRESS_MSG, PAGE_TEXT_SCRIPT, PAGE_BASE_SCRIPT, IS_R
 import { saveReadingPosition, getReadingPosition, isLikelyReadingUrl } from '@/lib/readingProgress'
 import { runInTab, webviewRegistry } from '@/lib/webviewRegistry'
 import { useSmartStore, focusBlockFor } from '@/store/useSmartStore'
-import { useMeetingStore } from '@/store/useMeetingStore'
 import { CompareToolbar } from '@/components/Smart/CompareToolbar'
 import { installTabDragGuard } from '@/lib/tabDragGuard'
 import { safeImageUrl } from '@/lib/sanitizeHtml'
@@ -482,9 +481,8 @@ const SingleWebView: React.FC<SingleWebViewProps> = React.memo(({
           }
 
           if (!isPrivateWindow && !tab.isPrivate) {
-            // Search pages you've read, Meeting mode link catcher, "Continue reading"
+            // Search pages you've read, "Continue reading"
             indexPageText(el, currentUrl, currentTitle, favicon, spaceId)
-            useMeetingStore.getState().captureLink(currentUrl, currentTitle, tab.id)
             if (isLikelyReadingUrl(currentUrl)) {
               el.executeJavaScript(IS_READING_PAGE_SCRIPT)
                 .then((isReading: unknown) => {

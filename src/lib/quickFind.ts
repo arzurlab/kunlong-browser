@@ -98,8 +98,6 @@ export const QUICK_FIND_COMMANDS: QuickFindCommand[] = [
   { kind: 'command', id: 'open-highlights', label: 'Highlights', keywords: ['highlight', 'notes', 'marker'], hideInPrivate: true },
 
   { kind: 'command', id: 'toggle-notes', label: 'Space Notes', keywords: ['notes', 'memo'], shortcutActionId: 'toggle-notes' },
-  { kind: 'command', id: 'open-focus-timer', label: 'Focus Timer (Pomodoro)', keywords: ['pomodoro', 'timer', 'focus', 'break'] },
-  { kind: 'command', id: 'open-meeting-mode', label: 'Meeting Mode', keywords: ['meeting', 'video', 'call'] },
   { kind: 'command', id: 'open-smart-tools', label: 'Smart Tools', keywords: ['smart', 'tools', 'tidy', 'compare'], hideInPrivate: true },
   { kind: 'command', id: 'open-space-templates', label: 'Space Templates', keywords: ['template', 'space', 'preset'] },
   { kind: 'command', id: 'toggle-devtools', label: 'Developer Tools', keywords: ['devtools', 'inspect', 'console'], shortcutActionId: 'toggle-devtools' },

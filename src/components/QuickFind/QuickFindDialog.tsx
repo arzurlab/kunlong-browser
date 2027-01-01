@@ -4,8 +4,6 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useThemeStore } from '@/store/useThemeStore'
-import { usePomodoroStore } from '@/store/usePomodoroStore'
-import { useMeetingStore } from '@/store/useMeetingStore'
 import { useSmartStore } from '@/store/useSmartStore'
 import { isPrivateWindow } from '@/lib/privateWindow'
 import { buildQuickFindThemeItems, filterQuickFindItems, type QuickFindItem } from '@/lib/quickFind'
@@ -236,15 +234,6 @@ export const QuickFindDialog: React.FC = () => {
       case 'open-privacy-report':
         emit('tct:open-privacy-report')
         break
-      case 'open-focus-timer':
-        usePomodoroStore.getState().setIsOpen(true)
-        break
-      case 'open-meeting-mode': {
-        const meeting = useMeetingStore.getState()
-        if (meeting.active) meeting.focus()
-        else meeting.setDialogOpen(true)
-        break
-      }
       case 'open-space-templates':
         emit('tct:open-space-templates')
         break

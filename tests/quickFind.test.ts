@@ -178,8 +178,6 @@ describe('quick find command palette (Ctrl+Shift+P)', () => {
       'open-favorites',
       'read-aloud',
       'translate-page',
-      'open-focus-timer',
-      'open-meeting-mode',
       'open-addresses',
       'open-space-templates',
       'open-boosts',

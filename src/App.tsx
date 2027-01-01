@@ -48,8 +48,6 @@ const HistoryDialog = lazy(() => import('@/components/HistoryModal/HistoryDialog
 const DownloadsDialog = lazy(() => import('@/components/DownloadsModal/DownloadsDialog').then((m) => ({ default: m.DownloadsDialog })))
 const BookmarksDialog = lazy(() => import('@/components/Bookmarks/BookmarksDialog').then((m) => ({ default: m.BookmarksDialog })))
 const TaskManagerDialog = lazy(() => import('@/components/TaskManager/TaskManagerDialog').then((m) => ({ default: m.TaskManagerDialog })))
-const PomodoroDialog = lazy(() => import('@/components/TitleBar/PomodoroDialog').then((m) => ({ default: m.PomodoroDialog })))
-const MeetingDialog = lazy(() => import('@/components/Meeting/MeetingDialog').then((m) => ({ default: m.MeetingDialog })))
 const SmartToolsDialog = lazy(() => import('@/components/Smart/SmartToolsDialog').then((m) => ({ default: m.SmartToolsDialog })))
 const ExtensionsDialog = lazy(() => import('@/components/Extensions/ExtensionsDialog').then((m) => ({ default: m.ExtensionsDialog })))
 const AboutDialog = lazy(() => import('@/components/Help/AboutDialog').then((m) => ({ default: m.AboutDialog })))
@@ -722,8 +720,6 @@ export const App: React.FC = () => {
         {/* Kunlong Task Manager & RAM Monitor Dialog (Shift+Esc) */}
         <Suspense fallback={null}>
           <TaskManagerDialog />
-          <PomodoroDialog />
-          <MeetingDialog />
           <SmartToolsDialog />
           <ExtensionsDialog />
           <AboutDialog />

@@ -54,7 +54,6 @@ import { PinnedHeaderTools } from './PinnedHeaderTools'
 import { ExtensionsPopover, PinnedExtensions } from './ExtensionsPopover'
 import { getDomainZoom, setDomainZoom } from '@/lib/domainZoom'
 import { isStartPageUrl } from '@/lib/startPage'
-import { MeetingChip } from '../Meeting/MeetingChip'
 import { Puzzle as PuzzleIcon } from 'lucide-react'
 import { useSearchSuggestions } from '@/hooks/useSearchSuggestions'
 import { isStoreDetailUrl } from '@/lib/extensionStores'
@@ -828,7 +827,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({ spaceMenu }) => {
         <div className="hidden sm:contents">
           <DownloadsButton />
         </div>
-        <MeetingChip />
         <div className="hidden md:contents">
           <FavoritesPopover />
           <ExtensionsPopover />

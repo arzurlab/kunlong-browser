@@ -1,6 +1,6 @@
 import { shortcutLabel } from '@/lib/shortcuts'
 import React, { useState, useEffect } from 'react'
-import { Globe, Search, Layers, ExternalLink, ArrowRight, Plus, History, Printer, FileDown, Download, Star, Sparkles, Activity, Maximize2, ZoomIn, AppWindow, EyeOff, LayoutTemplate, ShieldCheck, Keyboard, RotateCcw, FileText, Columns2, Video, FileSearch, Eye, AlarmClock, Wrench } from 'lucide-react'
+import { Globe, Search, Layers, ExternalLink, ArrowRight, Plus, History, Printer, FileDown, Download, Star, Sparkles, Activity, Maximize2, ZoomIn, AppWindow, EyeOff, LayoutTemplate, ShieldCheck, Keyboard, RotateCcw, FileText, Columns2, FileSearch, Eye, AlarmClock, Wrench } from 'lucide-react'
 import { AppIconImage } from '@/components/AppIconImage'
 import { fallbackFaviconUrl } from '@/lib/favicon'
 import { placeNewTab } from '@/lib/tabPlacement'
@@ -13,7 +13,6 @@ import { isUrl, normalizeUrl, SEARCH_ENGINES, type SearchEngineId } from '@/lib/
 import { api } from '@/lib/ipc'
 import { modKey } from '@/lib/platform'
 import { useBrowserStore } from '@/store/useBrowserStore'
-import { useMeetingStore } from '@/store/useMeetingStore'
 import { useSavedSplits } from '@/hooks/useSavedSplits'
 import { openSavedSplit } from '@/lib/savedSplits'
 import { START_PAGE_TITLE, START_PAGE_URL, isStartPageUrl, isPrivateStartUrl } from '@/lib/startPage'
@@ -98,11 +97,10 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
   const [pageHits, setPageHits] = useState<PageSearchHit[]>([])
   const { splits } = useSavedSplits()
 
-  // Saved split layouts, meeting mode and the start page, matched against the query
+  // Saved split layouts and the start page, matched against the query
   const q = trimmed.toLowerCase()
   const matches = (...texts: string[]) => !q || texts.some((t) => t.toLowerCase().includes(q))
   const matchingSplits = splits.filter((sp) => matches(sp.name, 'split layout', sp.primary.url, sp.secondary.url)).slice(0, 5)
-  const showMeeting = matches('meeting mode', 'call', 'zoom', 'meet', 'teams')
   const showStartPage = matches('start page', 'home', 'new tab page')
   const showSmart = !!q && !isPrivateWindow && matches('smart tools', 'watch page changes', 'snooze snoozed tabs', 'focus rules block sites', 'search pages read')
   const openStartPage = async () => {
@@ -517,9 +515,9 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
         </CommandGroup>
       )}
 
-      {/* Saved split layouts, meeting mode, start page */}
-      {(matchingSplits.length > 0 || showMeeting || showStartPage) && (
-        <CommandGroup heading="Layouts & Meetings">
+      {/* Saved split layouts, start page */}
+      {(matchingSplits.length > 0 || showStartPage) && (
+        <CommandGroup heading="Layouts & Pages">
           {matchingSplits.map((split) => (
             <CommandItem
               key={split.id}
@@ -536,25 +534,6 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
               </div>
             </CommandItem>
           ))}
-          {showMeeting && (
-            <CommandItem
-              value="meeting-mode Meeting mode call zoom meet teams notes"
-              onSelect={act(() => {
-                const m = useMeetingStore.getState()
-                if (m.active) m.focus()
-                else m.setDialogOpen(true)
-              })}
-              className="flex items-center gap-3 py-2 px-3 rounded-xl cursor-pointer"
-            >
-              <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/25 flex items-center justify-center shrink-0">
-                <Video className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <span className="font-semibold text-foreground text-xs">Meeting Mode</span>
-                <p className="text-[11px] text-muted-foreground">Open a call next to your notes, with a countdown</p>
-              </div>
-            </CommandItem>
-          )}
           {showStartPage && (
             <CommandItem
               value="start-page Kunlong start page home"

@@ -24,7 +24,7 @@ import { watchActivePage, WATCH_INTERVALS } from '@/lib/watchPage'
 import { diffLines, toChunks } from '@/lib/textDiff'
 import { useBrowserStore } from '@/store/useBrowserStore'
 import { useSmartStore, type SmartToolsTab } from '@/store/useSmartStore'
-import { DISTRACTING_DOMAINS, normalizeDomain } from '@/store/usePomodoroStore'
+import { DISTRACTING_DOMAINS, normalizeDomain } from '@/store/useSmartStore'
 import { openWatchedPage } from './SmartRuntime'
 import { DiffView } from './DiffView'
 import type { SnoozedTab, PageWatch, SpaceFocusRule, PageIndexStatus, PageSearchHit } from '@/types/smart'
@@ -330,7 +330,7 @@ const FocusPanel: React.FC = () => {
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground leading-relaxed px-0.5">
         Keep distracting sites out of a space. In your <b>Work</b> space, YouTube can show a gentle &ldquo;Back to work?&rdquo; page while your Personal
-        space is untouched. Choose <b>During focus sprints</b> to only block while the Focus Timer is running.
+        space is untouched.
       </p>
       {spaces.map((space) => {
         const rule = ruleFor(space.id)
@@ -347,16 +347,7 @@ const FocusPanel: React.FC = () => {
                 )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <select
-                  value={rule.when}
-                  disabled={!rule.enabled}
-                  onChange={(e) => update(space.id, { when: e.target.value as SpaceFocusRule['when'] })}
-                  className="h-7 text-[11px] rounded-lg bg-background border border-border px-1.5 text-foreground cursor-pointer disabled:opacity-50"
-                >
-                  <option value="always">Always</option>
-                  <option value="sprint">During focus sprints</option>
-                </select>
-                <Switch checked={rule.enabled} onCheckedChange={(enabled) => update(space.id, { enabled })} />
+                <Switch checked={rule.enabled} onCheckedChange={(enabled) => update(space.id, { enabled, when: 'always' })} />
               </div>
             </div>
             {rule.enabled && (

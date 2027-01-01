@@ -1,7 +1,27 @@
 import { create } from 'zustand'
 import { api } from '@/lib/ipc'
-import { usePomodoroStore } from '@/store/usePomodoroStore'
 import type { SpaceFocusRule } from '@/types/smart'
+
+export const DISTRACTING_DOMAINS = new Set([
+  'twitter.com',
+  'x.com',
+  'facebook.com',
+  'instagram.com',
+  'reddit.com',
+  'tiktok.com',
+  'youtube.com',
+  'netflix.com',
+  'twitch.tv',
+  'threads.net',
+  '9gag.com',
+  'pinterest.com'
+])
+
+/** Normalize user input ("https://www.Reddit.com/r/x" -> "reddit.com"); invalid entries are dropped */
+export function normalizeDomain(input: string): string | null {
+  const d = input.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0]
+  return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) ? d : null
+}
 
 /**
  * UI state for the smart features:
@@ -79,17 +99,12 @@ function hostMatches(host: string, domain: string): boolean {
 
 /**
  * If this space's focus rule blocks the URL right now, returns the matching domain.
- * Rules set to "sprint" only apply while a Focus Timer work sprint is running.
  */
 export function focusBlockFor(spaceId: string | null | undefined, rawUrl: string): string | null {
   if (!spaceId) return null
   const { focusRules, focusAllowUntil } = useSmartStore.getState()
   const rule = focusRules.find((r) => r.spaceId === spaceId)
   if (!rule || !rule.enabled || rule.domains.length === 0) return null
-  if (rule.when === 'sprint') {
-    const p = usePomodoroStore.getState()
-    if (!(p.isRunning && p.mode === 'work')) return null
-  }
   let host: string
   try {
     const u = new URL(rawUrl)

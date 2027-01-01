@@ -1,8 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import {
-  Timer,
-  Video,
   Activity,
   Sparkles,
   Columns2,
@@ -26,8 +24,6 @@ import {
   SunMoon
 } from 'lucide-react'
 import { useBrowserStore } from '@/store/useBrowserStore'
-import { usePomodoroStore } from '@/store/usePomodoroStore'
-import { useMeetingStore } from '@/store/useMeetingStore'
 import { useThemeStore } from '@/store/useThemeStore'
 
 const emit = (name: string) => window.dispatchEvent(new CustomEvent(name))
@@ -41,17 +37,6 @@ export interface HeaderFeature {
 
 /** Tools-menu features that can be pinned to the title bar */
 export const HEADER_FEATURES = {
-  'focus-timer': { label: 'Focus Timer', icon: Timer, iconCls: 'text-primary', run: () => usePomodoroStore.getState().setIsOpen(true) },
-  meeting: {
-    label: 'Meeting Mode',
-    icon: Video,
-    iconCls: 'text-rose-500',
-    run: () => {
-      const m = useMeetingStore.getState()
-      if (m.active) m.focus()
-      else m.setDialogOpen(true)
-    }
-  },
   'task-manager': { label: 'Task Manager', icon: Activity, iconCls: 'text-emerald-500', run: () => useBrowserStore.getState().setTaskManagerOpen(true) },
   zen: {
     label: 'Zen Mode',

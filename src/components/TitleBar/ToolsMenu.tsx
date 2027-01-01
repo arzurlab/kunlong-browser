@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import {
   MoreHorizontal,
-  Timer,
   Activity,
   Columns2,
   BookOpen,
@@ -34,7 +33,6 @@ import {
   ShieldCheck,
   Keyboard,
   AppWindow,
-  Video,
   Eye,
   Puzzle,
   HelpCircle,
@@ -73,8 +71,6 @@ import { useT } from '@/lib/i18n'
 import { ISSUES_URL } from '@shared/brand'
 import { isPrivateWindow } from '@/lib/privateWindow'
 import { useBrowserStore } from '@/store/useBrowserStore'
-import { usePomodoroStore } from '@/store/usePomodoroStore'
-import { useMeetingStore } from '@/store/useMeetingStore'
 import { useSmartStore } from '@/store/useSmartStore'
 import { watchActivePage } from '@/lib/watchPage'
 import { modKey } from '@/lib/platform'
@@ -248,21 +244,8 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
   const closeSplitView = useBrowserStore((s) => s.closeSplitView)
   const setActiveTabId = useBrowserStore((s) => s.setActiveTabId)
 
-  // Pomodoro state
-  const isPomodoroRunning = usePomodoroStore((s) => s.isRunning)
-  const pomodoroTimeLeft = usePomodoroStore((s) => s.timeLeft)
-  const pomodoroMode = usePomodoroStore((s) => s.mode)
-  const setPomodoroOpen = usePomodoroStore((s) => s.setIsOpen)
-  const setMeetingOpen = useMeetingStore((s) => s.setDialogOpen)
-  const meetingActive = useMeetingStore((s) => !!s.active)
-  const focusMeeting = useMeetingStore((s) => s.focus)
-
   const otherTabs = currentTabs.filter((t) => t.id !== activeTabId)
   const isSplitActive = Boolean(splitTabId && currentTabs.some((t) => t.id === splitTabId))
-
-  const pomodoroMinutes = Math.floor(pomodoroTimeLeft / 60)
-  const pomodoroSeconds = pomodoroTimeLeft % 60
-  const pomodoroFormatted = `${pomodoroMinutes.toString().padStart(2, '0')}:${pomodoroSeconds.toString().padStart(2, '0')}`
 
   const handleSwapSplit = () => {
     if (!splitTabId) return
@@ -286,9 +269,6 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
           {/* Indicator badges */}
           {hasActiveDownload && (
             <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary ring-2 ring-background animate-pulse" />
-          )}
-          {isPomodoroRunning && !hasActiveDownload && (
-            <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-background animate-pulse" />
           )}
         </button>
       </DropdownMenuTrigger>
@@ -334,38 +314,11 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({ hasActiveDownload = false 
         {/* Productivity & Focus */}
         <DropdownMenuSub>
           <GroupTrigger
-            icon={Timer}
+            icon={Activity}
             iconCls="text-primary"
             label="Productivity & Focus"
-            status={
-              isPomodoroRunning ? (
-                <span className="text-[10.5px] font-mono font-bold text-primary">{pomodoroFormatted}</span>
-              ) : meetingActive ? (
-                dot('bg-rose-500')
-              ) : undefined
-            }
           />
           <DropdownMenuSubContent className={groupContentCls} collisionPadding={8}>
-            <MenuRow
-              icon={Timer}
-              iconCls={isPomodoroRunning ? 'text-primary animate-pulse' : 'text-primary'}
-              pinId="focus-timer"
-              label="Focus Timer"
-              onSelect={() => setPomodoroOpen(true)}
-              right={
-                <span className="text-[11px] font-mono font-semibold text-muted-foreground">
-                  {isPomodoroRunning ? <span className="text-primary font-bold">{pomodoroFormatted}</span> : '25m'}
-                </span>
-              }
-            />
-            <MenuRow
-              icon={Video}
-              iconCls="text-rose-500"
-              pinId="meeting"
-              label={meetingActive ? 'Go to Meeting' : 'Meeting Mode'}
-              onSelect={() => (meetingActive ? focusMeeting() : setMeetingOpen(true))}
-              right={meetingActive ? <Badge cls="bg-rose-500/15 text-rose-500">Active</Badge> : undefined}
-            />
             <MenuRow icon={Activity} iconCls="text-emerald-500" pinId="task-manager" label="Task Manager" kbd="Shift+Esc" onSelect={() => setTaskManagerOpen(true)} />
             <MenuRow icon={Sparkles} iconCls="text-purple-400" pinId="zen" label="Zen Mode" kbd="F11" onSelect={() => setZenMode(!zenMode)} />
             <MenuRow icon={FileText} pinId="notes" label="Space Notes" kbd={shortcutLabel('toggle-notes')} onSelect={() => emit('tct:toggle-notes')} />

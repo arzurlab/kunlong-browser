@@ -2,7 +2,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * Shared look for tool dialogs (Focus Timer, Meeting mode, Task Manager…): one header style,
+ * Shared look for tool dialogs (Task Manager, Smart Tools…): one header style,
  * one segmented control, one footer bar, so they read as parts of the same browser.
  */
 
