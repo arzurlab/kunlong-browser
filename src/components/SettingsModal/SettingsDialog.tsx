@@ -59,6 +59,7 @@ import {
   Globe,
   RotateCcw,
   Home,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Pin,
@@ -171,6 +172,7 @@ function SecretCodeForm() {
   const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [showUnlocked, setShowUnlocked] = useState(false)
 
   async function redeem(event: React.FormEvent) {
     event.preventDefault()
@@ -235,11 +237,23 @@ function SecretCodeForm() {
         </Button>
       </div>
       {unlocked.length > 0 && (
-        <div className="flex w-full flex-wrap items-center gap-1.5 border-t pt-3 text-xs">
-          <span className="mr-1 font-medium text-muted-foreground">{t('Unlocked')} ({unlocked.length})</span>
-          {unlocked.map(name => (
-            <span key={name} className="rounded-full bg-primary/10 px-2 py-1 text-primary">{name}</span>
-          ))}
+        <div className="w-full border-t pt-3 text-xs">
+          <button
+            type="button"
+            aria-expanded={showUnlocked}
+            onClick={() => setShowUnlocked(open => !open)}
+            className="flex w-full items-center justify-between rounded-md py-0.5 text-left font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span>{t('Unlocked')} ({unlocked.length})</span>
+            <ChevronDown size={14} aria-hidden="true" className={`transition-transform ${showUnlocked ? 'rotate-180' : ''}`} />
+          </button>
+          {showUnlocked && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {unlocked.map(name => (
+                <span key={name} className="rounded-full bg-primary/10 px-2 py-1 text-primary">{name}</span>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </form>
