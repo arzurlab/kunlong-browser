@@ -70,11 +70,17 @@ export function GoldenLotus() {
           <stop offset=".55" stopColor="light-dark(#845506,#f5cb6e)" />
           <stop offset="1" stopColor="light-dark(#593702,#bd8224)" />
         </linearGradient>
-        <radialGradient id={`${id}-sun`} cx="492" cy="18" r="145" gradientUnits="userSpaceOnUse">
-          <stop stopColor="light-dark(#ffeaa3,#ffe79c)" stopOpacity=".38" />
-          <stop offset=".45" stopColor="light-dark(#d8a238,#f5cb6e)" stopOpacity=".12" />
+        <radialGradient id={`${id}-sun`} cx="468" cy="44" r="130" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#fff4be" stopOpacity=".36" />
+          <stop offset=".35" stopColor="#f5cb6e" stopOpacity=".16" />
+          <stop offset=".7" stopColor="#b88424" stopOpacity=".04" />
           <stop offset="1" stopColor="#000" stopOpacity="0" />
         </radialGradient>
+        <linearGradient id={`${id}-ray`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#fff3bd" stopOpacity=".14" />
+          <stop offset=".65" stopColor="#f5cb6e" stopOpacity=".04" />
+          <stop offset="1" stopColor="#f5cb6e" stopOpacity="0" />
+        </linearGradient>
         <radialGradient id={`${id}-halo`} cx="60" cy="64" r="54" gradientUnits="userSpaceOnUse">
           <stop stopColor="light-dark(#d8a238,#f5cb6e)" stopOpacity=".32" />
           <stop offset="1" stopColor="light-dark(#d8a238,#f5cb6e)" stopOpacity="0" />
@@ -94,11 +100,13 @@ export function GoldenLotus() {
         <rect width="560" height="128" fill={paint('bg')} />
         <rect className="khmer-aura" width="560" height="128" fill={paint('sun')} />
 
-        {/* Diagonal soft morning sunbeams */}
-        <g fill="light-dark(#fff2bc,#ffe9a3)" opacity="light-dark(.16,.07)">
-          <path d="M402 0H448L364 128H318Z" />
-          <path d="M468 0H516L432 128H384Z" />
-          <path d="M532 0H560L504 128H468Z" />
+        {/* Soft feathered sunlit glow & animated rising golden moon/sun */}
+        <circle className="khmer-sun-halo" cx="468" cy="44" r="24" fill="#fff6cf" opacity=".22" />
+        <circle className="khmer-sun-halo" style={{ animationDelay: '-2.2s' }} cx="468" cy="44" r="34" fill="#f5cb6e" opacity=".09" />
+        <circle cx="468" cy="44" r="12" fill="light-dark(#fff3be,#fff8dc)" opacity=".88" />
+        <g className="khmer-ray-drift" fill={paint('ray')}>
+          <path d="M446 0H488L392 128H326Z" />
+          <path d="M484 0H526L468 128H418Z" opacity=".7" />
         </g>
 
         {/* Distant layered misty jade hills */}
@@ -108,9 +116,15 @@ export function GoldenLotus() {
           opacity=".36"
         />
 
-        {/* Calm reflective lotus pond surface */}
+        {/* Calm reflective lotus pond surface + shimmering sun reflection */}
         <rect x="0" y="80" width="560" height="48" fill={paint('water')} />
         <line x1="250" y1="80" x2="560" y2="80" stroke={gold} strokeOpacity=".16" />
+        <g stroke="light-dark(#fff2b8,#ffe9a3)" strokeLinecap="round">
+          <line className="khmer-shimmer" x1="452" y1="86" x2="484" y2="86" strokeWidth="1.2" />
+          <line className="khmer-shimmer" style={{ animationDelay: '-1.1s' }} x1="444" y1="92" x2="492" y2="92" strokeWidth="1" />
+          <line className="khmer-shimmer" style={{ animationDelay: '-2.3s' }} x1="456" y1="99" x2="480" y2="99" strokeWidth=".9" />
+          <line className="khmer-shimmer" style={{ animationDelay: '-3.2s' }} x1="460" y1="107" x2="476" y2="107" strokeWidth=".8" />
+        </g>
 
         {/* Modern graceful swaying lotus stems & botanical blooms */}
         <LotusBloom grad={paint('petal')} x={356} y={96} scale={0.72} delay="-1.2s" />
@@ -173,7 +187,7 @@ export function GoldenLotus() {
             stroke={paint('gold')}
             strokeWidth="1.35"
           />
-          <g fill={paint('gold')}>
+          <g className="khmer-emblem" fill={paint('gold')}>
             <path d="M0-13C4.8-5.5 4.8 2.5 0 7.5C-4.8 2.5-4.8-5.5 0-13Z" />
             <path d="M-2.2 7.5C-9.5 4-12.5-3.5-10.5-8.5C-5.8-5.5-2.2-0.5-2.2 7.5Z" opacity=".9" />
             <path d="M2.2 7.5C9.5 4 12.5-3.5 10.5-8.5C5.8-5.5 2.2-0.5 2.2 7.5Z" opacity=".9" />
