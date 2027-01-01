@@ -1683,6 +1683,11 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
   const greetingLead = greetingWords.length > 1 ? greetingWords.slice(0, -1).join(' ') : ''
   const greetingTail = greetingWords.length > 0 ? greetingWords[greetingWords.length - 1] : ''
 
+  // Split 12h clock time into display digits + subtle AM/PM period pill (no-op for 24h strings)
+  const timeParts = time.trim().split(/\s+/)
+  const timeDigits = timeParts[0] ?? time
+  const timePeriod = timeParts.slice(1).join(' ')
+
   // Use warm gold as default highlight when user hasn't picked a distinct theme, or respect their accent
   const hasCustomWallpaper = Boolean(customBgUrl || isWallpaper(wallpaper))
   const statCount = privacyBlockedCount > 0 ? formatCompactCount(privacyBlockedCount) : String(shortcuts.length)
@@ -1872,28 +1877,60 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
             >
               <div className="flex flex-col gap-4 max-w-[680px] min-w-0">
                 {showClockGreeting && (
-                  <div>
-                    <div
-                      className={`font-black uppercase tracking-[-0.03em] leading-[0.94] text-foreground tabular-nums drop-shadow-sm ${
-                        isPaneNarrow
-                          ? 'text-5xl'
-                          : compactMode
-                          ? 'text-5xl sm:text-6xl'
-                          : 'text-6xl sm:text-[72px] xl:text-[82px]'
-                      }`}
-                    >
-                      {time}
-                    </div>
-                    <h1
-                      className={`mt-2 font-black uppercase tracking-[-0.02em] leading-[1.02] ${
-                        isPaneNarrow ? 'text-2xl' : 'text-3xl sm:text-[42px]'
-                      }`}
-                    >
+                  <div className="relative pl-5 sm:pl-6">
+                    {/* Crisp vertical accent rail */}
+                    <span
+                      className="pointer-events-none absolute left-0 top-1 bottom-1 w-[2px] rounded-full"
+                      style={{
+                        background: `linear-gradient(180deg, ${accent}, ${accent}40 70%, transparent)`
+                      }}
+                      aria-hidden
+                    />
+
+                    {/* Quiet uppercase greeting kicker above the clock */}
+                    <h1 className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.26em] leading-none mb-3">
                       {greetingLead && (
-                        <span className="text-foreground/95 mr-2.5">{greetingLead}</span>
+                        <span className="text-foreground/60 mr-1.5">{greetingLead}</span>
                       )}
-                      <span style={{ color: accent }}>{greetingTail}</span>
+                      <span className="font-bold" style={{ color: accent }}>
+                        {greetingTail}
+                      </span>
                     </h1>
+
+                    {/* Swiss-editorial clock row: light display digits + hairline + stacked period/date */}
+                    <div className="flex items-stretch gap-4 sm:gap-5">
+                      <div
+                        className={`font-extralight tracking-[-0.05em] leading-[0.84] text-foreground tabular-nums drop-shadow-[0_4px_20px_rgba(0,0,0,0.3)] ${
+                          isPaneNarrow
+                            ? 'text-5xl'
+                            : compactMode
+                            ? 'text-6xl sm:text-[70px]'
+                            : 'text-[66px] sm:text-[82px] xl:text-[94px]'
+                        }`}
+                      >
+                        {timeDigits}
+                      </div>
+
+                      {(timePeriod || date) && (
+                        <div className="flex flex-col justify-between py-1 pl-4 border-l border-foreground/15">
+                          {timePeriod ? (
+                            <span
+                              className="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] leading-none"
+                              style={{ color: accent }}
+                            >
+                              {timePeriod}
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+                          {date && (
+                            <span className="text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.16em] text-foreground/60 whitespace-nowrap leading-none tabular-nums">
+                              {date}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -2325,15 +2362,6 @@ export const KrongDevsStartLayout: React.FC<SharedStartLayoutProps> = (p) => {
                 </div>
                 <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
                   {statLabel}
-                </div>
-              </div>
-              <span className="h-7 w-px bg-border/70 dark:bg-white/[0.14] hidden xl:block" aria-hidden />
-              <div className="hidden xl:block">
-                <div className="text-xs font-bold text-foreground tabular-nums leading-none">
-                  {date}
-                </div>
-                <div className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
-                  Today
                 </div>
               </div>
             </div>
