@@ -1,81 +1,238 @@
-import { AngkorWat } from './NewYearScenes'
 import { useId } from 'react'
+
+function LotusBloom({ grad, x, y, scale, delay }: { grad: string; x: number; y: number; scale: number; delay: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <ellipse
+        className="khmer-ripple"
+        style={{ animationDelay: delay }}
+        cy="6"
+        rx="40"
+        ry="7"
+        fill="none"
+        stroke="light-dark(#a67418,#f5cb6e)"
+        strokeWidth=".9"
+      />
+      <g className="khmer-sway" style={{ animationDelay: delay }}>
+        {/* Water reflection */}
+        <g transform="translate(0 12) scale(1 -0.35)" opacity=".22" fill={grad}>
+          <path d="M0-24C9-12 9 0 0 6C-9 0-9-12 0-24Z" />
+          <path d="M-4 6C-20-2-26-14-21-20C-11-12-4-2-4 6Z" />
+          <path d="M4 6C20-2 26-14 21-20C11-12 4-2 4 6Z" />
+        </g>
+        {/* Jade lily pad */}
+        <path
+          d="M-38 6Q-28-3 18-2Q44 2 22 10L6 6L12 12Q-30 14-38 6Z"
+          fill="light-dark(#2c856f,#11473d)"
+          stroke="light-dark(#64b89d,#3f8f7b)"
+          strokeWidth=".8"
+        />
+        {/* Sculpted golden-ivory lotus petals */}
+        <g fill={grad} stroke="light-dark(#fdf1c4,#fff4cc)" strokeWidth=".55">
+          <path d="M-5 5C-24 5-32-2-32-9C-20-9-11-3-5 5Z" opacity=".78" />
+          <path d="M5 5C24 5 32-2 32-9C20-9 11-3 5 5Z" opacity=".78" />
+          <path d="M-3 5C-18-1-23-13-19-21C-10-14-3-4-3 5Z" opacity=".9" />
+          <path d="M3 5C18-1 23-13 19-21C10-14 3-4 3 5Z" opacity=".9" />
+          <path d="M-1 5C-11-4-11-17-6-26C-1-17 0-5-1 5Z" opacity=".95" />
+          <path d="M1 5C11-4 11-17 6-26C1-17 0-5 1 5Z" opacity=".95" />
+          <path d="M0-29C8-16 8-4 0 5C-8-4-8-16 0-29Z" />
+        </g>
+      </g>
+    </g>
+  )
+}
 
 export function GoldenLotus() {
   const id = useId()
   const paint = (name: string) => `url(#${id}-${name})`
+  const gold = 'light-dark(#845506,#f5cb6e)'
+  const ink = 'light-dark(#0f332c,#fff7e6)'
+  const muted = 'light-dark(#3b6359,#9ec0b5)'
   return (
     <>
       <defs>
-        <radialGradient id={`${id}-sky`} cx="62%" cy="68%" r="65%" gradientTransform="translate(-1.24 0) scale(3 1)">
-          <stop stopColor="light-dark(#fff1bd,#ffdf97)" />
-          <stop offset=".32" stopColor="light-dark(#ffdb96,#ae8151)" />
-          <stop offset="1" stopColor="light-dark(#a0dcd8,#0c4245)" />
-        </radialGradient>
-        <linearGradient id={`${id}-water`} x2="0" y2="1">
-          <stop stopColor="light-dark(#9cdccc,#54928a)" />
-          <stop offset="1" stopColor="light-dark(#36958b,#082f32)" />
+        <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="light-dark(#f7fbf8,#051614)" />
+          <stop offset=".55" stopColor="light-dark(#e3f2ea,#092823)" />
+          <stop offset="1" stopColor="light-dark(#cee6da,#12392f)" />
         </linearGradient>
-        <linearGradient id={`${id}-petal`} x2=".25" y2="1">
-          <stop stopColor="#fffde1" />
-          <stop offset=".5" stopColor="light-dark(#ffb521,#ffcf57)" />
-          <stop offset="1" stopColor="light-dark(#a34308,#ba5715)" />
+        <linearGradient id={`${id}-water`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="light-dark(#88c9b8,#134c42)" stopOpacity=".52" />
+          <stop offset="1" stopColor="light-dark(#2a7d6f,#031210)" stopOpacity=".86" />
         </linearGradient>
-        <radialGradient id={`${id}-glow`}>
-          <stop stopColor="#fff7ac" />
-          <stop offset="1" stopColor="#ffbf36" stopOpacity="0" />
+        <linearGradient id={`${id}-petal`} x1=".2" y1="0" x2=".8" y2="1">
+          <stop stopColor="light-dark(#fff8d6,#fffbe3)" />
+          <stop offset=".48" stopColor="light-dark(#e8b23d,#f5cb6e)" />
+          <stop offset="1" stopColor="light-dark(#9a5c0c,#be7e1e)" />
+        </linearGradient>
+        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="light-dark(#b5760e,#fff1bf)" />
+          <stop offset=".55" stopColor="light-dark(#845506,#f5cb6e)" />
+          <stop offset="1" stopColor="light-dark(#593702,#bd8224)" />
+        </linearGradient>
+        <radialGradient id={`${id}-sun`} cx="492" cy="18" r="145" gradientUnits="userSpaceOnUse">
+          <stop stopColor="light-dark(#ffeaa3,#ffe79c)" stopOpacity=".38" />
+          <stop offset=".45" stopColor="light-dark(#d8a238,#f5cb6e)" stopOpacity=".12" />
+          <stop offset="1" stopColor="#000" stopOpacity="0" />
         </radialGradient>
-        <g id={`${id}-bloom`}>
-          <path fill="light-dark(#207963,#165348)" stroke="#70af85" d="M-40 1Q-31-6 28-4Q56 1 19 5L5 1L10 6Q-36 8-40 1Z" />
-          {[[-50, .92], [50, .92], [-23, .99], [23, .99], [0, 1.12], [-73, 1], [73, 1], [-40, .77], [40, .77], [0, .57]].map(([angle, scale], i) => (
-            <g key={i} transform={`rotate(${angle}) scale(${scale})`}>
-              <path fill={paint('petal')} stroke="#fff2aa" strokeWidth=".65" d="M0 0C-14-8-7-21 0-31C3-22 16-12 0 0Z" />
-              <path fill="#fff4b4" opacity=".5" d="M0-30Q-5-14 0-3Q-2-18 0-30Z" />
-            </g>
-          ))}
-        </g>
+        <radialGradient id={`${id}-halo`} cx="60" cy="64" r="54" gradientUnits="userSpaceOnUse">
+          <stop stopColor="light-dark(#d8a238,#f5cb6e)" stopOpacity=".32" />
+          <stop offset="1" stopColor="light-dark(#d8a238,#f5cb6e)" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${id}-sweep`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff4c4" stopOpacity="0" />
+          <stop offset=".5" stopColor="light-dark(#ffffff,#fff6d4)" stopOpacity=".16" />
+          <stop offset="1" stopColor="#fff4c4" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id={`${id}-clip`}>
+          <rect width="560" height="128" />
+        </clipPath>
       </defs>
-      <path fill={paint('sky')} d="M0 0H560V48H0Z" />
-      <circle cx="347" cy="29" r="28" fill={paint('glow')} />
-      <circle cx="347" cy="29" r="12" fill="#fffbd7" />
-      <path className="scene-clouds" fill="#fff4da" opacity=".36" d="M105 21Q147 16 171 20L235 22ZM315 26L389 23L426 26Z" />
-      <path fill="light-dark(#589e97,#386b67)" opacity=".56" d="M0 40L109 11L161 30L203 19L231 32L262 27L330 44L382 32L406 34L458 12L560 37V48H0Z" />
-      <path fill="light-dark(#418b78,#174b45)" d="M0 8Q70 11 106 28T201 39L245 47H0ZM560 7Q509 8 465 31T367 47H560Z" />
-      <g transform="translate(137 14) scale(.51)" opacity=".85"><AngkorWat id={id + '-temple'} /></g>
-      <path fill={paint('water')} d="M0 46H560V88H0Z" />
-      <ellipse cx="347" cy="57" rx="49" ry="21" fill={paint('glow')} opacity=".6" />
-      <g stroke="#fff1ae" strokeLinecap="round">
-        {[18, 27, 13, 31, 21, 11, 26, 8, 14].map((width, i) => (
-          <path key={i} className="scene-tide" style={{ animationDelay: `-${i * 3.7}s` }}
-            d={`M${347 - width / 2} ${48 + i * 3}h${width}`} strokeWidth={i % 2 ? 1 : 2} />
-        ))}
-      </g>
-      {[[112, 57, .45], [450, 57, .54], [182, 71, .72], [390, 75, .39], [275, 65, 1.35]].map(([x, y, scale], i) => (
-        <g key={x} transform={`translate(${x} ${y}) scale(${scale})`}>
-          <ellipse className="lotus-ripple" style={{ animationDelay: `-${i * 1.6}s` }}
-            cy="3" rx="52" ry="7" fill="none" stroke="#ffe695" strokeWidth=".8" />
-          <g className="lotus-bob" style={{ animationDelay: `-${i * 1.1}s` }}>
-            <use href={`#${id}-bloom`} />
-          </g>
+
+      <g clipPath={paint('clip')}>
+        {/* Lush emerald-jade atmosphere & warm sunlit glow */}
+        <rect width="560" height="128" fill={paint('bg')} />
+        <rect className="khmer-aura" width="560" height="128" fill={paint('sun')} />
+
+        {/* Diagonal soft morning sunbeams */}
+        <g fill="light-dark(#fff2bc,#ffe9a3)" opacity="light-dark(.16,.07)">
+          <path d="M402 0H448L364 128H318Z" />
+          <path d="M468 0H516L432 128H384Z" />
+          <path d="M532 0H560L504 128H468Z" />
         </g>
-      ))}
-      {[0, 560].map(x => (
-        <g key={x} transform={`translate(${x} 0) scale(${x ? -1 : 1} 1)`} fill="light-dark(#206355,#082e2b)">
-          <path d="M0 49Q65 55 80 72L169 88H0Z" />
-          {[44, 59, 76, 91, 129].map((left, i) => (
-            <g key={left} transform={`translate(${left} 83) scale(${1.4 - i * .22})`}>
-              <path className="scene-stem" style={{ animationDelay: `-${i}s` }} d="M0 0Q-5-32-19-40Q-5-34 2-17Q2-42 11-53Q4-33 6-16Q12-29 24-31Q12-22 9 0Z" />
-            </g>
+
+        {/* Distant layered misty jade hills */}
+        <path
+          d="M200 84Q272 52 346 70T488 54L560 66V84H200Z"
+          fill="light-dark(#6db39f,#0f3d35)"
+          opacity=".36"
+        />
+
+        {/* Calm reflective lotus pond surface */}
+        <rect x="0" y="80" width="560" height="48" fill={paint('water')} />
+        <line x1="250" y1="80" x2="560" y2="80" stroke={gold} strokeOpacity=".16" />
+
+        {/* Modern graceful swaying lotus stems & botanical blooms */}
+        <LotusBloom grad={paint('petal')} x={356} y={96} scale={0.72} delay="-1.2s" />
+        <LotusBloom grad={paint('petal')} x={508} y={92} scale={0.82} delay="-2.8s" />
+        <LotusBloom grad={paint('petal')} x={432} y={88} scale={1.16} delay="-0.4s" />
+
+        {/* Framing translucent bamboo/reed blades on far right */}
+        <g fill="light-dark(#1d6654,#062620)" opacity=".88">
+          <path className="khmer-sway" d="M554 128Q544 82 526 52Q540 84 542 128Z" />
+          <path className="khmer-sway" style={{ animationDelay: '-1.5s' }} d="M560 128Q558 70 546 34Q553 74 551 128Z" />
+          <path className="khmer-sway" style={{ animationDelay: '-2.2s' }} d="M538 128Q524 94 508 74Q526 98 530 128Z" />
+        </g>
+
+        {/* Staggered floating golden pollen motes */}
+        <g fill={gold}>
+          {[
+            [302, 28, 1.4, '-0.5s', '5.8s'],
+            [340, 68, 1.1, '-1.9s', '6.4s'],
+            [382, 22, 0.9, '-2.7s', '5.2s'],
+            [422, 46, 1.3, '-1.1s', '6.0s'],
+            [466, 30, 1.0, '-3.1s', '5.5s'],
+            [498, 62, 1.2, '-0.8s', '6.6s'],
+            [526, 20, 1.3, '-2.3s', '5.3s']
+          ].map(([cx, cy, r, delay, duration]) => (
+            <circle
+              key={`${cx}-${cy}`}
+              className="khmer-mote"
+              cx={cx}
+              cy={cy}
+              r={r}
+              style={{ animationDelay: String(delay), animationDuration: String(duration) }}
+            />
           ))}
         </g>
-      ))}
-      <g className="scene-fireflies">
-        {Array.from({ length: 15 }, (_, i) => (
-          <g key={i} className="scene-glint" style={{ animationDelay: `-${i * 1.7}s` }}>
-            <circle cx={81 + i * 28} cy={16 + (i * 31) % 44} r="5" fill={paint('glow')} />
-            <circle cx={81 + i * 28} cy={16 + (i * 31) % 44} r="1" fill="light-dark(#c87704,#fff8ab)" />
+
+        {/* Soft sunlit mist sweep gliding across the banner */}
+        <g transform="skewX(-22)">
+          <rect
+            className="khmer-sweep"
+            x="0"
+            y="-20"
+            width="120"
+            height="168"
+            fill={paint('sweep')}
+          />
+        </g>
+
+        {/* Breathing warm aura behind the left lotus seal */}
+        <circle className="khmer-halo" cx="60" cy="64" r="54" fill={paint('halo')} />
+
+        {/* Modern frosted-jade rounded-square medallion with clean lotus emblem */}
+        <g transform="translate(60 64)">
+          <rect
+            x="-24"
+            y="-24"
+            width="48"
+            height="48"
+            rx="14"
+            fill="light-dark(rgba(247,251,248,0.9),rgba(6,24,21,0.78))"
+            stroke={paint('gold')}
+            strokeWidth="1.35"
+          />
+          <g fill={paint('gold')}>
+            <path d="M0-13C4.8-5.5 4.8 2.5 0 7.5C-4.8 2.5-4.8-5.5 0-13Z" />
+            <path d="M-2.2 7.5C-9.5 4-12.5-3.5-10.5-8.5C-5.8-5.5-2.2-0.5-2.2 7.5Z" opacity=".9" />
+            <path d="M2.2 7.5C9.5 4 12.5-3.5 10.5-8.5C5.8-5.5 2.2-0.5 2.2 7.5Z" opacity=".9" />
+            <path d="M-4 8.5C-12 8.5-15.5 4-15.5 0C-10.5 0-5.8 3-4 8.5Z" opacity=".74" />
+            <path d="M4 8.5C12 8.5 15.5 4 15.5 0C10.5 0 5.8 3 4 8.5Z" opacity=".74" />
+            <rect x="-10" y="10.8" width="20" height="1.9" rx=".95" />
           </g>
-        ))}
+        </g>
+
+        {/* Clean modern typographic lockup */}
+        <g transform="translate(102 0)">
+          <text
+            x="0"
+            y="45"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontSize="8.5"
+            fontWeight="600"
+            letterSpacing="2.4"
+            fill={gold}
+            opacity=".95"
+          >
+            LOTUS SANCTUARY
+          </text>
+          <text
+            x="0"
+            y="74"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontSize="26"
+            fontWeight="700"
+            letterSpacing="-0.7"
+            fill={ink}
+          >
+            Golden <tspan fill={gold}>Khmer</tspan>
+          </text>
+          <g transform="translate(0 86)">
+            <line x1="0" y1="0" x2="26" y2="0" stroke={gold} strokeWidth="1.4" strokeLinecap="round" strokeOpacity=".85" />
+            <line x1="32" y1="0" x2="128" y2="0" stroke={gold} strokeOpacity=".26" />
+          </g>
+          <text
+            x="0"
+            y="101"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontSize="7.5"
+            fontWeight="500"
+            letterSpacing="2.2"
+            fill={muted}
+          >
+            NATURE · JADE EDITION
+          </text>
+        </g>
+
+        {/* Minimal crisp inset border & corner accents */}
+        <rect x="8" y="8" width="544" height="112" rx="11" fill="none" stroke={gold} strokeOpacity=".16" />
+        <g fill="none" stroke={gold} strokeOpacity=".5" strokeWidth="1.15">
+          <path d="M8 21V14a6 6 0 0 1 6-6h7" />
+          <path d="M539 8h7a6 6 0 0 1 6 6v7" />
+          <path d="M8 107v7a6 6 0 0 0 6 6h7" />
+          <path d="M539 120h7a6 6 0 0 0 6-6v-7" />
+        </g>
       </g>
     </>
   )

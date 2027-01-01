@@ -1,4 +1,4 @@
-import { KrongDevs, WildScene } from './WildScene'
+import { FounderEdition, KrongDevs, WildScene } from './WildScene'
 import { Landscape } from './Landscape'
 import { GoldenLotus } from './GoldenLotus'
 import { ChineseNewYear, KhmerNewYear } from './NewYearScenes'
@@ -160,6 +160,7 @@ function Artwork({ theme }: { theme: string }) {
     case 'krongdev':
       return <KrongDevs />
     case 'founder':
+      return <FounderEdition />
     case 'midnight-galaxy':
       return <WildScene theme={theme} />
     case 'golden-lotus':
@@ -271,9 +272,9 @@ export const ThemeScene = memo(function ThemeScene() {
   const animate = useBrowserStore(
     (state) => !!state.settings && state.settings.startPageSceneAnimations !== false
   )
-  const panoramic = ['founder', 'midnight-galaxy', 'krongdev'].includes(theme)
+  const panoramic = ['founder', 'midnight-galaxy', 'krongdev', 'golden-lotus'].includes(theme)
   const hasLandscape = panoramic || [
-    'spring', 'summer', 'autumn', 'winter', 'golden-lotus', 'chinese-new-year', 'khmer-new-year'
+    'spring', 'summer', 'autumn', 'winter', 'chinese-new-year', 'khmer-new-year'
   ].includes(theme)
   const scene = useRef<SVGSVGElement>(null)
   useEffect(() => {

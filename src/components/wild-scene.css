@@ -6,10 +6,6 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent), 0 6px 20px #060d211a;
 }
 
-.theme-scene[data-scene='golden-lotus'] {
-  aspect-ratio: 560 / 88;
-}
-
 .reward-badge {
   background-size: 250% 100%;
   box-shadow: inset 0 0 0 1px #ffffff77, 0 1px 6px #0001;
@@ -24,4 +20,318 @@
 @keyframes badge-shine {
   0%, 68% { background-position: 100% 0; }
   100% { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-scene[data-scene='founder'] .founder-spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-spin 28s linear infinite;
+  }
+
+  .theme-scene[data-scene='founder'] .founder-spin-rev {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-spin 38s linear infinite reverse;
+  }
+
+  .theme-scene[data-scene='founder'] .founder-rays {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-rays 8s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='founder'] .founder-sweep {
+    animation: founder-sweep 7.5s ease-in-out infinite;
+  }
+
+  .theme-scene[data-scene='founder'] .founder-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-halo 4.8s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='founder'] .founder-mote {
+    animation: founder-mote 5.5s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='founder'] .founder-diamond {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-diamond 4s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='founder'] .founder-orbit {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-orbit 18s linear infinite;
+  }
+}
+
+@keyframes founder-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes founder-rays {
+  from { opacity: 0.65; transform: rotate(0deg) scale(0.96); }
+  to { opacity: 1; transform: rotate(15deg) scale(1.04); }
+}
+
+@keyframes founder-sweep {
+  0%, 58% { transform: translateX(-220px); opacity: 0; }
+  68% { opacity: 0.9; }
+  88% { opacity: 0.7; }
+  100% { transform: translateX(780px); opacity: 0; }
+}
+
+@keyframes founder-halo {
+  from { opacity: 0.45; transform: scale(0.92); }
+  to { opacity: 0.95; transform: scale(1.12); }
+}
+
+@keyframes founder-mote {
+  0% { transform: translate3d(0, 4px, 0) scale(0.75); opacity: 0.2; }
+  50% { opacity: 0.9; }
+  100% { transform: translate3d(3px, -7px, 0) scale(1.2); opacity: 0.35; }
+}
+
+@keyframes founder-diamond {
+  from { transform: scale(0.92) rotate(0deg); opacity: 0.78; }
+  to { transform: scale(1.1) rotate(8deg); opacity: 1; }
+}
+
+@keyframes founder-orbit {
+  from { transform: rotate(-24deg); }
+  to { transform: rotate(336deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-scene[data-scene='golden-lotus'] .khmer-spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-spin 30s linear infinite;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-spin-rev {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-spin 42s linear infinite reverse;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-aura {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-halo 6.5s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-halo 4.8s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-core {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-diamond 4.2s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-sweep {
+    animation: founder-sweep 8s ease-in-out infinite;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-mote {
+    animation: founder-mote 5.5s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-pan {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kd-pan 20s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-sway {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: khmer-sway 4.4s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='golden-lotus'] .khmer-ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: khmer-ripple 5.2s ease-out infinite;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-spin {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-spin 34s linear infinite;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-spin-rev {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-spin 46s linear infinite reverse;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-aurora {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-halo 6.8s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-halo 5.2s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-bob {
+    animation: galaxy-bob 5.4s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-sweep {
+    animation: founder-sweep 8.2s ease-in-out infinite;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-mote {
+    animation: founder-mote 4.8s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-meteor {
+    animation: galaxy-meteor 7.5s ease-in infinite;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-moon-orbit {
+    offset-path: path('M-52 0a52 12 0 1 0 104 0a52 12 0 1 0 -104 0');
+    animation: galaxy-moon-orbit 7.5s linear infinite;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-bands {
+    animation: galaxy-bands 9s linear infinite;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-ring-tilt {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: galaxy-ring-tilt 6.5s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-satellite {
+    animation: galaxy-satellite 5.8s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='midnight-galaxy'] .galaxy-planet-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-halo 4.6s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='krongdev'] .kd-pulse {
+    animation: kd-pulse 3.6s linear infinite;
+  }
+
+  .theme-scene[data-scene='krongdev'] .kd-pulse-slow {
+    animation: kd-pulse 4.8s linear infinite reverse;
+  }
+
+  .theme-scene[data-scene='krongdev'] .kd-node {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kd-node 2.8s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='krongdev'] .kd-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: founder-halo 4.6s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='krongdev'] .kd-scan {
+    animation: kd-scan 6.5s ease-in-out infinite;
+  }
+
+  .theme-scene[data-scene='krongdev'] .kd-sweep {
+    animation: founder-sweep 8.5s ease-in-out infinite;
+  }
+
+  .theme-scene[data-scene='krongdev'] .kd-bar {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: kd-bar 4s ease-in-out infinite alternate;
+  }
+
+  .theme-scene[data-scene='krongdev'] .kd-pan {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kd-pan 18s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes kd-pulse {
+  from { stroke-dashoffset: 214; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes kd-node {
+  from { transform: scale(0.88); opacity: 0.5; }
+  to { transform: scale(1.22); opacity: 1; }
+}
+
+@keyframes kd-scan {
+  0%, 10% { transform: translateX(-8px); opacity: 0; }
+  25% { opacity: 0.3; }
+  75% { opacity: 0.22; }
+  100% { transform: translateX(278px); opacity: 0; }
+}
+
+@keyframes kd-pan {
+  from { transform: scale(1.0) translateX(0); }
+  to { transform: scale(1.05) translateX(-10px); }
+}
+
+@keyframes galaxy-moon-orbit {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+@keyframes galaxy-bands {
+  from { transform: translateX(-16px); }
+  to { transform: translateX(20px); }
+}
+
+@keyframes galaxy-ring-tilt {
+  from { transform: rotate(-4deg) scaleY(0.94); }
+  to { transform: rotate(4deg) scaleY(1.06); }
+}
+
+@keyframes galaxy-satellite {
+  from { transform: translate(-4px, 3px); }
+  to { transform: translate(5px, -4px); }
+}
+
+@keyframes kd-bar {
+  from { transform: scaleY(0.92); opacity: 0.72; }
+  to { transform: scaleY(1.06); opacity: 1; }
+}
+
+@keyframes khmer-sway {
+  from { transform: rotate(-2.5deg) translateY(1px); }
+  to { transform: rotate(2.5deg) translateY(-1.5px); }
+}
+
+@keyframes khmer-ripple {
+  0% { transform: scale(0.72); opacity: 0.65; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+@keyframes galaxy-bob {
+  from { transform: translateY(-3px); }
+  to { transform: translateY(3px); }
+}
+
+@keyframes galaxy-meteor {
+  0%, 72% { transform: translate3d(-40px, -15px, 0); opacity: 0; }
+  78% { opacity: 0.95; }
+  94%, 100% { transform: translate3d(52px, 20px, 0); opacity: 0; }
 }
