@@ -1,37 +1,5 @@
 [
   {
-    "id": "ide-christmas",
-    "name": "Christmas",
-    "lightPrimary": "#a21135",
-    "darkPrimary": "#ff8696",
-    "light": {
-      "background": "#fffaf0",
-      "chrome": "#d5eddf",
-      "foreground": "#123c30"
-    },
-    "dark": {
-      "background": "#0c2b24",
-      "chrome": "#061e19",
-      "foreground": "#fff6db"
-    }
-  },
-  {
-    "id": "ide-new-year",
-    "name": "New Year",
-    "lightPrimary": "#805000",
-    "darkPrimary": "#ffda75",
-    "light": {
-      "background": "#fffbf3",
-      "chrome": "#e2e5fc",
-      "foreground": "#26204a"
-    },
-    "dark": {
-      "background": "#151638",
-      "chrome": "#090d25",
-      "foreground": "#f4edff"
-    }
-  },
-  {
     "id": "ide-spring",
     "name": "Spring",
     "lightPrimary": "#32651a",
