@@ -504,6 +504,18 @@ export function hasRecentUserInput(contents: WebContents, withinMs = 5000): bool
   return Date.now() - (lastUserInput.get(contents) ?? 0) < withinMs
 }
 
+// A named window may start at AccountChooser before reaching an OAuth URL.
+// Reopening its URL in a tab loses window.opener and the site's callback.
+export function isNamedSignInWindow(
+  url: URL | null,
+  frameName: string,
+  isAuthFlow: boolean,
+  userInitiated: boolean
+): boolean {
+  if (!frameName || /^_(?:blank|self|parent|top)$/i.test(frameName)) return false
+  return isAuthFlow || (userInitiated && url?.origin === 'https://accounts.google.com')
+}
+
 function dialogParent(contents: WebContents | null): BrowserWindow | null {
   const host = (contents as any)?.hostWebContents as WebContents | undefined
   const win = contents ? BrowserWindow.fromWebContents(host && !host.isDestroyed() ? host : contents) : null
@@ -870,8 +882,6 @@ export function setupWebContentsSecurity(contents: WebContents, mainWindow?: Bro
       const isSmallPopup =
         !!details.features &&
         /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
-      const hasNamedWindowTarget =
-        !!details.frameName && !/^_(?:blank|self|parent|top)$/i.test(details.frameName)
       // Preserve the POST body for sign-in forms submitted from a popup too.
       const userInitiated = hasRecentUserInput(contents)
       const signInPost = !!details.postBody && isSignInUrl(rawUrl) && (userInitiated || isSignInUrl(contents.getURL()))
@@ -884,7 +894,7 @@ export function setupWebContentsSecurity(contents: WebContents, mainWindow?: Bro
         isSmallPopup ||
         details.disposition === 'new-window' ||
         isBlank ||
-        (isAuthFlow && hasNamedWindowTarget) ||
+        isNamedSignInWindow(parsed, details.frameName, isAuthFlow, userInitiated) ||
         isOAuthEndpoint
 
       if (wantsPopupWindow && (isAuthFlow || isBlank || userInitiated) && ['http:', 'https:', 'about:', ''].includes(protocol)) {

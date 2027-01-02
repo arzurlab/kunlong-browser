@@ -62,6 +62,7 @@ import {
   setupWebRTCLeakProtection,
   trackUserInput,
   hasRecentUserInput,
+  isNamedSignInWindow,
   openExternalFromPage,
   isExternalAppProtocol,
   DANGEROUS_PROTOCOLS
@@ -980,8 +981,6 @@ if (!gotSingleInstanceLock) {
             const isSmallPopup =
               !!details.features &&
               /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
-            const hasNamedWindowTarget =
-              !!details.frameName && !/^_(?:blank|self|parent|top)$/i.test(details.frameName)
             // Routing a form to tabs:open-url would discard its POST body.
             const userInitiated = hasRecentUserInput(contents)
             const signInPost = !!details.postBody && isSignInUrl(rawUrl) && (userInitiated || isSignInUrl(contents.getURL()))
@@ -995,7 +994,7 @@ if (!gotSingleInstanceLock) {
               signInPost ||
               isSmallPopup ||
               details.disposition === 'new-window' ||
-              (isAuthFlow && hasNamedWindowTarget) ||
+              isNamedSignInWindow(parsed, details.frameName, isAuthFlow, userInitiated) ||
               isOAuthEndpoint
             // window.open('') and about:blank: the page fills the window itself (receipts, print views, sign-in)
             const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)

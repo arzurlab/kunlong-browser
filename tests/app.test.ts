@@ -158,6 +158,30 @@ describe('load errors', async () => {
 })
 
 describe('web sessions', async () => {
+  it('preserves the opener for user-initiated named Google windows only on the real origin', async () => {
+    const { setupWebContentsSecurity } = await import('../electron/security')
+    const setWindowOpenHandler = vi.fn()
+    const on = vi.fn()
+    const session = {}
+    const contents = { session, setWindowOpenHandler, on, setWebRTCIPHandlingPolicy: vi.fn() }
+    setupWebContentsSecurity(contents as unknown as Electron.WebContents)
+    const open = setWindowOpenHandler.mock.calls[0][0]
+    const request = {
+      url: 'https://accounts.google.com/AccountChooser',
+      disposition: 'foreground-tab',
+      frameName: 'googleConsent'
+    }
+    expect(open(request).action).toBe('deny')
+    on.mock.calls.find(([event]) => event === 'input-event')![1]({}, { type: 'mouseDown' })
+    expect(open(request)).toMatchObject({
+      action: 'allow',
+      overrideBrowserWindowOptions: { webPreferences: { session, sandbox: true, webSecurity: true } }
+    })
+    expect(open({ ...request, frameName: '_blank' }).action).toBe('deny')
+    expect(open({ ...request, url: 'https://accounts.google.com.example.org/AccountChooser' }).action).toBe('deny')
+    expect(open({ ...request, url: 'https://example.org/?next=accounts.google.com' }).action).toBe('deny')
+  })
+
   it('keeps sign-in POSTs in the popup session while ordinary links still open as tabs', async () => {
     const { setupWebContentsSecurity } = await import('../electron/security')
     const setWindowOpenHandler = vi.fn()
