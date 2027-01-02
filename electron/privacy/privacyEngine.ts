@@ -800,8 +800,8 @@ export class PrivacyEngine {
               }
               return callback({ cancel: true })
             }
-          } catch (err) {
-            console.warn('[PrivacyEngine] Filter match failed for', details.url, err)
+          } catch {
+            console.warn('[PrivacyEngine] Filter match failed')
           }
         } else if (FALLBACK_AD_HOSTS.some((h) => hostMatchesSuffix(hostname, h))) {
           // B. Engine still loading: block the most common ad networks by exact host suffix
@@ -1033,8 +1033,8 @@ export class PrivacyEngine {
               // layout rules and could break scrolling on some sites.
               wc.insertCSS(cosmetic.styles).catch(() => {})
             }
-          } catch (err) {
-            console.warn('[PrivacyEngine] Cosmetic filter injection failed for', url, err)
+          } catch {
+            console.warn('[PrivacyEngine] Cosmetic filter injection failed')
           }
         }
 

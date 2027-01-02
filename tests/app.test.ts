@@ -172,13 +172,17 @@ describe('web sessions', async () => {
       frameName: 'googleConsent'
     }
     expect(open(request).action).toBe('deny')
-    on.mock.calls.find(([event]) => event === 'input-event')![1]({}, { type: 'mouseDown' })
+    const click = () => on.mock.calls.find(([event]) => event === 'input-event')![1]({}, { type: 'mouseDown' })
+    click()
     expect(open(request)).toMatchObject({
       action: 'allow',
       overrideBrowserWindowOptions: { webPreferences: { session, sandbox: true, webSecurity: true } }
     })
+    click()
     expect(open({ ...request, frameName: '_blank' }).action).toBe('deny')
+    click()
     expect(open({ ...request, url: 'https://accounts.google.com.example.org/AccountChooser' }).action).toBe('deny')
+    click()
     expect(open({ ...request, url: 'https://example.org/?next=accounts.google.com' }).action).toBe('deny')
   })
 
@@ -192,6 +196,8 @@ describe('web sessions', async () => {
     const open = setWindowOpenHandler.mock.calls[0][0]
     const link = { url: 'https://github.com/login', disposition: 'foreground-tab', frameName: '_blank' }
     expect(open(link).action).toBe('deny')
+    expect(open({ ...link, postBody: { data: [] } }).action).toBe('deny')
+    contents.on.mock.calls.find(([event]) => event === 'input-event')![1]({}, { type: 'mouseDown' })
     const popup = open({ ...link, postBody: { data: [] } })
     expect(popup.action).toBe('allow')
     expect(popup.overrideBrowserWindowOptions.webPreferences.session).toBe(session)

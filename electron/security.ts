@@ -1,6 +1,5 @@
 import { BROWSER_FONTS } from '../shared/browserFonts'
 import { APP_ICONS } from '../shared/appIcons'
-import { isSignInUrl } from '../shared/webSession'
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from '../shared/sidebar'
 import { sitePermissions, toPromptable } from './permissions/sitePermissions'
 import { PRIVATE_PARTITION } from './privacy/types'
@@ -40,12 +39,12 @@ export function validateSender(frame: WebFrameMain | null | undefined): boolean 
 
   // Reject IPC calls from nested sub-frames or iframes to prevent iframe-based privilege escalation
   if (frame.parent !== null) {
-    console.warn(`[Security Guard] Rejected IPC: call originated from nested sub-frame: ${frame.url}`)
+    console.warn(`[Security Guard] Rejected IPC: call originated from nested sub-frame`)
     return false
   }
 
   if (!isAppUiUrl(frame.url)) {
-    console.warn(`[Security Guard] Rejected IPC: not the browser UI: ${frame.url || '(no URL)'}`)
+    console.warn(`[Security Guard] Rejected IPC: not the browser UI`)
     return false
   }
   return true
@@ -67,7 +66,7 @@ export function secureHandle(
 ): void {
   ipcMain.handle(channel, async (event, ...args: any[]) => {
     if (!isTrustedSender(event)) {
-      console.error(`[Security Guard] UNAUTHORIZED: Invoke on channel "${channel}" from frame: ${event.senderFrame?.url || 'unknown'}`)
+      console.error(`[Security Guard] UNAUTHORIZED: Invoke on channel "${channel}" from frame`)
       throw new Error(`Unauthorized IPC invocation on channel: ${channel}`)
     }
 
@@ -95,7 +94,7 @@ export function secureOn(
 ): void {
   ipcMain.on(channel, (event, ...args: any[]) => {
     if (!isTrustedSender(event)) {
-      console.error(`[Security Guard] UNAUTHORIZED: Event on channel "${channel}" from frame: ${event.senderFrame?.url || 'unknown'}`)
+      console.error(`[Security Guard] UNAUTHORIZED: Event on channel "${channel}" from frame`)
       return
     }
 
@@ -482,21 +481,28 @@ export function setupWebRTCLeakProtection(
 
 // --- User gestures & external apps ---
 
+const popupInput = new WeakMap<WebContents, number>()
 const lastUserInput = new WeakMap<WebContents, number>()
 
 /** Remember real clicks / key presses, so pages can't act "for" the user without one */
 export function trackUserInput(contents: WebContents): void {
+  function remember(): void {
+    const now = Date.now()
+    lastUserInput.set(contents, now)
+    popupInput.set(contents, now)
+  }
+  contents.on('did-navigate', () => popupInput.delete(contents))
   contents.on('input-event', (_event, input) => {
     if (input.type === 'mouseDown' || input.type === 'keyDown' || input.type === 'rawKeyDown' || input.type === 'gestureTap') {
-      lastUserInput.set(contents, Date.now())
+      remember()
     }
   })
   // input-event only covers the top page: clicks and keys in embedded frames arrive here
   contents.on('before-mouse-event', (_event, mouse) => {
-    if (mouse.type === 'mouseDown') lastUserInput.set(contents, Date.now())
+    if (mouse.type === 'mouseDown') remember()
   })
   contents.on('before-input-event', (_event, input) => {
-    if (input.type === 'keyDown') lastUserInput.set(contents, Date.now())
+    if (input.type === 'keyDown') remember()
   })
 }
 
@@ -504,16 +510,92 @@ export function hasRecentUserInput(contents: WebContents, withinMs = 5000): bool
   return Date.now() - (lastUserInput.get(contents) ?? 0) < withinMs
 }
 
-// A named window may start at AccountChooser before reaching an OAuth URL.
-// Reopening its URL in a tab loses window.opener and the site's callback.
-export function isNamedSignInWindow(
-  url: URL | null,
-  frameName: string,
-  isAuthFlow: boolean,
-  userInitiated: boolean
-): boolean {
-  if (!frameName || /^_(?:blank|self|parent|top)$/i.test(frameName)) return false
-  return isAuthFlow || (userInitiated && url?.origin === 'https://accounts.google.com')
+// Only these exact HTTPS origins and routes qualify for delayed opens.
+// Never use query text or a provider-looking host suffix as a gesture.
+const authorizationRoutes = new Map<string, RegExp>([
+  ['https://accounts.google.com', /^\/(?:o\/oauth2|gsi|AccountChooser|ServiceLogin|(?:v\d+\/)?signin)(?:\/|$)/i],
+  ['https://accounts.youtube.com', /^\/(?:accounts\/)?(?:ServiceLogin|signin)(?:\/|$)/i],
+  ['https://login.microsoftonline.com', /^\/[^/]+\/oauth2\/(?:v2\.0\/)?authorize\/?$/i],
+  ['https://login.live.com', /^\/oauth20_authorize\.srf$/i],
+  ['https://github.com', /^\/login\/oauth\/authorize\/?$/],
+  ['https://appleid.apple.com', /^\/auth\/authorize\/?$/],
+  ['https://www.facebook.com', /^\/(?:v\d+\.\d+\/)?dialog\/oauth\/?$/],
+  ['https://facebook.com', /^\/(?:v\d+\.\d+\/)?dialog\/oauth\/?$/]
+])
+
+export function handlePageWindowOpen(
+  contents: WebContents,
+  details: Electron.HandlerDetails,
+  owner: BrowserWindow | null | undefined,
+  appearance?: () => Pick<Electron.BrowserWindowConstructorOptions, 'icon' | 'backgroundColor'>
+): Electron.WindowOpenHandlerResponse {
+  const deny = { action: 'deny' } as const
+  try {
+    const url = new URL(details.url || 'about:blank')
+    if (isExternalAppProtocol(url.protocol)) {
+      openExternalFromPage(contents, details.url)
+      return deny
+    }
+    const blank = url.protocol === 'about:' && url.pathname === 'blank'
+    const web = url.protocol === 'http:' || url.protocol === 'https:'
+    if (!web && !blank && url.protocol !== 'view-source:') return deny
+
+    const named = !!details.frameName && !/^_(?:blank|self|parent|top)$/i.test(details.frameName)
+    const explicit = details.disposition === 'new-window' ||
+      /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features || '')
+    const trusted = web && !url.username && !url.password &&
+      !!authorizationRoutes.get(url.origin)?.test(url.pathname)
+    const chooser = url.origin === 'https://accounts.google.com' && /^\/AccountChooser(?:\/|$)/i.test(url.pathname)
+    // Custom providers get normal gesture handling, never extra time.
+    const authPath = /^\/(?:oauth2?|saml2?|sso)(?:\/|$)/i.test(url.pathname) ||
+      /\/(?:authorize|oauth2?\/(?:v\d+(?:\.\d+)?\/)?(?:auth|authorize))\/?$/i.test(url.pathname)
+    const namedLogin = named && (url.origin === 'https://accounts.google.com' ||
+      /^\/(?:api\/)?(?:auth|login|sign-?in)(?:\/|$)/i.test(url.pathname))
+    const popup = blank || (web && (explicit || !!details.postBody || authPath || namedLogin || (trusted && !chooser)))
+
+    // One window per input, bound to this document. Async provider SDKs
+    // can finish preparing a request without extending ordinary popup access.
+    const limit = trusted && popup ? 10000 : 5000
+    const input = popupInput.get(contents)
+    const age = input === undefined ? Infinity : Date.now() - input
+    if (age < 0 || age >= limit) {
+      if (web && !popup && !url.search && !url.hash && !url.username && !url.password && owner && !owner.isDestroyed()) {
+        owner.webContents.send('popup:blocked', { url: url.origin, host: url.host })
+      }
+      return deny
+    }
+    popupInput.delete(contents)
+    if (popup) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          ...appearance?.(),
+          parent: owner || undefined,
+          autoHideMenuBar: true,
+          webPreferences: {
+            session: contents.session,
+            nodeIntegration: false,
+            nodeIntegrationInWorker: false,
+            contextIsolation: true,
+            sandbox: true,
+            webSecurity: true,
+            allowRunningInsecureContent: false
+          }
+        }
+      }
+    }
+    if (owner && !owner.isDestroyed()) {
+      owner.webContents.send('tabs:open-url', {
+        url: details.url,
+        active: details.disposition !== 'background-tab',
+        sourceWebContentsId: contents.id,
+        isPrivate: contents.session === session.fromPartition(PRIVATE_PARTITION)
+      })
+    }
+  } catch {
+    console.warn('[Security] Could not handle window request')
+  }
+  return deny
 }
 
 function dialogParent(contents: WebContents | null): BrowserWindow | null {
@@ -632,7 +714,7 @@ export function lockDownSessionPermissions(ses: Session): void {
       const externalURL = (details as { externalURL?: string }).externalURL || ''
       allowExternalUrl(webContents, externalURL)
         .then((ok) => {
-          if (!ok) console.warn(`[Security] Blocked external protocol launch: ${externalURL.slice(0, 200)}`)
+          if (!ok) console.warn(`[Security] Blocked external protocol launch`)
           callback(ok)
         })
         .catch(() => callback(false))
@@ -668,7 +750,7 @@ export function lockDownSessionPermissions(ses: Session): void {
     }
 
     if (SENSITIVE_PERMISSIONS.has(permission)) {
-      console.warn(`[Security] Blocked permission request "${permission}" for URL: ${details.requestingUrl || url}`)
+      console.warn(`[Security] Blocked permission request "${permission}"`)
       return callback(false)
     }
 
@@ -786,7 +868,7 @@ export function setupMainWindowSecurity(mainWindow: BrowserWindow): void {
     // Dev: HMR may reload the page. Built app: the UI never navigates.
     if (!devServerUrl() || !isAppUiUrl(navigationUrl)) {
       event.preventDefault()
-      console.warn(`[Security] Blocked UI shell navigation to external URL: ${navigationUrl}`)
+      console.warn(`[Security] Blocked UI shell navigation to external URL`)
     }
   })
 
@@ -829,9 +911,6 @@ export function setupWebContentsSecurity(contents: WebContents, mainWindow?: Bro
   // 1. WebRTC leak prevention
   setupWebRTCLeakProtection(contents)
   trackUserInput(contents)
-  // Links from a private tab's popup must open as private tabs
-  const isPrivate = contents.session === session.fromPartition(PRIVATE_PARTITION)
-
   // Popups opened by popups get the same guards (without this they had none)
   contents.on('did-create-window', (popup) => setupWebContentsSecurity(popup.webContents, mainWindow))
 
@@ -853,92 +932,12 @@ export function setupWebContentsSecurity(contents: WebContents, mainWindow?: Bro
         console.warn('[Security] Blocked non-image data: URL navigation')
         return
       }
-    } catch (e) {
-      console.warn('[Security] Could not parse navigation URL:', navigationUrl, e)
+    } catch {
+      console.warn('[Security] Could not parse navigation URL')
     }
   })
 
-  // 3. Intercept popups & window.open
-  contents.setWindowOpenHandler((details) => {
-    try {
-      const rawUrl = details.url || ''
-      // Small explicit OAuth / login popups (including about:blank and modern "popup" feature)
-      const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)
-      const parsed = isBlank ? null : new URL(rawUrl)
-      const protocol = parsed ? parsed.protocol : ''
-
-      // Links to other apps
-      if (protocol && isExternalAppProtocol(protocol)) {
-        openExternalFromPage(contents, rawUrl)
-        return { action: 'deny' }
-      }
-
-      // Block dangerous protocols
-      if (protocol && DANGEROUS_PROTOCOLS.has(protocol)) {
-        console.warn(`[Security] Blocked window.open with dangerous protocol: ${protocol}`)
-        return { action: 'deny' }
-      }
-
-      const isSmallPopup =
-        !!details.features &&
-        /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
-      // Preserve the POST body for sign-in forms submitted from a popup too.
-      const userInitiated = hasRecentUserInput(contents)
-      const signInPost = !!details.postBody && isSignInUrl(rawUrl) && (userInitiated || isSignInUrl(contents.getURL()))
-      const isAuthFlow =
-        signInPost ||
-        /(?:^|\.)accounts\.google\.|accounts\.youtube\.com|\/o\/oauth2\/|\/gsi\/|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(rawUrl)
-      const isOAuthEndpoint = /\/o\/oauth2\/|\/gsi\/|oauth2\.googleapis\.com/i.test(rawUrl)
-      const wantsPopupWindow =
-        signInPost ||
-        isSmallPopup ||
-        details.disposition === 'new-window' ||
-        isBlank ||
-        isNamedSignInWindow(parsed, details.frameName, isAuthFlow, userInitiated) ||
-        isOAuthEndpoint
-
-      if (wantsPopupWindow && (isAuthFlow || isBlank || userInitiated) && ['http:', 'https:', 'about:', ''].includes(protocol)) {
-        return {
-          action: 'allow',
-          overrideBrowserWindowOptions: {
-            parent: mainWindow || undefined,
-            autoHideMenuBar: true,
-            webPreferences: {
-              // Stay in the opener's profile (shared, private or a space profile)
-              session: contents.session,
-              nodeIntegration: false,
-              nodeIntegrationInWorker: false,
-              contextIsolation: true,
-              sandbox: true,
-              webSecurity: true,
-              allowRunningInsecureContent: false
-            }
-          }
-        }
-      }
-
-      // Standard web URLs: route to UI tab creation
-      if (['http:', 'https:', 'about:', 'view-source:'].includes(protocol)) {
-        const isActive = details.disposition !== 'background-tab'
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('tabs:open-url', {
-            url: rawUrl,
-            active: isActive,
-            sourceWebContentsId: contents.id,
-            isPrivate
-          })
-        }
-        return { action: 'deny' }
-      }
-
-      // Unknown protocol: deny. Never hand arbitrary schemes to the OS (e.g. ms-msdt:, search-ms:)
-      console.warn(`[Security] Blocked window.open with unknown protocol: ${protocol}`)
-    } catch (err) {
-      console.warn('[Security] Failed to handle window.open details:', details.url, err)
-    }
-
-    return { action: 'deny' }
-  })
+  contents.setWindowOpenHandler(details => handlePageWindowOpen(contents, details, mainWindow))
 }
 
 /**

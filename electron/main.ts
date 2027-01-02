@@ -30,7 +30,6 @@ import { extensionManager } from './extensions'
 import { passwordManager } from './passwords'
 import { BROWSER_FIRST, buildKeymap, keySignature, matchShortcut } from '../shared/shortcuts'
 import { isExtraSpaceId, newExtraSpaceId } from '../shared/extraWindow'
-import { isSignInUrl } from '../shared/webSession'
 import { tabsOf } from './essentials/windowOf'
 import { updateService } from './essentials/updater'
 import { screenShareService } from './essentials/screenShare'
@@ -61,10 +60,7 @@ import {
   setupWebContentsSecurity,
   setupWebRTCLeakProtection,
   trackUserInput,
-  hasRecentUserInput,
-  isNamedSignInWindow,
-  openExternalFromPage,
-  isExternalAppProtocol,
+  handlePageWindowOpen,
   DANGEROUS_PROTOCOLS
 } from './security'
 import { isAppUiUrl } from './appUi'
@@ -954,102 +950,12 @@ if (!gotSingleInstanceLock) {
         })
 
         // Handle target="_blank", window.open(), and links opening new windows/tabs
-        contents.setWindowOpenHandler((details) => {
-          try {
-            const player = feedWindow(contents, details)
-            if (player) return player
-            const rawUrl = details.url || ''
-            let parsed: URL | null = null
-            try {
-              parsed = new URL(rawUrl)
-            } catch {
-              parsed = null
-            }
-
-            const protocol = parsed ? parsed.protocol : ''
-
-            // External OS protocols -> delegate safely to shell.openExternal
-            if (isExternalAppProtocol(protocol)) {
-              openExternalFromPage(contents, rawUrl)
-              return { action: 'deny' }
-            }
-
-            // Popup windows (window.open with a size, or disposition "new-window") stay real windows
-            // that share the tab's session and keep window.opener, so "Sign in with Google / Apple /
-            // Microsoft / Facebook ..." can report back to the page. Allowed for known sign-in URLs,
-            // or for any popup opened right after the user clicked/typed (blocks popup spam).
-            const isSmallPopup =
-              !!details.features &&
-              /(?:^|[,\s])(?:width=|height=|popup(?:=(?:1|yes|true))?(?:$|[,\s]))/i.test(details.features)
-            // Routing a form to tabs:open-url would discard its POST body.
-            const userInitiated = hasRecentUserInput(contents)
-            const signInPost = !!details.postBody && isSignInUrl(rawUrl) && (userInitiated || isSignInUrl(contents.getURL()))
-            const isAuthFlow =
-              signInPost ||
-              /(?:^|\.)accounts\.google\.|accounts\.youtube\.com|\/o\/oauth2\/|\/gsi\/|\/oauth|\/auth|login|signin|sign-in|sso|saml/i.test(
-                rawUrl
-              )
-            const isOAuthEndpoint = /\/o\/oauth2\/|\/gsi\/|oauth2\.googleapis\.com/i.test(rawUrl)
-            const wantsPopupWindow =
-              signInPost ||
-              isSmallPopup ||
-              details.disposition === 'new-window' ||
-              isNamedSignInWindow(parsed, details.frameName, isAuthFlow, userInitiated) ||
-              isOAuthEndpoint
-            // window.open('') and about:blank: the page fills the window itself (receipts, print views, sign-in)
-            const isBlank = rawUrl === '' || /^about:blank($|#)/.test(rawUrl)
-            // Without a click or key press it is a popup the user did not ask for
-            if (!userInitiated && !isAuthFlow && !(wantsPopupWindow && isBlank)) {
-              const ownerWin = windowFor(contents)
-              if (ownerWin && parsed && ['http:', 'https:'].includes(protocol)) {
-                ownerWin.webContents.send('popup:blocked', { url: rawUrl, host: parsed.host })
-              }
-              return { action: 'deny' }
-            }
-            if ((wantsPopupWindow || isBlank) && ['http:', 'https:', 'about:', ''].includes(protocol)) {
-              const startupTheme = themeManager.getStartupTheme()
-              return {
-                action: 'allow',
-                overrideBrowserWindowOptions: {
-                  icon: getBrowserLogoPath(),
-                  backgroundColor: startupTheme.backgroundColor,
-                  parent: windowFor(contents) || undefined,
-                  autoHideMenuBar: true,
-                  webPreferences: {
-                    session: contents.session,
-                    nodeIntegration: false,
-                    nodeIntegrationInWorker: false,
-                    contextIsolation: true,
-                    sandbox: true,
-                    webSecurity: true,
-                    allowRunningInsecureContent: false
-                  }
-                }
-              }
-            }
-
-            // Standard web URLs: http, https, about, view-source
-            if (['http:', 'https:', 'about:', 'view-source:'].includes(protocol) || !parsed) {
-              const isActive = details.disposition !== 'background-tab'
-              const ownerWin = windowFor(contents)
-              if (ownerWin) {
-                ownerWin.webContents.send('tabs:open-url', {
-                  url: rawUrl,
-                  active: isActive,
-                  sourceWebContentsId: contents.id,
-                  isPrivate: isPrivateContents
-                })
-              }
-              return { action: 'deny' }
-            }
-
-            // Unknown protocol: deny. Never hand arbitrary schemes to the OS (ms-msdt:, search-ms:, ...)
-            console.warn(`[Security] Blocked window.open with unsupported protocol: ${protocol}`)
-          } catch (e) {
-            console.warn('[Webview] Malformed URL in window open handler:', details.url, e)
-          }
-          return { action: 'deny' }
-        })
+        contents.setWindowOpenHandler(details =>
+          feedWindow(contents, details) ?? handlePageWindowOpen(contents, details, windowFor(contents), () => ({
+            icon: getBrowserLogoPath(),
+            backgroundColor: themeManager.getStartupTheme().backgroundColor
+          }))
+        )
 
         // Allowed OAuth popups are real BrowserWindows: give them the same popup/navigation guards
         contents.on('did-create-window', (popup) => {
@@ -1074,9 +980,9 @@ if (!gotSingleInstanceLock) {
               console.warn('[Security] Blocked non-image data: URL navigation')
               return
             }
-          } catch (e) {
+          } catch {
             // Do not prevent default on non-standard in-page navigation
-            console.warn('[Navigation] Could not parse navigation URL:', navigationUrl, e)
+            console.warn('[Navigation] Could not parse navigation URL')
           }
         })
 
